@@ -88,12 +88,18 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
           <h2 className="font-semibold">Decision (Art. 69)</h2>
           <ActionForm action={decideAction.bind(null, caseId)} className="space-y-3">
             <fieldset className="space-y-1 text-sm">
-              <label className="flex items-center gap-2"><input type="radio" name="decision" value="report" /> Report to the FIU</label>
+              <label className="flex items-center gap-2"><input type="radio" name="decision" value="report" /> Report to the FIU{profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` (through the ${profile.sroReportingRoute.body}, which forwards it)` : ""}</label>
               <label className="flex items-center gap-2"><input type="radio" name="decision" value="no-report" /> Don&apos;t report (no grounds for suspicion)</label>
               {firm.sectors.some((x) => PROFESSIONS.includes(x)) && (
                 <label className="flex items-center gap-2">
-                  <input type="radio" name="decision" value="privilege" /> Don&apos;t report: privilege exemption applies (ascertaining the legal position or defending the client, Art. 70(2)){profile.privilegeNarrowing.enabled ? " — check the narrowed cases in your Country Profile" : ""}
+                  <input type="radio" name="decision" value="privilege" /> Don&apos;t report: professional confidentiality applies
                 </label>
+              )}
+              {firm.sectors.some((x) => PROFESSIONS.includes(x)) && (
+                <p className="ml-6 text-xs text-muted" data-testid="privilege-info">
+                  Lawyers, and tax advisers or accountants giving legal advice, don&apos;t have to report what they learn while working out a client&apos;s legal position or defending them in court. It doesn&apos;t apply if you know the client is asking for advice in order to launder money.
+                  {profile.privilegeNarrowing.enabled && profile.privilegeNarrowing.transactionTypes.length ? ` In your country it doesn't cover: ${profile.privilegeNarrowing.transactionTypes.join(", ")}.` : ""}
+                </p>
               )}
             </fieldset>
             {c.matterIds.length > 0 && (

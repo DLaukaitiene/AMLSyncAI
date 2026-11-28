@@ -7,6 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { ActionForm, CountryField, Field, Submit } from "@/components/form";
 import { addOfficeAction, saveProfileAction } from "./actions";
 import Link from "next/link";
+import { Help } from "@/components/help";
 import { COMMON_EDD_CASES, nationalSuggestions, packFor } from "@/lib/rules/national-suggestions";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
@@ -87,38 +88,42 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
           <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? `AMLSync keeps these for ${country}: nothing to fill in. If something looks wrong, report it and we'll correct it for every firm.` : `AMLSync keeps these for ${country} where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
-            <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why="The authority that checks your firm follows the anti-money-laundering rules (for some professions, a professional body such as the bar or chamber of auditors). You inform them, for example, when your Compliance Officer changes.">
+            <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why={<><p>The public body or professional body that checks your firm follows the anti-money-laundering rules. Which one depends on your country and profession: for example a national authority, a bar association or a chamber of auditors.</p><p>It can inspect your firm, ask for your records, and fine you if checks are missing. You inform it of things such as a new Compliance Officer.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Supervisor: name" name="supervisor.name" defaultValue={p.supervisors[0]?.name} />
                 <Field label="Supervisor: how to contact them" name="supervisor.channel" defaultValue={p.supervisors[0]?.channel} />
               </div>
               <input type="hidden" name="supervisor.sector" value={p.supervisors[0]?.sector ?? ""} />
             </Authority>
-            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} report={report("FIU")} filled={has.fiu} why="The authority that receives reports of suspicious clients or payments.">
+            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} report={report("FIU")} filled={has.fiu} why={<><p>The financial intelligence unit is the national body that receives reports when something about a client or a payment looks suspicious.</p><p>When your Compliance Officer decides to report, the report goes here. It may ask you for more information or tell you to hold a payment, and you must not tell the client.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="FIU name" name="fiu.name" defaultValue={p.fiu?.name ?? ""} />
                 <Field label="FIU reporting channel" name="fiu.channel" defaultValue={p.fiu?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} report={report("sanctions authority")} filled={has.sanctions} why="Where you report if you have to freeze a client's money or assets because they are on a sanctions list.">
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-surface p-3 text-sm" data-testid="report-route">
+              <p><strong>Suspicion reports:</strong> {p.sroReportingRoute.enabled && p.sroReportingRoute.body ? <>you report through the {p.sroReportingRoute.body}, which forwards them to the {p.fiu?.name ?? "FIU"}.</> : <>you report directly to the {p.fiu?.name ?? "FIU"}.</>}</p>
+              <Link href={report("suspicion-report route")} className="shrink-0 text-xs text-accent underline">This looks wrong</Link>
+            </div>
+            <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} report={report("sanctions authority")} filled={has.sanctions} why={<><p>The national body responsible for EU sanctions.</p><p>If a client, or someone who owns or controls them, is on a sanctions list, you must not deal with them, freeze anything you hold for them, and report it to this authority straight away.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Sanctions authority: name" name="sanctionsAuthority.name" defaultValue={p.sanctionsAuthority?.name ?? ""} />
                 <Field label="Sanctions authority: how to contact them" name="sanctionsAuthority.channel" defaultValue={p.sanctionsAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Register of company owners" pack={pack.boRegister} report={report("register of company owners")} filled={has.bo} why="The official register of who really owns companies (beneficial owners). If what a client tells you doesn't match the register, you must report the difference there.">
+            <Authority title="Register of company owners" pack={pack.boRegister} report={report("register of company owners")} filled={has.bo} why={<><p>The official national register of who really owns and controls companies (the beneficial owners).</p><p>You check your company clients against it. If what a client tells you doesn&apos;t match the register, you must report the difference to the register.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Owners register: name" name="boRegister.name" defaultValue={p.boRegister?.name ?? ""} />
                 <Field label="Owners register: where to report differences" name="boRegister.channel" defaultValue={p.boRegister?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Data protection authority" optional pack={pack.dataProtectionAuthority} report={report("data protection authority")} filled={!!p.dataProtectionAuthority} why="Where you report a personal data breach, for example if client files are lost or seen by someone who shouldn't. Your privacy notice for clients also names it.">
+            <Authority title="Data protection authority" optional pack={pack.dataProtectionAuthority} report={report("data protection authority")} filled={!!p.dataProtectionAuthority} why={<><p>The national body that enforces data protection rules (GDPR).</p><p>If client data is lost, stolen or seen by someone who shouldn&apos;t see it, you may have to report it here within 72 hours. Your privacy notice for clients names it too.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={p.dataProtectionAuthority?.name ?? ""} />
                 <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={p.dataProtectionAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Whistleblowing authority" optional pack={pack.whistleblowing ? { name: pack.whistleblowing, channel: "" } : undefined} report={report("whistleblowing authority")} filled={!!p.whistleblowing} why="Where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules. It's shown to staff on the Whistleblowing page.">
+            <Authority title="Whistleblowing authority" optional pack={pack.whistleblowing ? { name: pack.whistleblowing, channel: "" } : undefined} report={report("whistleblowing authority")} filled={!!p.whistleblowing} why={<><p>The national body where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules, and be protected for doing so.</p><p>It&apos;s shown to your staff on the Whistleblowing page.</p></>}>
               <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={p.whistleblowing?.externalChannel ?? ""} />
             </Authority>
           </Step>
@@ -170,35 +175,19 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
                   <Field label="Keep records for (years)" name="retentionYears" type="number" defaultValue={p.retentionYears} />
                 </div>
                 <p className="text-xs text-muted">EU rules: answer the FIU within 5 working days and keep records for 5 years. Enter other values only if {country}&apos;s law sets them.</p>
-                <div className="space-y-1">
-                  <span className="block text-sm font-medium">Working days</span>
-                  <div className="flex flex-wrap gap-3 text-sm">
-                    {WEEKDAYS.map((d, i) => (
-                      <label key={d} className="flex items-center gap-1">
-                        <input type="checkbox" name={`wd.${i + 1}`} defaultChecked={p.workingWeekdays.includes(i + 1)} /> {d}
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                {/* Working days are Monday to Friday everywhere in the EU; kept as saved, not asked. */}
+                {WEEKDAYS.map((d, n) => p.workingWeekdays.includes(n + 1) && <input key={d} type="hidden" name={`wd.${n + 1}`} value="on" />)}
                 <Field label="Public holidays (YYYY-MM-DD, one per line)" name="holidays">
                   <textarea name="holidays" rows={4} className={area} defaultValue={holidaysValue.join("\n")} aria-label="Public holidays" />
                 </Field>
                 {holidaysSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300" data-testid="holidays-suggested">Suggested: {country}&apos;s public holidays up to {laterSuggested.at(-1)!.slice(0, 4)} are filled in. Check and save.</p>}
                 <p className="-mt-2 text-xs text-muted">Deadlines skip weekends and these holidays. Without holidays, deadlines can only come out shorter, never longer.</p>
               </div>
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold">How suspicions are reported</h3>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="sro.enabled" defaultChecked={p.sroReportingRoute.enabled} /> In {country}, professionals like us report suspicions through our professional body, not directly to the FIU
-                </label>
-                <Field label="Professional body" name="sro.body" defaultValue={p.sroReportingRoute.body ?? ""} />
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="privilege.enabled" defaultChecked={p.privilegeNarrowing.enabled} /> Lawyers&apos; client confidentiality does not cover some transactions in {country}
-                </label>
-                <Field label="Those transactions (one per line)" name="privilege.types">
-                  <textarea name="privilege.types" rows={2} className={area} defaultValue={p.privilegeNarrowing.transactionTypes.join("\n")} aria-label="Privilege transaction types" />
-                </Field>
-              </div>
+              {/* Decided by the country pack and the firm's sector, or kept as saved; not asked here [28 Nov 2026]. */}
+              {p.sroReportingRoute.enabled && <input type="hidden" name="sro.enabled" value="on" />}
+              <input type="hidden" name="sro.body" value={p.sroReportingRoute.body ?? ""} />
+              {p.privilegeNarrowing.enabled && <input type="hidden" name="privilege.enabled" value="on" />}
+              <input type="hidden" name="privilege.types" value={p.privilegeNarrowing.transactionTypes.join("\n")} />
               {/* Not asked any more (nothing in the app uses them yet); kept as they were. */}
               <input type="hidden" name="businessRegister.name" value={p.businessRegister?.name ?? ""} />
               <input type="hidden" name="businessRegister.channel" value={p.businessRegister?.channel ?? ""} />
@@ -207,8 +196,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             </div>
           </details>
 
-          <Field label="Where these details come from (optional)" name="source" />
-          <p className="-mt-4 text-xs text-muted">For your records, e.g. &ldquo;supervisor&apos;s website, checked 1 Sept 2027&rdquo;.</p>
         </fieldset>
         {edit && <Submit>Save new version</Submit>}
         <p className="text-xs text-muted">Each save creates a new version, kept with the date and who saved it. Decisions made earlier keep the version that applied at the time. Details here can only add to or tighten the EU rules, never relax them. You&apos;re on version {cur.version} from {cur.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.</p>
@@ -261,17 +248,17 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: s
   );
 }
 
-function Authority({ title, filled, optional, pack, report, why, children }: { title: string; filled: boolean; optional?: boolean; pack?: { name: string; channel: string }; report: string; why: string; children: React.ReactNode }) {
+function Authority({ title, filled, optional, pack, report, why, children }: { title: string; filled: boolean; optional?: boolean; pack?: { name: string; channel: string }; report: string; why: React.ReactNode; children: React.ReactNode }) {
+  const heading = <h3 className="flex items-center gap-1.5 font-semibold">{title}<Help label={`What is the ${title.toLowerCase()}?`}>{why}</Help></h3>;
   // From AMLSync's country pack: read-only, the same for every firm in the country. Otherwise the firm fills it in.
   if (pack) {
     const url = pack.channel.split(" ")[0] || (pack.name.match(/https?:\/\/\S+/)?.[0] ?? "");
     return (
       <div className="space-y-1 rounded-lg bg-surface p-3" data-testid="pack-authority">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold">{title}</h3>
+          {heading}
           <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>
         </div>
-        <p className="text-xs text-muted">{why}</p>
         <p className="text-sm">{pack.name.replace(/,?\s*https?:\/\/\S+/, "")}{url && <> · <a href={url} target="_blank" rel="noreferrer" className="text-accent underline">{url.replace(/^https?:\/\//, "")}</a></>}</p>
       </div>
     );
@@ -279,10 +266,9 @@ function Authority({ title, filled, optional, pack, report, why, children }: { t
   return (
     <div className="space-y-2 rounded-lg bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
+        {heading}
         <span className={`shrink-0 text-xs font-semibold ${filled ? "text-green-700 dark:text-green-400" : optional ? "text-muted" : "text-red-700 dark:text-red-300"}`}>{filled ? "Filled ✓" : optional ? "Optional" : "Missing"}</span>
       </div>
-      <p className="text-xs text-muted">{why}</p>
       {children}
     </div>
   );

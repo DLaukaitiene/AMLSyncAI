@@ -103,9 +103,19 @@ export function nationalSuggestions(memberState: string, sectors: string[]): Nat
 export const PACK_AUTHORITIES = ["supervisor", "fiu", "sanctionsAuthority", "boRegister", "dataProtectionAuthority", "whistleblowing"] as const;
 export type PackAuthority = (typeof PACK_AUTHORITIES)[number];
 
-export function packFor(memberState: string, sectors: string[]): Pick<NationalSuggestions, PackAuthority> {
+export function packFor(memberState: string, sectors: string[]): Pick<NationalSuggestions, PackAuthority> & { reportVia?: string | null } {
   const s = nationalSuggestions(memberState, sectors);
-  return { supervisor: s.supervisor, fiu: s.fiu, sanctionsAuthority: s.sanctionsAuthority, boRegister: s.boRegister, dataProtectionAuthority: s.dataProtectionAuthority, whistleblowing: s.whistleblowing };
+  return { supervisor: s.supervisor, fiu: s.fiu, sanctionsAuthority: s.sanctionsAuthority, boRegister: s.boRegister, dataProtectionAuthority: s.dataProtectionAuthority, whistleblowing: s.whistleblowing, reportVia: reportRoute(memberState, sectors) };
+}
+
+/**
+ * Who a firm sends suspicious activity reports through, when not straight to the FIU. Known rule:
+ * Lithuania, advocates → Lietuvos advokatūra (which forwards to FNTT); everyone else → FNTT directly.
+ * undefined = not in the pack for this country (the firm's own setting is kept); null = straight to the FIU.
+ */
+function reportRoute(memberState: string, sectors: string[]): string | null | undefined {
+  if (memberState === "LT") return sectors.includes("LEGAL") ? "Lithuanian Bar (Lietuvos advokatūra)" : null;
+  return undefined;
 }
 
 export function withCountryPack<P extends {
@@ -114,6 +124,7 @@ export function withCountryPack<P extends {
   fiu: { name: string; channel: string } | null; sanctionsAuthority: { name: string; channel: string } | null;
   boRegister: { name: string; channel: string } | null; dataProtectionAuthority: { name: string; channel: string } | null;
   whistleblowing: { externalChannel: string } | null;
+  sroReportingRoute: { enabled: boolean; body?: string };
 }>(p: P, sectors: string[]): P {
   const k = packFor(p.memberState, sectors);
   return {
@@ -124,5 +135,6 @@ export function withCountryPack<P extends {
     boRegister: k.boRegister ? { ...p.boRegister, ...k.boRegister } : p.boRegister,
     dataProtectionAuthority: k.dataProtectionAuthority ?? p.dataProtectionAuthority,
     whistleblowing: k.whistleblowing ? { externalChannel: k.whistleblowing } : p.whistleblowing,
+    sroReportingRoute: k.reportVia === undefined ? p.sroReportingRoute : k.reportVia ? { enabled: true, body: k.reportVia } : { enabled: false },
   };
 }
