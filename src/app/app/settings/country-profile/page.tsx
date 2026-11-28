@@ -43,7 +43,12 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const commonIds = new Set<string>(COMMON_EDD_CASES.map((c) => c.id));
   const otherCases = p.additionalEddCases.filter((c) => !commonIds.has(c.id));
   const fiuSite = p.fiu?.channel || sug.fiu?.channel;
-  const anySuggested = cashSuggested || Object.values(suggestedFor).some(Boolean) || (!p.holidays.length && !!sug.holidays) || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing);
+  // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
+  const lastSaved = p.holidays.length ? [...p.holidays].sort().at(-1)! : "";
+  const laterSuggested = (sug.holidays ?? []).filter((d) => d > lastSaved);
+  const holidaysSuggested = laterSuggested.length > 0;
+  const holidaysValue = [...new Set([...p.holidays, ...laterSuggested])].sort();
+  const anySuggested = cashSuggested || holidaysSuggested || Object.values(suggestedFor).some(Boolean) || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing);
   const has = { supervisor: p.supervisors.length > 0, fiu: p.fiu !== null, sanctions: p.sanctionsAuthority !== null, bo: p.boRegister !== null };
 
   return (
@@ -148,7 +153,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </Step>
 
           {/* 6. Rarely changed: pre-filled with the EU defaults */}
-          <details className="rounded-xl border border-border p-4" data-testid="advanced">
+          <details className="rounded-xl border border-border p-4" data-testid="advanced" open={holidaysSuggested || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing) || undefined}>
             <summary className="cursor-pointer font-semibold">Other national details <span className="font-normal text-muted">· pre-filled with the EU rules; change only if {country} differs</span></summary>
             <div className="mt-4 space-y-6">
               <div className="space-y-3">
@@ -178,8 +183,9 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
                   </div>
                 </div>
                 <Field label="Public holidays (YYYY-MM-DD, one per line)" name="holidays">
-                  <textarea name="holidays" rows={4} className={area} defaultValue={(p.holidays.length ? p.holidays : sug.holidays ?? []).join("\n")} aria-label="Public holidays" />
+                  <textarea name="holidays" rows={4} className={area} defaultValue={holidaysValue.join("\n")} aria-label="Public holidays" />
                 </Field>
+                {holidaysSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300" data-testid="holidays-suggested">Suggested: {country}&apos;s public holidays up to {laterSuggested.at(-1)!.slice(0, 4)} are filled in. Check and save.</p>}
                 <p className="-mt-2 text-xs text-muted">Deadlines skip weekends and these holidays. Without holidays, deadlines can only come out shorter, never longer.</p>
               </div>
               <div className="space-y-3">

@@ -44,11 +44,6 @@ function ltSupervisor(sectors: string[]): Contact {
   return FNTT; // accountants, estate agents, traders, company service providers and others
 }
 
-const LT_HOLIDAYS = [
-  "2026-01-01", "2026-02-16", "2026-03-11", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-03", "2026-06-07", "2026-06-24", "2026-07-06", "2026-08-15", "2026-11-01", "2026-11-02", "2026-12-24", "2026-12-25", "2026-12-26",
-  "2027-01-01", "2027-02-16", "2027-03-11", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-02", "2027-06-06", "2027-06-24", "2027-07-06", "2027-08-15", "2027-11-01", "2027-11-02", "2027-12-24", "2027-12-25", "2027-12-26",
-];
-
 type Partial3 = Omit<NationalSuggestions, "supervisor" | "holidays">;
 const c = (name: string, channel: string): Contact => ({ name, channel });
 
@@ -95,7 +90,7 @@ export function nationalSuggestions(memberState: string, sectors: string[]): Nat
     boRegister: { name: "JANGIS, Centre of Registers (Registrų centras)", channel: "https://www.registrucentras.lt" },
     dataProtectionAuthority: { name: "State Data Protection Inspectorate", channel: "https://vdai.lrv.lt" },
     whistleblowing: "Prosecutor General's Office, https://www.prokuraturos.lt",
-    holidays: LT_HOLIDAYS,
+    holidays: EU_HOLIDAYS.LT,
     cashCapEUR: CASH_CAPS.LT,
   };
 }
