@@ -8,6 +8,8 @@ import { currentProfile } from "@/lib/server/country-profile";
 import { audit } from "@/lib/server/audit";
 import { defaultCountryProfile, diffProfiles, parseCountryProfile, type CountryProfileInput } from "@/lib/rules/country-profile";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
+import { upsertTask } from "@/lib/server/cdd";
+import { addMonths, toIsoDate } from "@/lib/rules/dates";
 import { isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -69,8 +71,19 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
       for (const v of parsed.violations) (fieldErrors[v.field] ??= []).push(v.message);
       return { error: parsed.violations[0].message, fieldErrors };
     }
+    // Keep what the firm recorded elsewhere on the page (sign-offs, confirmation, stricter rules).
+    const prev = cur.saved;
+    const today = toIsoDate(new Date());
+    const signOffValid = !!prev.nraSignOff && prev.nraSignOff.dueOn >= today;
+    let nraSignOff = prev.nraSignOff;
+    if (parsed.profile.nationalRiskAssessmentReviewed && !signOffValid) {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
+      nraSignOff = { edition: prev.nraSignOff?.edition ?? "own", byName: user.name, at: new Date().toISOString(), dueOn: addMonths(today, 12) };
+    }
+    parsed.profile = { ...parsed.profile, overrides: prev.overrides, firmClosureDays: prev.firmClosureDays, confirmation: prev.confirmation, nraSignOff };
     const changes = diffProfiles(cur.profile, parsed.profile);
     if (changes.length === 0) return { message: "No changes to save." };
+    if (nraSignOff && nraSignOff !== prev.nraSignOff) await upsertTask(tx, { firmId: s.firm.id, kind: "nra-review", objectType: "Firm", objectId: s.firm.id, dueOn: nraSignOff.dueOn });
 
     const version = cur.version + 1;
     const row = await tx.countryProfileVersion.create({

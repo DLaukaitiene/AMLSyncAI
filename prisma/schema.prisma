@@ -1672,3 +1672,19 @@ model TrainingCompletion {
   @@index([firmId])
   @@index([userId])
 }
+
+/// Inspection pack exports (history on /app/inspection-pack): whole pack, summary PDF, or one register.
+model InspectionExport {
+  id            String   @id @default(uuid()) @db.Uuid
+  firmId        String   @db.Uuid
+  type          String // PACK | SUMMARY | REGISTER
+  registerKey   String?
+  periodFrom    DateTime? @db.Date
+  periodTo      DateTime? @db.Date
+  requestedById String   @db.Uuid
+  createdAt     DateTime @default(now())
+  status        String   @default("done")
+  fileSize      Int?
+
+  @@index([firmId])
+}

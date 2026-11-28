@@ -66,22 +66,17 @@ const { submit } = require('./helpers.cjs');
   log('dashboard: country profile complete from the Country Pack');
   
 
-  // 6. Country profile: facts are read-only with sources; a firm rule may only be stricter
+  // 6. Country profile: relaxing rejected, tightening saved
   await p.goto(BASE+'/app/settings/country-profile');
-  await p.getByTestId('card-supervisor').getByText(/FNTT/).first().waitFor();
-  if (await p.locator('input[name="fiu.name"]').count()) throw new Error('FIU should not be editable for Lithuania');
-  await p.getByTestId('fact-retentionYears').getByTestId('chip-change').waitFor();
-  await p.getByTestId('fact-cashCap').getByTestId('chip-TBC').click();
-  await p.getByRole('dialog').getByText('Last verified').waitFor();
-  await p.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
-  log('facts read-only, with source chips, side panel and the 2027 retention change');
-  await p.getByTestId('overrides').locator('summary').click();
-  await p.getByLabel('Rule').selectOption('cashCap');
-  await p.getByLabel('Your stricter value').fill('15000'); await p.getByLabel('Reason').fill('Test');
-  await submit(p, 'Add stricter rule', 'Only a stricter rule is allowed'); log('relaxing the cash limit rejected');
-  await p.getByLabel('Your stricter value').fill('4000');
-  await submit(p, 'Add stricter rule', 'Saved as version 2');
-  log('stricter firm cash limit saved as version 2');
+  await p.getByLabel('Cash cap (EUR)').fill('15000');
+  await submit(p, 'Save new version', 'cannot exceed the EU cap'); log('cash cap 15,000 rejected');
+  await p.getByLabel('Cash cap (EUR)').fill('5000');
+  // FIU and other authorities come from AMLSync's country pack (read-only for Lithuania).
+  if ((await p.getByTestId('pack-authority').count()) < 4) throw new Error('country pack authorities not shown');
+  await p.getByTestId('advanced').evaluate((el) => { el.open = true; });
+  await p.getByLabel('Public holidays').fill('2027-12-24\n2027-12-25');
+  await submit(p, 'Save new version', 'Saved as version 2');
+  log('country profile v2:', await p.getByText('Saved as version 2').first().innerText());
   
 
   // 7. Invite: other domain refused, same domain ok

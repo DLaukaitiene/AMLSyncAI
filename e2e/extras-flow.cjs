@@ -68,10 +68,8 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await submit(p, "Add office", "Office added with a PL Country Profile");
   await p.getByRole("link", { name: "Warsaw branch (PL)" }).click();
   await p.getByRole("heading", { name: /Poland · Warsaw branch \(host state\)/ }).waitFor();
-  await p.getByTestId("overrides").locator("summary").click();
-  await p.getByLabel("Rule").selectOption("cashCap");
-  await p.getByLabel("Your stricter value").fill("3000"); await p.getByLabel("Reason").fill("Polish cash limit for our office");
-  await submit(p, "Add stricter rule", "Saved as version 2");
+  await p.getByLabel("Cash cap (EUR)").fill("3000");
+  await submit(p, "Save new version", "Saved as version 2");
   const cashTest = async (office) => {
     await p.goto(BASE + "/app/matters/new");
     await p.getByLabel("Title *").fill(`Engagement ${office}`);

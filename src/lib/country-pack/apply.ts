@@ -32,7 +32,7 @@ export function applyPack(p: CountryProfile, pack: Pack, today: string): Country
   const nra = pack.get<{ situations: string[] }>("nra").current?.value;
   const sup = ch("supervisor");
   const wb = contactOf(pack.get("whistleblowing"));
-  const packCases = nra ? COMMON_EDD_CASES.filter((c) => nra.situations.includes(c.id)).map((c) => ({ id: c.id, description: c.description })) : [];
+  void nra; void COMMON_EDD_CASES; // the firm ticks its national risk assessment's situations itself
   const out: CountryProfile = {
     ...p,
     supervisors: sup ? [{ ...sup, sector: "All sectors" }] : p.supervisors,
@@ -43,16 +43,16 @@ export function applyPack(p: CountryProfile, pack: Pack, today: string): Country
     dataProtectionAuthority: ch("dataProtection") ?? p.dataProtectionAuthority,
     whistleblowing: wb ? { externalChannel: `${wb.name}, ${wb.url}` } : p.whistleblowing,
     sroReportingRoute: route === undefined ? p.sroReportingRoute : route.via ? { enabled: true, body: route.via } : { enabled: false },
-    cashCapEUR: num("cashCap") ?? p.cashCapEUR,
-    nationalCashReport: cashReport ? { enabled: true, thresholdEUR: cashReport.thresholdEUR, deadlineWorkingDays: cashReport.days } : p.nationalCashReport,
-    fiuRequestWorkingDays: num("fiuRequestDays") ?? p.fiuRequestWorkingDays,
-    retentionYears: num("retentionYears") ?? p.retentionYears,
-    holidays: pack.get<string[]>("holidays").current?.value ?? p.holidays,
+    // The firm's own value counts only where it's stricter than the Country Pack.
+    cashCapEUR: Math.min(num("cashCap") ?? p.cashCapEUR, p.cashCapEUR),
+    nationalCashReport: cashReport ? { enabled: true, thresholdEUR: Math.min(cashReport.thresholdEUR, p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR ? p.nationalCashReport.thresholdEUR : Infinity), deadlineWorkingDays: Math.min(cashReport.days, p.nationalCashReport.enabled && p.nationalCashReport.deadlineWorkingDays ? p.nationalCashReport.deadlineWorkingDays : Infinity) } : p.nationalCashReport,
+    fiuRequestWorkingDays: Math.min(num("fiuRequestDays") ?? p.fiuRequestWorkingDays, p.fiuRequestWorkingDays),
+    retentionYears: Math.max(num("retentionYears") ?? p.retentionYears, p.retentionYears),
+    holidays: p.holidays.length ? p.holidays : pack.get<string[]>("holidays").current?.value ?? [],
     workingWeekdays: [1, 2, 3, 4, 5],
     idDocumentTypes: pack.get<string[]>("idDocuments").current?.value ?? p.idDocumentTypes,
     acceptedEidSchemes: pack.get<string[]>("eidSchemes").current?.value ?? p.acceptedEidSchemes,
-    additionalEddCases: [...packCases, ...p.additionalEddCases.filter((c) => !packCases.some((x) => x.id === c.id))],
-    nationalRiskAssessmentReviewed: !!p.nraSignOff && p.nraSignOff.edition === nraEdition(pack) && p.nraSignOff.dueOn >= today,
+    nationalRiskAssessmentReviewed: p.nationalRiskAssessmentReviewed && (!p.nraSignOff || p.nraSignOff.dueOn >= today),
   };
   for (const o of p.overrides) {
     if (o.fieldKey === "fiuRequestDays") out.fiuRequestWorkingDays = Math.min(out.fiuRequestWorkingDays, o.value);
