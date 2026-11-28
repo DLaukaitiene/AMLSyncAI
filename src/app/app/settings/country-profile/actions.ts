@@ -42,7 +42,7 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
     },
     thresholdReportDeadlineWorkingDays: num(fd, "thresholdReportDeadlineWorkingDays") ?? null,
     fiuRequestWorkingDays: num(fd, "fiuRequestWorkingDays"),
-    additionalEddCases: lines(fd, "additionalEddCases").map((l, i) => {
+    additionalEddCases: [...fd.getAll("eddCase").map(String), ...lines(fd, "additionalEddCases")].map((l, i) => {
       const [id, ...rest] = l.split(":");
       return rest.length ? { id: id.trim(), description: rest.join(":").trim() } : { id: `case-${i + 1}`, description: l };
     }),

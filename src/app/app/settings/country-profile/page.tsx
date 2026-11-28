@@ -7,7 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { ActionForm, CountryField, Field, Submit } from "@/components/form";
 import { addOfficeAction, saveProfileAction } from "./actions";
 import Link from "next/link";
-import { nationalSuggestions } from "@/lib/rules/national-suggestions";
+import { COMMON_EDD_CASES, nationalSuggestions } from "@/lib/rules/national-suggestions";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -39,7 +39,11 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const sug = nationalSuggestions(p.memberState, sectors);
   const v = (stored: string | undefined | null, suggested: string | undefined) => stored || suggested || "";
   const suggestedFor = { supervisor: !p.supervisors.length && !!sug.supervisor, fiu: !p.fiu && !!sug.fiu, sanctions: !p.sanctionsAuthority && !!sug.sanctionsAuthority, bo: !p.boRegister && !!sug.boRegister };
-  const anySuggested = Object.values(suggestedFor).some(Boolean) || (!p.holidays.length && !!sug.holidays) || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing);
+  const cashSuggested = !!sug.cashCapEUR && p.cashCapEUR === EU_CORE.cash.capEUR && sug.cashCapEUR < p.cashCapEUR;
+  const commonIds = new Set<string>(COMMON_EDD_CASES.map((c) => c.id));
+  const otherCases = p.additionalEddCases.filter((c) => !commonIds.has(c.id));
+  const fiuSite = p.fiu?.channel || sug.fiu?.channel;
+  const anySuggested = cashSuggested || Object.values(suggestedFor).some(Boolean) || (!p.holidays.length && !!sug.holidays) || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing);
   const has = { supervisor: p.supervisors.length > 0, fiu: p.fiu !== null, sanctions: p.sanctionsAuthority !== null, bo: p.boRegister !== null };
 
   return (
@@ -110,7 +114,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
           {/* 4. Cash */}
           <Step n={2} title="Cash rules" note={`The EU allows cash payments up to €${EU_CORE.cash.capEUR.toLocaleString("en")}. Many countries set a lower limit, and some require you to report large cash payments.`}>
-            <Field label="Cash cap (EUR)" name="cashCapEUR" type="number" defaultValue={p.cashCapEUR} />
+            <Field label="Cash cap (EUR)" name="cashCapEUR" type="number" defaultValue={cashSuggested ? sug.cashCapEUR : p.cashCapEUR} />
+            {cashSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Suggested: €{sug.cashCapEUR!.toLocaleString("en")} is the limit we know for {country}. Check and save.</p>}
             <p className="-mt-2 text-xs text-muted">The largest cash payment allowed in {country}. Payments above it are flagged.</p>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="cashReport.enabled" defaultChecked={p.nationalCashReport.enabled} /> Large cash payments must be reported to the FIU in {country}
@@ -122,14 +127,23 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </Step>
 
           {/* 5. National risk assessment */}
-          <Step n={3} title="Your country's risk assessment" note={`Each country publishes a national risk assessment: which businesses, clients and countries it sees as risky. Read the summary for ${country} once a year.`}>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>We have read the national risk assessment <span className="block text-xs text-muted">Your Business Risk Assessment and AML Program take it into account.</span></span>
-            </label>
-            <Field label="Extra cases that need enhanced checks (one per line, as id: description)" name="additionalEddCases">
-              <textarea name="additionalEddCases" rows={3} className={area} defaultValue={p.additionalEddCases.map((c) => `${c.id}: ${c.description}`).join("\n")} aria-label="Additional EDD cases" placeholder="e.g. shell-companies: Companies with no real business activity" />
+          <Step n={3} title="Your country's risk assessment" note="Each EU country publishes a national risk assessment: the businesses, clients and countries it sees as risky for money laundering. You don't need to read all of it: check which of the situations below it names, once a year.">
+            <p className="text-sm">Where to find it: {fiuSite ? <>usually on your FIU&apos;s website (<a href={fiuSite.split(" ")[0]} target="_blank" rel="noreferrer" className="text-accent underline">{fiuSite.split(" ")[0].replace(/^https?:\/\//, "")}</a>) or your supervisor&apos;s website</> : "usually on your FIU's or your supervisor's website"}. Search for &ldquo;national risk assessment&rdquo; and read the summary.</p>
+            <fieldset className="space-y-2 text-sm">
+              <legend className="font-medium">Situations your country names as high risk</legend>
+              <p className="text-xs text-muted">These are named in many EU countries&apos; assessments. Tick the ones yours names: clients in them always get enhanced checks (extra questions about where their money comes from, and management approval).</p>
+              {COMMON_EDD_CASES.map((c) => (
+                <label key={c.id} className="flex items-start gap-2">
+                  <input type="checkbox" name="eddCase" value={`${c.id}: ${c.description}`} defaultChecked={p.additionalEddCases.some((x) => x.id === c.id)} className="mt-0.5" /> {c.description}
+                </label>
+              ))}
+            </fieldset>
+            <Field label="Other situations your country names (one per line)" name="additionalEddCases">
+              <textarea name="additionalEddCases" rows={2} className={area} defaultValue={otherCases.map((c) => c.description).join("\n")} aria-label="Additional EDD cases" />
             </Field>
-            <p className="-mt-2 text-xs text-muted">If the national risk assessment names situations that are always high risk, list them here: clients in them always get enhanced checks (extra questions about where their money comes from, and management approval).</p>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>We have checked our country&apos;s national risk assessment <span className="block text-xs text-muted">Your Business Risk Assessment and AML Program take it into account.</span></span>
+            </label>
             {p.riskAssessmentWaiver && <input type="hidden" name="raWaiver" value="on" />}
           </Step>
 

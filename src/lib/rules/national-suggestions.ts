@@ -14,7 +14,25 @@ export interface NationalSuggestions {
   dataProtectionAuthority?: Contact;
   whistleblowing?: string;
   holidays?: string[];
+  /** National cash payment limit in EUR, where lower than the EU cap. */
+  cashCapEUR?: number;
 }
+
+/**
+ * National cash payment limits (EUR) for businesses, best known as of Nov 2026. Only countries whose limit we're
+ * confident about; others keep the EU cap until the firm enters its own. Some limits differ for non-residents.
+ */
+const CASH_CAPS: Record<string, number> = { BE: 3000, ES: 1000, FR: 1000, GR: 500, IT: 5000, LT: 5000, PT: 3000, SK: 5000 };
+
+/** Situations national risk assessments across the EU commonly name as high risk; the firm ticks those its country names. */
+export const COMMON_EDD_CASES = [
+  { id: "shell-companies", description: "Companies with no real business activity, staff or premises" },
+  { id: "cash-intensive", description: "Clients whose business is mainly in cash" },
+  { id: "complex-structures", description: "Ownership through several layers or countries without a clear business reason" },
+  { id: "nominees", description: "Nominee shareholders or directors" },
+  { id: "crypto", description: "Clients whose business is mainly in crypto-assets" },
+  { id: "real-estate-unclear-funds", description: "Property deals paid in cash or with money from unclear sources" },
+] as const;
 
 const FNTT: Contact = { name: "Financial Crime Investigation Service (FNTT)", channel: "https://www.fntt.lt" };
 
@@ -69,7 +87,7 @@ const EU_AUTHORITIES: Record<string, Partial3> = {
 };
 
 export function nationalSuggestions(memberState: string, sectors: string[]): NationalSuggestions {
-  if (memberState !== "LT") return { ...(EU_AUTHORITIES[memberState] ?? {}), holidays: EU_HOLIDAYS[memberState] };
+  if (memberState !== "LT") return { ...(EU_AUTHORITIES[memberState] ?? {}), holidays: EU_HOLIDAYS[memberState], cashCapEUR: CASH_CAPS[memberState] };
   return {
     supervisor: ltSupervisor(sectors),
     fiu: { name: FNTT.name, channel: "https://www.fntt.lt (online reporting for obliged entities)" },
@@ -78,5 +96,6 @@ export function nationalSuggestions(memberState: string, sectors: string[]): Nat
     dataProtectionAuthority: { name: "State Data Protection Inspectorate", channel: "https://vdai.lrv.lt" },
     whistleblowing: "Prosecutor General's Office, https://www.prokuraturos.lt",
     holidays: LT_HOLIDAYS,
+    cashCapEUR: CASH_CAPS.LT,
   };
 }
