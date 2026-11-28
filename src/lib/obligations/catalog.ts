@@ -73,7 +73,7 @@ export const OBLIGATIONS: Obligation[] = [
     when: "At the start, and when your national rules change.",
     how: ["Settings → Country Profile: fill in the required items."],
     article: "AMLR Art. 3, 69, 80; national law",
-    duty: "You need your supervisor's and FIU's details before you can report.",
+    duty: "The app uses these details to send your reports to the right authorities, apply your country's cash limits and deadlines, and check clients against your country's risk assessment.",
     dutyLabel: "Why it matters",
     action: { href: "/app/settings/country-profile", label: "Country Profile" },
   },
