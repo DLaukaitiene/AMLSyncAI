@@ -19,7 +19,7 @@ const chipOn = "border-accent bg-accent text-white";
 const chipOff = "border-border bg-background hover:border-accent";
 
 /** Side panel with the plain explanation and legal reference behind "Why we ask". */
-function WhyPanel({ title, text, legal, onClose }: { title: string; text: string; legal: string; onClose: () => void }) {
+function WhyPanel({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => { ref.current?.focus(); const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
   return (
@@ -231,7 +231,7 @@ export function BwraWizard(props: {
         </div>
       </div>
       <aside className="hidden lg:block"><div className="sticky top-20 space-y-2 rounded-xl border border-border p-3 text-sm"><p className="font-semibold">Risk so far</p><Meter result={result} /></div></aside>
-      {why && <WhyPanel title={why.label} text={why.why} legal={why.legal} onClose={() => setWhy(null)} />}
+      {why && <WhyPanel title={why.label} text={why.why} onClose={() => setWhy(null)} />}
     </div>
   );
 }

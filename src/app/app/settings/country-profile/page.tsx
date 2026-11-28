@@ -142,7 +142,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           <Card k="str" title={t("cp.str")} help={<p>When your Compliance Officer decides something about a client or payment is suspicious, the report goes here. Never tell the client.</p>}>
             <Row k="strRoute" label="Where you send them" r={route} value={route.current ? (route.current.value.via ? `Through the ${route.current.value.via}, which forwards them to ${fiu?.name ?? "the FIU"}` : fiu?.name ?? "The FIU") : fiu?.name ?? "Your FIU"} />
             <Row k="fiu" label="Financial intelligence unit (FIU)" r={pack.get("fiu")} />
-            {fiu && <p className="py-2 text-muted">What you send: suspicion reports, cash reports and answers to FIU requests.</p>}
             {privilegeApplies(profession) && <p className="rounded-lg bg-surface p-2 text-xs" data-testid="privilege-note">Professional confidentiality: as a {profession === "accountant" ? "professional giving legal advice" : "legal professional"}, you don&apos;t have to report what you learn while working out a client&apos;s legal position or defending them. You&apos;ll see this option again when deciding on a report.</p>}
           </Card>
           <Card k="sanctions" title={t("cp.sanctions")} help={<p>If a client or its owner is on a sanctions list, stop, freeze anything you hold for them and report it here straight away.</p>}>

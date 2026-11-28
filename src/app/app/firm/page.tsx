@@ -37,7 +37,7 @@ export default async function FirmPage() {
           { href: "/app/firm/whistleblowing", icon: Megaphone, title: "Whistleblowing channel", note: "" },
           { href: "/app/firm/outsourcing", icon: Handshake, title: "Outsourcing register", note: "" },
           { href: "/app/firm/privacy", icon: Lock, title: "Privacy notice and DPIA", note: "" },
-        ].map(({ href, icon: Icon, title, note, status, done }) => (
+        ].map(({ href, icon: Icon, title, status, done }) => (
           <li key={href}>
             <Link href={href} className="flex h-full gap-3 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)] transition hover:border-accent">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-accent"><Icon aria-hidden className="h-5 w-5" /></span>
