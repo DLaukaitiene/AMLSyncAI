@@ -94,3 +94,35 @@ export function nationalSuggestions(memberState: string, sectors: string[]): Nat
     cashCapEUR: CASH_CAPS.LT,
   };
 }
+
+/**
+ * Country pack [28 Nov 2026]: the authorities are the same for every firm in a country, so AMLSync keeps them
+ * and firms don't type them in. Where the pack has an authority, it is used (shown read-only with
+ * "Report an error"); where it doesn't, the firm's own entry is used.
+ */
+export const PACK_AUTHORITIES = ["supervisor", "fiu", "sanctionsAuthority", "boRegister", "dataProtectionAuthority", "whistleblowing"] as const;
+export type PackAuthority = (typeof PACK_AUTHORITIES)[number];
+
+export function packFor(memberState: string, sectors: string[]): Pick<NationalSuggestions, PackAuthority> {
+  const s = nationalSuggestions(memberState, sectors);
+  return { supervisor: s.supervisor, fiu: s.fiu, sanctionsAuthority: s.sanctionsAuthority, boRegister: s.boRegister, dataProtectionAuthority: s.dataProtectionAuthority, whistleblowing: s.whistleblowing };
+}
+
+export function withCountryPack<P extends {
+  memberState: string;
+  supervisors: { name: string; channel: string; sector: string; notes?: string }[];
+  fiu: { name: string; channel: string } | null; sanctionsAuthority: { name: string; channel: string } | null;
+  boRegister: { name: string; channel: string } | null; dataProtectionAuthority: { name: string; channel: string } | null;
+  whistleblowing: { externalChannel: string } | null;
+}>(p: P, sectors: string[]): P {
+  const k = packFor(p.memberState, sectors);
+  return {
+    ...p,
+    supervisors: k.supervisor ? [{ ...k.supervisor, sector: "All sectors" }] : p.supervisors,
+    fiu: k.fiu ? { ...p.fiu, ...k.fiu } : p.fiu,
+    sanctionsAuthority: k.sanctionsAuthority ?? p.sanctionsAuthority,
+    boRegister: k.boRegister ? { ...p.boRegister, ...k.boRegister } : p.boRegister,
+    dataProtectionAuthority: k.dataProtectionAuthority ?? p.dataProtectionAuthority,
+    whistleblowing: k.whistleblowing ? { externalChannel: k.whistleblowing } : p.whistleblowing,
+  };
+}

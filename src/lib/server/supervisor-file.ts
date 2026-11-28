@@ -9,6 +9,7 @@ import type { DocSection, GeneratedDoc } from "@/lib/docs/model";
 import { safeFileName } from "@/lib/files/validate";
 import { DOCUMENT_KINDS } from "./storage";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
+import { withCountryPack } from "@/lib/rules/national-suggestions";
 import { countryProfileSchema } from "@/lib/rules/country-profile";
 
 /**
@@ -143,6 +144,6 @@ export async function firmSupervisorFile(tx: Tx, firmId: string, watermark: stri
   const files: Record<string, Uint8Array> = { "firm-summary.pdf": await renderPdf(summary, { watermark }) };
   for (const r of ras) files[`risk-assessment-v${r.version}.pdf`] = await renderPdf(await riskAssessmentAsDoc(tx, firmId, r.id), { watermark });
   for (const p of policies) files[`${p.kind}-v${p.version}.pdf`] = await renderPdf(p.content as unknown as GeneratedDoc, { watermark });
-  files["country-profile-current.json"] = strToU8(JSON.stringify(cps.length ? countryProfileSchema.parse(cps[cps.length - 1].data) : {}, null, 2));
+  files["country-profile-current.json"] = strToU8(JSON.stringify(cps.length ? withCountryPack(countryProfileSchema.parse(cps[cps.length - 1].data), firm.sectors) : {}, null, 2));
   return { zip: zipSync(files, { level: 6 }), name: `supervisor-file-${safeFileName(firm.name)}.zip` };
 }

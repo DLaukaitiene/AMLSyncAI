@@ -7,9 +7,13 @@ import { CATEGORIES, CATEGORY_LABELS } from "@/lib/server/tickets";
 import { createTicketAction } from "./actions";
 import { PageTitle, Help } from "@/components/help";
 
-export default async function SupportPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function SupportPage({ searchParams }: { searchParams: Promise<{ q?: string; subject?: string; text?: string }> }) {
   const s = await requireUser();
-  const q = (await searchParams).q?.trim().slice(0, 100) ?? "";
+  const sp = await searchParams;
+  const q = sp.q?.trim().slice(0, 100) ?? "";
+  // Pre-filled from links such as "Report an error" on the Country Profile.
+  const preSubject = sp.subject?.slice(0, 150) ?? "";
+  const preText = sp.text?.slice(0, 1000) ?? "";
   const found = q ? searchHelp(q) : [];
   const tickets = await adminDb.ticket.findMany({ where: { firmId: s.firm.id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, number: true, subject: true, status: true, createdAt: true, userId: true } });
   return (
@@ -52,9 +56,9 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <section className="space-y-2">
         <h2 className="font-semibold">New request</h2>
         <ActionForm action={createTicketAction}>
-          <Field label="Subject" name="subject" required />
+          <Field label="Subject" name="subject" required defaultValue={preSubject} />
           <Field label="Topic" name="category"><select name="category" aria-label="Topic" className="w-full rounded border border-border bg-background px-3 py-2 text-sm">{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}</select></Field>
-          <Field label="What happened?" name="text"><textarea name="text" aria-label="What happened?" rows={5} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" /></Field>
+          <Field label="What happened?" name="text"><textarea name="text" aria-label="What happened?" rows={5} defaultValue={preText} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="blocking" /> This stops us from onboarding clients or meeting a deadline</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmNoClientData" /> I confirm the text contains no client data</label>
           <Submit>Send to AMLSync</Submit>

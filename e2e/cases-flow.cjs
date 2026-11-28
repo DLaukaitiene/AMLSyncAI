@@ -92,7 +92,6 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   if (!text.includes("CONFIDENTIAL") || !text.includes("Marius Pirkėjas") || !text.includes("NARRATIVE")) throw new Error("export content:\n" + text);
   log("STR exported:", text.split("\n").slice(0, 2).join(" | "));
   await p.goto(BASE + "/app/settings/country-profile");
-  await p.getByLabel("FIU name").fill("FNTT"); await p.getByLabel("FIU reporting channel").fill("https://www.fntt.lt");
   await submit(p, "Save new version", "Saved as version 2");
   await p.goto(BASE + "/app/firm");
   await submit(p, "Switch AI drafting on", "AI drafting switched on.");

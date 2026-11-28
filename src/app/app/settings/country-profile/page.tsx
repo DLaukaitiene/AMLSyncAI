@@ -7,7 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { ActionForm, CountryField, Field, Submit } from "@/components/form";
 import { addOfficeAction, saveProfileAction } from "./actions";
 import Link from "next/link";
-import { COMMON_EDD_CASES, nationalSuggestions } from "@/lib/rules/national-suggestions";
+import { COMMON_EDD_CASES, nationalSuggestions, packFor } from "@/lib/rules/national-suggestions";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -37,8 +37,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const country = NAMES.of(p.memberState) ?? p.memberState;
   // Suggested national details (pre-filled, marked, saved only when the person saves).
   const sug = nationalSuggestions(p.memberState, sectors);
-  const v = (stored: string | undefined | null, suggested: string | undefined) => stored || suggested || "";
-  const suggestedFor = { supervisor: !p.supervisors.length && !!sug.supervisor, fiu: !p.fiu && !!sug.fiu, sanctions: !p.sanctionsAuthority && !!sug.sanctionsAuthority, bo: !p.boRegister && !!sug.boRegister };
+  const pack = packFor(p.memberState, sectors);
+  const report = (what: string) => `/app/support?subject=${encodeURIComponent(`Country pack error: ${what} (${country})`)}&text=${encodeURIComponent(`The ${what} shown for ${country} looks wrong. The correct one is: `)}`;
   const cashSuggested = !!sug.cashCapEUR && p.cashCapEUR === EU_CORE.cash.capEUR && sug.cashCapEUR < p.cashCapEUR;
   const commonIds = new Set<string>(COMMON_EDD_CASES.map((c) => c.id));
   const otherCases = p.additionalEddCases.filter((c) => !commonIds.has(c.id));
@@ -48,7 +48,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const laterSuggested = (sug.holidays ?? []).filter((d) => d > lastSaved);
   const holidaysSuggested = laterSuggested.length > 0;
   const holidaysValue = [...new Set([...p.holidays, ...laterSuggested])].sort();
-  const anySuggested = cashSuggested || holidaysSuggested || Object.values(suggestedFor).some(Boolean) || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing);
   const has = { supervisor: p.supervisors.length > 0, fiu: p.fiu !== null, sanctions: p.sanctionsAuthority !== null, bo: p.boRegister !== null };
 
   return (
@@ -71,7 +70,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           <>
             <p className="font-semibold">{missing.length} thing{missing.length === 1 ? "" : "s"} to fill in</p>
             <ul className="list-disc space-y-0.5 pl-5">{missing.map((c) => <li key={c.parameter}>{PLAIN[c.parameter] ?? c.label}: without it you can draft and download reports, but not record them as sent.</li>)}</ul>
-            {anySuggested && <p className="font-semibold" data-testid="suggested-note">AMLSync has pre-filled them for {country}. Check each one below (marked &ldquo;Suggested&rdquo;) and press Save.</p>}
           </>
         ) : <p className="font-semibold">Everything required is filled in ✓</p>}
         {weaker.length > 0 && (
@@ -88,41 +86,40 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <input type="hidden" name="officeId" value={office?.id ?? ""} />
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
-          <Step n={1} title="Who you report to" note="Ask your supervising body if you're not sure; we list names to the best of our knowledge, however these may differ for your specific country and industry.">
-            <Authority title="Your AML supervisor" filled={has.supervisor} suggested={suggestedFor.supervisor} why="The authority that checks your firm follows the anti-money-laundering rules (for some professions, a professional body such as the bar or chamber of auditors). You inform them, for example, when your Compliance Officer changes.">
+          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? `AMLSync keeps these for ${country}: nothing to fill in. If something looks wrong, report it and we'll correct it for every firm.` : `AMLSync keeps these for ${country} where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
+            <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why="The authority that checks your firm follows the anti-money-laundering rules (for some professions, a professional body such as the bar or chamber of auditors). You inform them, for example, when your Compliance Officer changes.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Supervisor: name" name="supervisor.name" defaultValue={v(p.supervisors[0]?.name, sug.supervisor?.name)} />
-                <Field label="Supervisor: how to contact them" name="supervisor.channel" defaultValue={v(p.supervisors[0]?.channel, sug.supervisor?.channel)} />
+                <Field label="Supervisor: name" name="supervisor.name" defaultValue={p.supervisors[0]?.name} />
+                <Field label="Supervisor: how to contact them" name="supervisor.channel" defaultValue={p.supervisors[0]?.channel} />
               </div>
-              {/* Not asked any more (the app doesn't need it); kept as it was. */}
               <input type="hidden" name="supervisor.sector" value={p.supervisors[0]?.sector ?? ""} />
             </Authority>
-            <Authority title="Financial intelligence unit (FIU)" filled={has.fiu} suggested={suggestedFor.fiu} why={`The authority that receives reports of suspicious clients or payments. Enter how reports are sent: usually a web portal or the goAML system.`}>
+            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} report={report("FIU")} filled={has.fiu} why="The authority that receives reports of suspicious clients or payments.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="FIU name" name="fiu.name" defaultValue={v(p.fiu?.name, sug.fiu?.name)} />
-                <Field label="FIU reporting channel" name="fiu.channel" defaultValue={v(p.fiu?.channel, sug.fiu?.channel)} />
+                <Field label="FIU name" name="fiu.name" defaultValue={p.fiu?.name ?? ""} />
+                <Field label="FIU reporting channel" name="fiu.channel" defaultValue={p.fiu?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Sanctions authority" filled={has.sanctions} suggested={suggestedFor.sanctions} why="Where you report if you have to freeze a client's money or assets because they are on a sanctions list.">
+            <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} report={report("sanctions authority")} filled={has.sanctions} why="Where you report if you have to freeze a client's money or assets because they are on a sanctions list.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Sanctions authority: name" name="sanctionsAuthority.name" defaultValue={v(p.sanctionsAuthority?.name, sug.sanctionsAuthority?.name)} />
-                <Field label="Sanctions authority: how to contact them" name="sanctionsAuthority.channel" defaultValue={v(p.sanctionsAuthority?.channel, sug.sanctionsAuthority?.channel)} />
+                <Field label="Sanctions authority: name" name="sanctionsAuthority.name" defaultValue={p.sanctionsAuthority?.name ?? ""} />
+                <Field label="Sanctions authority: how to contact them" name="sanctionsAuthority.channel" defaultValue={p.sanctionsAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Register of company owners" filled={has.bo} suggested={suggestedFor.bo} why={`The official register of who really owns companies (beneficial owners). If what a client tells you doesn't match the register, you must report the difference there.`}>
+            <Authority title="Register of company owners" pack={pack.boRegister} report={report("register of company owners")} filled={has.bo} why="The official register of who really owns companies (beneficial owners). If what a client tells you doesn't match the register, you must report the difference there.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Owners register: name" name="boRegister.name" defaultValue={v(p.boRegister?.name, sug.boRegister?.name)} />
-                <Field label="Owners register: where to report differences" name="boRegister.channel" defaultValue={v(p.boRegister?.channel, sug.boRegister?.channel)} />
+                <Field label="Owners register: name" name="boRegister.name" defaultValue={p.boRegister?.name ?? ""} />
+                <Field label="Owners register: where to report differences" name="boRegister.channel" defaultValue={p.boRegister?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Data protection authority" optional filled={!!p.dataProtectionAuthority} suggested={!p.dataProtectionAuthority && !!sug.dataProtectionAuthority} why="Where you report a personal data breach, for example if client files are lost or seen by someone who shouldn't. Your privacy notice for clients also names it.">
+            <Authority title="Data protection authority" optional pack={pack.dataProtectionAuthority} report={report("data protection authority")} filled={!!p.dataProtectionAuthority} why="Where you report a personal data breach, for example if client files are lost or seen by someone who shouldn't. Your privacy notice for clients also names it.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={v(p.dataProtectionAuthority?.name, sug.dataProtectionAuthority?.name)} />
-                <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={v(p.dataProtectionAuthority?.channel, sug.dataProtectionAuthority?.channel)} />
+                <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={p.dataProtectionAuthority?.name ?? ""} />
+                <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={p.dataProtectionAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Whistleblowing authority" optional filled={!!p.whistleblowing} suggested={!p.whistleblowing && !!sug.whistleblowing} why="Where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules. It's shown to staff on the Whistleblowing page.">
-              <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={v(p.whistleblowing?.externalChannel, sug.whistleblowing)} />
+            <Authority title="Whistleblowing authority" optional pack={pack.whistleblowing ? { name: pack.whistleblowing, channel: "" } : undefined} report={report("whistleblowing authority")} filled={!!p.whistleblowing} why="Where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules. It's shown to staff on the Whistleblowing page.">
+              <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={p.whistleblowing?.externalChannel ?? ""} />
             </Authority>
           </Step>
 
@@ -264,12 +261,26 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: s
   );
 }
 
-function Authority({ title, filled, suggested, optional, why, children }: { title: string; filled: boolean; suggested?: boolean; optional?: boolean; why: string; children: React.ReactNode }) {
+function Authority({ title, filled, optional, pack, report, why, children }: { title: string; filled: boolean; optional?: boolean; pack?: { name: string; channel: string }; report: string; why: string; children: React.ReactNode }) {
+  // From AMLSync's country pack: read-only, the same for every firm in the country. Otherwise the firm fills it in.
+  if (pack) {
+    const url = pack.channel.split(" ")[0] || (pack.name.match(/https?:\/\/\S+/)?.[0] ?? "");
+    return (
+      <div className="space-y-1 rounded-lg bg-surface p-3" data-testid="pack-authority">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-semibold">{title}</h3>
+          <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>
+        </div>
+        <p className="text-xs text-muted">{why}</p>
+        <p className="text-sm">{pack.name.replace(/,?\s*https?:\/\/\S+/, "")}{url && <> · <a href={url} target="_blank" rel="noreferrer" className="text-accent underline">{url.replace(/^https?:\/\//, "")}</a></>}</p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2 rounded-lg bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        <span className={`shrink-0 text-xs font-semibold ${filled ? "text-green-700 dark:text-green-400" : suggested ? "text-amber-700 dark:text-amber-300" : optional ? "text-muted" : "text-red-700 dark:text-red-300"}`}>{filled ? "Filled ✓" : suggested ? "Suggested: check and save" : optional ? "Optional" : "Missing"}</span>
+        <span className={`shrink-0 text-xs font-semibold ${filled ? "text-green-700 dark:text-green-400" : optional ? "text-muted" : "text-red-700 dark:text-red-300"}`}>{filled ? "Filled ✓" : optional ? "Optional" : "Missing"}</span>
       </div>
       <p className="text-xs text-muted">{why}</p>
       {children}
