@@ -79,7 +79,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <input type="hidden" name="officeId" value={office?.id ?? ""} />
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
-          <Step n={1} title="Who you report to" note="Required. Ask your supervisor or professional body if you're not sure; their website usually lists these.">
+          <Step n={1} title="Who you report to" note="Ask your supervising body if you're not sure; we list names to the best of our knowledge, however these may differ for your specific country and industry.">
             <Authority title="Your AML supervisor" filled={has.supervisor} suggested={suggestedFor.supervisor} why="The authority that checks your firm follows the anti-money-laundering rules (for some professions, a professional body such as the bar or chamber of auditors). You inform them, for example, when your Compliance Officer changes.">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Supervisor: name" name="supervisor.name" defaultValue={v(p.supervisors[0]?.name, sug.supervisor?.name)} />
