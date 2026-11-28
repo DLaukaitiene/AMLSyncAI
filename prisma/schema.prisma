@@ -196,6 +196,7 @@ model Firm {
   usesCash      Boolean  @default(false)
   crossBorderPct Int?
   sectorOther   String?  // description when the sector is OTHER
+  profession    String?  // finer than sector (e.g. advocate vs notary); decides supervisor and report route via the Country Pack
   defaultCddScope String @default("full") // scope for new client files: full | identification-only
   // Subscription ended: records stay read-only (archive) until archiveUntil, then retention deletes them.
   status        String    @default("active") // active | paused | suspended (Backoffice) | cancelled
@@ -1612,4 +1613,19 @@ model HighRiskCountry {
   list      String   @default("EU high-risk third country")
   note      String?
   updatedAt DateTime @default(now())
+}
+
+/// "Report an error" on a Country Pack value (Settings → Country Profile). Reviewed by AMLSync in the Backoffice.
+model CountryPackErrorReport {
+  id          String   @id @default(uuid()) @db.Uuid
+  firmId      String   @db.Uuid
+  userId      String   @db.Uuid
+  memberState String   @db.Char(2)
+  fieldKey    String
+  message     String
+  source      String?
+  status      String   @default("open") // open | fixed | rejected
+  createdAt   DateTime @default(now())
+
+  @@index([status])
 }

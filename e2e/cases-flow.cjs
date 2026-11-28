@@ -91,8 +91,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   const text = fs.readFileSync(await dl.path(), "utf8");
   if (!text.includes("CONFIDENTIAL") || !text.includes("Marius Pirkėjas") || !text.includes("NARRATIVE")) throw new Error("export content:\n" + text);
   log("STR exported:", text.split("\n").slice(0, 2).join(" | "));
-  await p.goto(BASE + "/app/settings/country-profile");
-  await submit(p, "Save new version", "Saved as version 2");
+  // The FIU comes from the Country Pack: nothing to save before marking the report as sent.
   await p.goto(BASE + "/app/firm");
   await submit(p, "Switch AI drafting on", "AI drafting switched on.");
   await p.goto(caseUrl);

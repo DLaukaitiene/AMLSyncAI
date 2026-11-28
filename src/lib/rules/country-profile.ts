@@ -62,6 +62,13 @@ export const countryProfileSchema = z.object({
 
   workingWeekdays: z.array(z.number().int().min(1).max(7)).min(1).default([1, 2, 3, 4, 5]),
   holidays: z.array(isoDate).default([]),
+
+  /** Firm-level rules stricter than the Country Pack (never more relaxed), each with a reason [28 Nov 2026]. */
+  overrides: z.array(z.object({ fieldKey: z.string(), value: z.number(), reason: z.string().min(3), createdBy: z.string(), createdAt: z.string() })).default([]),
+  /** Who confirmed the firm reviewed the national risk assessment, for which edition, and when the next review is due. */
+  nraSignOff: z.object({ edition: z.string(), byName: z.string(), at: z.string(), dueOn: isoDate }).nullable().default(null),
+  /** The firm's own closure days, for its calendar only (never used for legal deadlines). */
+  firmClosureDays: z.array(isoDate).default([]),
 });
 
 export type CountryProfileInput = z.input<typeof countryProfileSchema>;

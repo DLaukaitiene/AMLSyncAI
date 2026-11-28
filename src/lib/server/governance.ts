@@ -10,6 +10,9 @@ import { upsertTask, closeTasks } from "./cdd";
 import { annualReportDoc, type AnnualStats } from "@/lib/firm/annual-report";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { addCalendarDays, addYears, toIsoDate } from "@/lib/rules/dates";
+import { professionOf, resolvePack } from "@/lib/country-pack";
+import { addWorkingDays } from "@/lib/rules/dates";
+import { workingCalendar } from "@/lib/rules/country-profile";
 
 type Ctx = { firmId: string; userId: string };
 
@@ -65,6 +68,13 @@ export async function appoint(tx: Tx, ctx: Ctx, fn: "compliance-manager" | "comp
   }
   const a = await tx.appointment.create({ data: { firmId: ctx.firmId, function: fn, userId: person.userId, name: person.userId ? null : person.name, email: person.email, fromDate: new Date(today), needsNotice: true } });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "Appointment", objectId: a.id, fields: ["function", person.userId ? "userId" : "email"] });
+  if (fn === "compliance-officer") {
+    // Country Pack deadline for telling the supervisor (e.g. 7 working days in Lithuania) → Compliance Calendar task.
+    const { profile } = await currentProfile(tx, ctx.firmId);
+    const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { profession: true, sectors: true } });
+    const days = resolvePack(profile.memberState, professionOf(firm), today).get<number>("coChangeDays").current?.value;
+    if (days) await upsertTask(tx, { firmId: ctx.firmId, kind: "co-change-notice", objectType: "Appointment", objectId: a.id, dueOn: addWorkingDays(today, days, workingCalendar(profile)) });
+  }
   return { noticeId, appointmentId: a.id };
 }
 

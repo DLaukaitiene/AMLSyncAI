@@ -22,7 +22,7 @@ export interface NationalSuggestions {
  * National cash payment limits (EUR) for businesses, best known as of Nov 2026. Only countries whose limit we're
  * confident about; others keep the EU cap until the firm enters its own. Some limits differ for non-residents.
  */
-const CASH_CAPS: Record<string, number> = { BE: 3000, ES: 1000, FR: 1000, GR: 500, IT: 5000, LT: 5000, PT: 3000, SK: 5000 };
+export const CASH_CAPS: Record<string, number> = { BE: 3000, ES: 1000, FR: 1000, GR: 500, IT: 5000, LT: 5000, PT: 3000, SK: 5000 };
 
 /** Situations national risk assessments across the EU commonly name as high risk; the firm ticks those its country names. */
 export const COMMON_EDD_CASES = [
@@ -52,7 +52,7 @@ const c = (name: string, channel: string): Contact => ({ name, channel });
  * the national authority for financial sanctions, per EU country. Left out where we couldn't confirm it:
  * the firm fills those in itself. Supervisors depend on the profession and are suggested for Lithuania only.
  */
-const EU_AUTHORITIES: Record<string, Partial3> = {
+export const EU_AUTHORITIES: Record<string, Partial3> = {
   AT: { fiu: c("A-FIU (Geldwäschemeldestelle, Bundeskriminalamt)", "https://www.bundeskriminalamt.at"), dataProtectionAuthority: c("Datenschutzbehörde", "https://www.dsb.gv.at"), boRegister: c("Register der wirtschaftlichen Eigentümer (Federal Ministry of Finance)", "https://www.bmf.gv.at"), sanctionsAuthority: c("Oesterreichische Nationalbank", "https://www.oenb.at") },
   BE: { fiu: c("CTIF-CFI", "https://www.ctif-cfi.be"), dataProtectionAuthority: c("Data Protection Authority (APD/GBA)", "https://www.dataprotectionauthority.be"), boRegister: c("UBO register (FPS Finance)", "https://finances.belgium.be"), sanctionsAuthority: c("FPS Finance, Treasury", "https://finances.belgium.be") },
   BG: { fiu: c("Financial Intelligence Directorate, State Agency for National Security", "https://www.dans.bg"), dataProtectionAuthority: c("Commission for Personal Data Protection", "https://www.cpdp.bg"), boRegister: c("Registry Agency (Commercial Register)", "https://www.registryagency.bg") },

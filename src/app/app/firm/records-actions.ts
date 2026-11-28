@@ -68,6 +68,7 @@ export async function markRegulatorInformedAction(appointmentId: string, informe
   const s = await requireUser("approve.compliance");
   await withTenant(s.firm.id, async (tx) => {
     await tx.appointment.update({ where: { id: appointmentId }, data: informed ? { notifiedAt: new Date(), notifiedBy: s.user.id } : { notifiedAt: null, notifiedBy: null } });
+    if (informed) await tx.task.updateMany({ where: { objectId: appointmentId, kind: "co-change-notice", status: "OPEN" }, data: { status: "DONE" } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Appointment", objectId: appointmentId, fields: ["notifiedAt"] });
   });
   revalidatePath("/app");
