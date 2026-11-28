@@ -114,9 +114,12 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
                 <Field label="FIU reporting channel" name="fiu.channel" defaultValue={p.fiu?.channel ?? ""} />
               </div>
             </Authority>
-            <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-surface p-3 text-sm" data-testid="report-route">
-              <p><strong>Suspicion reports:</strong> {p.sroReportingRoute.enabled && p.sroReportingRoute.body ? <>you report through the {p.sroReportingRoute.body}, which forwards them to the {p.fiu?.name ?? "FIU"}.</> : <>{p.fiu?.name ?? "your FIU"}.</>}</p>
-              <Link href={report("suspicion-report route")} className="shrink-0 text-xs text-accent underline">This looks wrong</Link>
+            <div className="space-y-1 rounded-lg bg-surface p-3" data-testid="report-route">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-semibold">Suspicion reports go to</h3>
+                <Link href={report("suspicion-report route")} className="shrink-0 text-xs text-accent underline">Report an error</Link>
+              </div>
+              <p className="text-sm">{p.sroReportingRoute.enabled && p.sroReportingRoute.body ? <>The {p.sroReportingRoute.body}, which forwards them to the {p.fiu?.name ?? "FIU"}.</> : <>{p.fiu?.name ?? "Your FIU"}</>}</p>
             </div>
             <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} report={report("sanctions authority")} filled={has.sanctions} why={<><p>The national body responsible for EU sanctions.</p><p>If a client, or someone who owns or controls them, is on a sanctions list, you must not deal with them, freeze anything you hold for them, and report it to this authority straight away.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
