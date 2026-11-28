@@ -348,6 +348,15 @@ model FirmRiskAssessment {
   euCoreVersion   String
   countryProfileVersion Int
   aiSections      Json? // AI-drafted sections and human edits (§11.12)
+  // Run details (BwraRun) [28 Nov 2026]: whether the firm's data in AMLSync is complete, and so which path was used.
+  readiness       String? // COMPLETE | PARTIAL | NONE
+  coveragePct     Int? // firm's estimate of the share of clients in AMLSync (PARTIAL)
+  dataSnapshotAt  DateTime? // when calculated answers were taken from the data
+  dataBasis       Json? // counts behind the snapshot, e.g. { clients: 142, people: 98, companies: 44 }
+  path            String? // A (from data) | B (best knowledge)
+  checkedById     String?   @db.Uuid // Compliance Officer who checked it before management approval
+  checkedAt       DateTime?
+  answerMeta      Json      @default("{}") // per answer (BwraAnswer): source CALCULATED|PREFILLED|USER|NOT_APPLICABLE, calcValue, calcBasis, overrideReason, answeredBy, answeredAt
   approvalId      String?        @unique @db.Uuid
   createdAt       DateTime       @default(now())
 

@@ -1,3 +1,4 @@
+import { CONTROLS as BWRA_CONTROLS, QUESTIONS as BWRA_QUESTIONS, type Meta } from "@/lib/firm/bwra";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import type { Tx } from "./db";
@@ -46,7 +47,7 @@ export async function riskAssessmentAsDoc(tx: Tx, firmId: string, id: string): P
   const { profile } = await currentProfile(tx, firmId);
   const answers = ra.answers as Answers;
   const approval = ra.approvalId ? await tx.approval.findUnique({ where: { id: ra.approvalId }, include: { user: true } }) : null;
-  return riskAssessmentDoc(
+  const doc = riskAssessmentDoc(
     { name: firm.name, sectors: firm.sectors, memberState: firm.homeState },
     answers,
     assess(answers, profile.nationalRiskAssessmentReviewed, profile.additionalEddCases.map((c) => c.description)),
@@ -56,12 +57,24 @@ export async function riskAssessmentAsDoc(tx: Tx, firmId: string, id: string): P
       approvedBy: approval ? `${approval.user.name} on ${toIsoDate(approval.createdAt)}` : undefined,
     },
   );
+  // Audit record: data basis and where each answer came from (calculated, estimated, changed with a reason).
+  const meta = (ra.answerMeta ?? {}) as unknown as Meta;
+  const basis = ra.path === "A" && ra.dataSnapshotAt
+    ? `Based on AMLSync data · ${(ra.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · as of ${toIsoDate(ra.dataSnapshotAt)}${ra.readiness === "PARTIAL" && ra.coveragePct ? ` · firm estimates ${ra.coveragePct}% of its clients are in AMLSync` : ""}`
+    : ra.path === "B" ? "Based on the firm's estimates (best knowledge)" : null;
+  if (basis) doc.meta.push(basis);
+  if (Object.keys(meta).length) {
+    const src: Record<string, string> = { CALCULATED: "Calculated from data", PREFILLED: "Suggested, confirmed", USER: "Firm's answer", NOT_APPLICABLE: "Not applicable to the firm's profession" };
+    doc.sections.push({ id: "sources", heading: "Answer sources", blocks: [{ table: { head: ["Question", "Source", "Basis or reason"], rows: [...BWRA_QUESTIONS.map((q) => [q.label, q.key, meta[q.key]] as const), ...BWRA_CONTROLS.map((c) => [c.label, c.key, meta[c.key]] as const)].filter(([, , m]) => m).map(([label, , m]) => [label, m!.overrideReason ? "Calculated, changed by the firm" : src[m!.source] ?? m!.source, m!.overrideReason ? `${m!.overrideReason} (${m!.answeredBy ?? ""}; calculated: ${m!.calcBasis ?? ""})` : m!.calcBasis ?? (m!.answeredBy ? `${m!.answeredBy}, ${m!.answeredAt?.slice(0, 10) ?? ""}` : "")]) } }] });
+  }
+  return doc;
 }
 
 /** Management approval (Art. 10): makes the assessment final and schedules the yearly review. */
 export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promise<{ ok: boolean; error?: string }> {
   const ra = await tx.firmRiskAssessment.findUniqueOrThrow({ where: { id } });
-  if (ra.status !== "DRAFT") return { ok: false, error: "Only a draft can be approved." };
+  if (ra.status !== "PENDING_APPROVAL" && ra.status !== "DRAFT") return { ok: false, error: "Only a draft can be approved." };
+  if (ra.path && !ra.checkedAt) return { ok: false, error: "The Compliance Officer checks it first." };
   const result = ra.result as { unanswered?: string[] };
   if (!result.unanswered || result.unanswered.length) return { ok: false, error: "Answer every question before approval." };
   const approval = await tx.approval.create({

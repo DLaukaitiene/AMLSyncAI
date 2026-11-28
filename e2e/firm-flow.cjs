@@ -18,26 +18,27 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
   await p.getByText("Review the business-wide risk assessment").waitFor();
   log("new sector → risk-assessment review task");
 
-  // Risk assessment
+  // Risk assessment: no clients yet → straight to "best knowledge" (Step 0 skipped), one card per question
   await p.goto(BASE + "/app/firm/risk-assessment");
-  await p.getByRole("heading", { name: /Questions about/ }).waitFor();
-  for (const name of await p.locator("input[type=radio]").evaluateAll((els) => [...new Set(els.map((e) => e.name))])) {
-    const opts = p.locator(`input[type=radio][name="${name}"]`);
-    // risk questions: second option; controls: last option (fully in place)
-    if (name.startsWith("k-")) await opts.last().check(); else await opts.nth(1).check();
+  await p.getByText(/Step 1 of 6/).waitFor();
+  for (let step = 0; step < 5; step++) {
+    for (const card of await p.locator("[data-testid^=q-]").all()) {
+      const id = await card.getAttribute("data-testid");
+      if (id === "q-geo") await card.getByRole("button", { name: "Links to Russia or Belarus" }).click(); // one very high factor
+      else if (id.startsWith("q-k-")) await card.getByRole("radio", { name: "Fully in place" }).click();
+      else await card.getByRole("radio").nth(1).click();
+      await p.getByText("All answers saved").waitFor();
+    }
+    await p.getByRole("button", { name: "Next" }).click();
   }
-  await p.locator('input[name="g-ru-by"]').nth(3).check(); // one very high factor
-  await submit(p, "Save and calculate", "Ready for management approval");
-  await p.getByRole("heading", { name: "Result (draft)" }).waitFor();
-  const result = await p.locator("article").first().innerText();
-  if (!/Sanctions evasion/.test(result) || !/Action plan/.test(result)) throw new Error("result: " + result.slice(0, 400));
-  log("result:", result.match(/Overall residual risk\s*\S+/)?.[0]);
+  await p.getByTestId("bwra-review").waitFor();
+  await p.getByTestId("risk-meter").first().waitFor();
+  await submit(p, "Mark as checked", "Compliance Manager can now approve");
+  await submit(p, "Approve", /In force: version 1/);
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Download PDF" }).first().click()]);
   const pdf = fs.readFileSync(await dl.path());
   if (pdf.subarray(0, 5).toString() !== "%PDF-" || pdf.length < 5000) throw new Error("bad PDF");
-  log("PDF downloaded:", pdf.length, "bytes");
-  await submit(p, "Approve (management)", /In force: version 1/);
-  log("approved by management; in force");
+  log("risk assessment answered card by card, checked, approved; PDF", pdf.length, "bytes");
 
   // Policies
   await p.goto(BASE + "/app/firm/policies");

@@ -19,6 +19,8 @@ import { InviteAppoint } from "@/components/invite-appoint";
 import { ROLE_HELP } from "@/components/role-help";
 import { newsConsentAction } from "./settings/email/actions";
 import { hasSampleData } from "@/lib/server/sample-data";
+import { calculate } from "@/lib/server/bwra-calc";
+import { QUESTIONS, type Meta } from "@/lib/firm/bwra";
 import { loadSampleAction, removeSampleAction, setSampleHintAction } from "./sample-actions";
 import { ActionButton } from "@/components/action-button";
 import { screeningUsage } from "@/lib/server/screening-limits";
@@ -79,6 +81,14 @@ export default async function Dashboard() {
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
       usage: await screeningUsage(tx, s.firm.id),
       sample: await hasSampleData(tx),
+      // A calculated risk-assessment answer moved to another band since approval → suggest a review.
+      riskDrift: seeStaff ? await (async () => {
+        const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE", path: "A" }, orderBy: { version: "desc" }, select: { answerMeta: true } });
+        if (!ra) return [] as string[];
+        const meta = ra.answerMeta as unknown as Meta;
+        const now = await calculate(tx);
+        return QUESTIONS.filter((q) => meta[q.key]?.calcValue !== undefined && now[q.key]?.sufficient && JSON.stringify(meta[q.key].calcValue) !== JSON.stringify(now[q.key].value)).map((q) => q.label);
+      })() : [],
       uninformed: seeStaff ? await tx.appointment.findMany({ where: { toDate: null, notifiedAt: null, needsNotice: true }, select: { id: true, function: true, userId: true, name: true } }) : [],
     };
   });
@@ -109,6 +119,7 @@ export default async function Dashboard() {
     ...(seeStaff && oi.whistleblowingLate ? [{ key: "wb-late", tone: "red" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingLate} whistleblowing report(s)</strong> not acknowledged within 7 days</> }] : []),
     ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training-register", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
     // Amber: waiting for someone, or due soon.
+    ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
     ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform the regulator: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
     ...(oi.highRiskOrPepAwaitingApproval ? [{ key: "hr-approval", tone: "amber" as const, href: "/app/risk-assessments?risk=HIGH", text: <><strong>{oi.highRiskOrPepAwaitingApproval} high-risk or PEP client(s)</strong> waiting for senior management approval</> }] : []),
     ...(oi.clientsInProgress - oi.clientsStale > 0 ? [{ key: "in-progress", tone: "amber" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsInProgress - oi.clientsStale} client file(s)</strong> not yet decided: finish the checks before you start work</> }] : []),

@@ -55,7 +55,7 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     responsibleManager: appointed("compliance-manager"),
     unassignedDuties: resolveDuties(resp, { "compliance-manager": holderOf("compliance-manager"), "compliance-officer": holderOf("compliance-officer") }, name).filter((d) => d.source === "none").length,
     riskAssessmentInForce: (await tx.firmRiskAssessment.count({ where: { status: "IN_FORCE" } })) > 0,
-    riskAssessmentDraft: (await tx.firmRiskAssessment.count({ where: { status: "DRAFT" } })) > 0,
+    riskAssessmentDraft: (await tx.firmRiskAssessment.count({ where: { status: "PENDING_APPROVAL" } })) > 0,
     policyDraft: (await tx.policyDocument.count({ where: { kind: "policy", status: "DRAFT" } })) > 0,
     riskAssessmentReviewOverdue: (await openTaskOverdue(["risk-assessment-review"])) > 0,
     policyInForce: (await tx.policyDocument.count({ where: { kind: "policy", status: "IN_FORCE" } })) > 0,

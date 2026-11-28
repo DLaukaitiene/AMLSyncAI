@@ -1,38 +1,55 @@
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
-import { CONTROL_OPTIONS, CONTROL_QUESTIONS, NOT_SURE, NOT_SURE_LABEL, RISK_QUESTIONS, type Answers } from "@/lib/firm/risk-assessment";
-import { suggestRiskAnswers } from "@/lib/server/risk-suggestions";
-import { ActionForm, Submit } from "@/components/form";
+import { draftRiskAssessment, riskAssessmentAsDoc } from "@/lib/server/firm-docs";
+import { currentProfile } from "@/lib/server/country-profile";
+import { calculate, dataSummary } from "@/lib/server/bwra-calc";
 import { ActionButton } from "@/components/action-button";
 import { DocView } from "@/components/doc-view";
-import { approveRiskAssessmentAction, saveAnswersAction, startRiskAssessmentAction } from "../actions";
 import { Help } from "@/components/help";
-import { draftRiskAssessment, riskAssessmentAsDoc } from "@/lib/server/firm-docs";
+import { approveRiskAssessmentAction, startRiskAssessmentAction } from "../actions";
+import { checkAction, saveAnswerAction, setReadinessAction, unchangedSinceLastAction } from "./bwra-actions";
+import { BwraWizard, type Change } from "./wizard";
+import { QUESTIONS, type Meta } from "@/lib/firm/bwra";
+import { professionOf } from "@/lib/country-pack/professions";
 
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Business Risk Assessment [redesigned 28 Nov 2026]: data check first, then answers from data or best knowledge. */
 export default async function RiskAssessmentPage() {
   const s = await requireUser();
   const edit = can(s.user.roles, "approve.compliance");
   const data = await withTenant(s.firm.id, async (tx) => {
-    // First visit: open the questionnaire straight away (no "Start" button) [28 Nov 2026].
+    // First visit: open the assessment straight away (no "Start" button).
     if (edit && !(await tx.firmRiskAssessment.count())) await draftRiskAssessment(tx, { firmId: s.firm.id, userId: s.user.id });
-    const draft = await tx.firmRiskAssessment.findFirst({ where: { status: "DRAFT" }, orderBy: { version: "desc" } });
+    const draft = await tx.firmRiskAssessment.findFirst({ where: { status: { in: ["DRAFT", "PENDING_APPROVAL"] } }, orderBy: { version: "desc" } });
     const current = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
+    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { profession: true, sectors: true } });
+    const checker = draft?.checkedById ? await tx.user.findUnique({ where: { id: draft.checkedById }, select: { name: true } }) : null;
     return {
-      draft,
-      current,
-      draftDoc: draft ? await riskAssessmentAsDoc(tx, s.firm.id, draft.id) : null,
-      suggested: draft && edit ? await suggestRiskAnswers(tx, s.firm.id) : {},
+      draft, current, firm, checker,
       currentDoc: current ? await riskAssessmentAsDoc(tx, s.firm.id, current.id) : null,
+      summary: await dataSummary(tx),
+      calcs: draft ? await calculate(tx) : {},
+      profile: (await currentProfile(tx, s.firm.id)).profile,
     };
   });
-  const a = (data.draft?.answers ?? {}) as Answers;
-  const suggested = data.suggested;
-  const unanswered = (data.draft?.result as { unanswered?: string[] } | undefined)?.unanswered;
-  const groups = [...new Set(RISK_QUESTIONS.map((q) => q.group))];
+  const profession = professionOf(data.firm);
+  // What changed since the last approved assessment, for answers AMLSync calculates.
+  const prevMeta = (data.current?.answerMeta ?? {}) as unknown as Meta;
+  const changes: Change[] = [];
+  for (const q of QUESTIONS) {
+    const prev = prevMeta[q.key]?.calcValue, now = data.calcs[q.key];
+    if (prev === undefined || !now?.sufficient || JSON.stringify(prev) === JSON.stringify(now.value)) continue;
+    const label = (v: unknown) => (Array.isArray(v) ? (v.length ? v.map((i) => q.options[i as number]).join(", ") : "None") : q.options[v as number] ?? "—");
+    const score = (v: unknown) => (Array.isArray(v) ? v.length : (v as number));
+    changes.push({ label: q.label, from: label(prev), to: label(now.value), up: score(now.value) > score(prev) });
+  }
+  const hrefs = Object.fromEntries(Object.entries(data.calcs).map(([k, c]) => [k, c.href]));
+  const d = data.draft;
 
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="max-w-6xl space-y-8">
       <div className="space-y-1">
         <h1 className="text-3xl">Business Risk Assessment</h1>
         <p className="text-muted">
@@ -43,60 +60,32 @@ export default async function RiskAssessmentPage() {
 
       {data.current && data.currentDoc && (
         <section className="space-y-3 rounded-xl border border-border p-4">
-          <div className="flex items-center justify-between"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
+          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}</p>
           <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={data.currentDoc} /></div></details>
         </section>
       )}
 
-      {!data.draft && edit && <ActionButton action={startRiskAssessmentAction} variant="primary">{data.current ? "Start a new version" : "Start the risk assessment"}</ActionButton>}
+      {!d && edit && <ActionButton action={startRiskAssessmentAction} variant="primary">{data.current ? "Start the annual review" : "Start the risk assessment"}</ActionButton>}
 
-      {data.draft && (
-        <>
-          <ActionForm action={saveAnswersAction.bind(null, data.draft.id)} className="space-y-6">
-            <h2 className="text-lg font-semibold">Questions about {s.firm.name}:</h2>
-            <fieldset disabled={!edit} className="space-y-6">
-              {groups.map((g) => (
-                <fieldset key={g} className="space-y-4 rounded-xl border border-border p-4">
-                  <legend className="px-1 font-semibold">{g}</legend>
-                  {RISK_QUESTIONS.filter((q) => q.group === g).map((q) => (
-                    <fieldset key={q.id} className="space-y-1 text-sm">
-                      <legend className="font-medium">{q.text}</legend>
-                      {q.hint && <p className="text-xs text-muted">{q.hint}</p>}
-                      <div className="flex flex-wrap gap-x-4 gap-y-1">
-                        {q.options.map((o, i) => <label key={o} className="flex items-center gap-1"><input type="radio" name={q.id} value={i} defaultChecked={(a[q.id] ?? suggested[q.id]?.value) === i} /> {o}</label>)}
-                        <label className="flex items-center gap-1 text-muted"><input type="radio" name={q.id} value={NOT_SURE} defaultChecked={a[q.id] === NOT_SURE} /> {NOT_SURE_LABEL}</label>
-                      </div>
-                      {a[q.id] === undefined && suggested[q.id] && <p className="text-xs text-accent" data-testid="suggested">Suggested from your data: {suggested[q.id].why} Change it if it doesn&apos;t fit.</p>}
-                    </fieldset>
-                  ))}
-                </fieldset>
-              ))}
-              <fieldset className="space-y-4 rounded-xl border border-border p-4">
-                <legend className="px-1 font-semibold">Controls</legend>
-                {CONTROL_QUESTIONS.map((q) => (
-                  <fieldset key={q.id} className="space-y-1 text-sm">
-                    <legend className="font-medium">{q.text}</legend>
-                    {q.hint && <p className="text-xs text-muted">{q.hint}</p>}
-                    <div className="flex flex-wrap gap-x-4">
-                      {CONTROL_OPTIONS.map((o, i) => <label key={o} className="flex items-center gap-1"><input type="radio" name={q.id} value={i} defaultChecked={a[q.id] === i} /> {o}</label>)}
-                    </div>
-                  </fieldset>
-                ))}
-              </fieldset>
-            </fieldset>
-            {edit && <Submit>Save and calculate</Submit>}
-          </ActionForm>
-
-          {data.draftDoc && unanswered && unanswered.length === 0 && (
-            <section className="space-y-3 rounded-xl border border-border p-4">
-              <div className="flex items-center justify-between"><h2 className="font-semibold">Result (draft)</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.draft.id}`}>Download PDF</a></div>
-              <DocView doc={data.draftDoc} />
-              {can(s.user.roles, "approve.management")
-                ? <ActionButton action={approveRiskAssessmentAction.bind(null, data.draft.id)} variant="primary">Approve (management)</ActionButton>
-                : <p className="text-sm text-muted">A member of management (Owner) must approve it.</p>}
-            </section>
-          )}
-        </>
+      {d && (
+        <BwraWizard
+          run={{ id: d.id, status: d.status, readiness: d.readiness, coveragePct: d.coveragePct, path: d.path, snapshot: d.dataSnapshotAt ? day(d.dataSnapshotAt) : null, checkedBy: data.checker?.name ?? null, checkedAt: d.checkedAt ? day(d.checkedAt) : null }}
+          meta={(d.answerMeta ?? {}) as unknown as Meta}
+          profession={profession}
+          summary={data.summary}
+          changes={changes}
+          canEdit={edit}
+          canApprove={can(s.user.roles, "approve.management")}
+          nationalReviewed={data.profile.nationalRiskAssessmentReviewed}
+          eddCases={data.profile.additionalEddCases.map((c) => c.description)}
+          hrefs={hrefs}
+          setReadiness={setReadinessAction.bind(null, d.id)}
+          saveAnswer={saveAnswerAction.bind(null, d.id)}
+          unchanged={data.current?.readiness ? unchangedSinceLastAction.bind(null, d.id) : null}
+          check={checkAction.bind(null, d.id)}
+          approve={approveRiskAssessmentAction.bind(null, d.id)}
+        />
       )}
     </div>
   );
