@@ -165,7 +165,7 @@ export const OBLIGATIONS: Obligation[] = [
     when: "When someone joins, and at least every year.",
     how: ["My Compliance: assign and complete the in-app training.", "Team → Training Register: record workshops and courses attended elsewhere."],
     article: "AMLR Art. 12",
-    duty: "Everyone completes AML training on joining and every year.",
+    duty: "Everyone must complete AML training upon joining and redo it annually.",
     action: { href: "/app/firm/training", label: "Training" },
   },
   {

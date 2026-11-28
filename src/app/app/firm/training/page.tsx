@@ -40,7 +40,7 @@ export default async function TrainingPage() {
       {manage && (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Assign training</h2>
-          <p className="text-sm text-muted">Built-in modules in plain words. Everyone completes them on joining and every year; completion is recorded with a signed attestation.</p>
+          <p className="text-sm text-muted">Built-in training modules; completion is recorded with a signed attestation.</p>
           <ActionForm action={assignTrainingAction} className="space-y-3">
             <fieldset className="space-y-1 text-sm">
               <legend className="font-medium">Modules</legend>
