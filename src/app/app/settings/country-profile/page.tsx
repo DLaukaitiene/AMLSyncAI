@@ -145,7 +145,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {privilegeApplies(profession) && <p className="rounded-lg bg-surface p-2 text-xs" data-testid="privilege-note">Professional confidentiality: as a {profession === "accountant" ? "professional giving legal advice" : "legal professional"}, you don&apos;t have to report what you learn while working out a client&apos;s legal position or defending them. You&apos;ll see this option again when deciding on a report.</p>}
           </Card>
           <Card k="sanctions" title={t("cp.sanctions")} help={<p>If a client or its owner is on a sanctions list, stop, freeze anything you hold for them and report it here straight away.</p>}>
-            <Row k="sanctions" label="Report freezes to" r={pack.get("sanctions")} />
+            <Row k="sanctions" label="Report sanctioned clients & transactions to" r={pack.get("sanctions")} />
           </Card>
           <Card k="bo" title={t("cp.bo")} help={<p>The official register of who really owns companies. Check company clients against it and report differences.</p>}>
             <Row k="boRegister" label="Register" r={pack.get("boRegister")} />
