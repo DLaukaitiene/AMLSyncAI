@@ -105,9 +105,9 @@ export function ObligationBox({ title, open, children }: { title: string; open: 
 export function DutyNote({ id, extra }: { id: ObligationId; extra?: React.ReactNode }) {
   const o = obligation(id);
   return (
-    <aside className="flex items-center gap-2 rounded-xl border border-accent/30 bg-brand/10 px-3 py-2 text-sm" aria-label="Your duty" data-testid="duty-note">
+    <aside className="flex items-center gap-2 rounded-xl border border-accent/30 bg-brand/10 px-3 py-2 text-sm" aria-label={o.dutyLabel ?? "Your duty"} data-testid="duty-note">
       <BookOpen aria-hidden className="h-4 w-4 shrink-0 text-accent" />
-      <p className="min-w-0"><strong>Your duty: </strong>{o.duty}</p>
+      <p className="min-w-0"><strong>{o.dutyLabel ?? "Your duty"}: </strong>{o.duty}</p>
       {extra}
     </aside>
   );

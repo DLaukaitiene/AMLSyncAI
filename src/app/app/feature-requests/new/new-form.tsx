@@ -28,7 +28,7 @@ export function NewRequestForm({ module }: { module: string }) {
         ) : null
       }
     >
-      <p className="rounded border border-amber-400 px-3 py-2 text-sm">Do not include any client or your own personal identifiable data.</p>
+      <p className="rounded border border-amber-400 px-3 py-2 text-sm">Do not include any of your own or your clients&apos; personal identifiable information.</p>
       <div className="space-y-1">
         <label htmlFor="fr-title" className="block text-sm font-medium">Title *</label>
         <input id="fr-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" />

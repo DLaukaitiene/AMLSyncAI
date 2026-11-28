@@ -25,6 +25,8 @@ export interface Obligation {
   article: string;
   /** Short "Your duty" note shown on the related pages. */
   duty: string;
+  /** Label for that note when it isn't really a duty (default "Your duty"). */
+  dutyLabel?: string;
   action: { href: string; label: string };
   secondary?: { href: string; label: string };
   /** Extra sentence per sector (Sector enum values). */
@@ -72,6 +74,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["Settings → Country Profile: fill in the required items."],
     article: "AMLR Art. 3, 69, 80; national law",
     duty: "You need your supervisor's and FIU's details before you can report.",
+    dutyLabel: "Why it matters",
     action: { href: "/app/settings/country-profile", label: "Country Profile" },
   },
   {
