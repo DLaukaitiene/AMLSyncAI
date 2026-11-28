@@ -1,3 +1,5 @@
+import { EU_HOLIDAYS } from "./eu-holidays";
+
 /**
  * Pre-filled national details the firm reviews and saves on its Country Profile [28 Nov 2026].
  * Nothing here is applied until someone saves it. Lithuania: full set (supervisor by sector, holidays);
@@ -67,7 +69,7 @@ const EU_AUTHORITIES: Record<string, Partial3> = {
 };
 
 export function nationalSuggestions(memberState: string, sectors: string[]): NationalSuggestions {
-  if (memberState !== "LT") return EU_AUTHORITIES[memberState] ?? {};
+  if (memberState !== "LT") return { ...(EU_AUTHORITIES[memberState] ?? {}), holidays: EU_HOLIDAYS[memberState] };
   return {
     supervisor: ltSupervisor(sectors),
     fiu: { name: FNTT.name, channel: "https://www.fntt.lt (online reporting for obliged entities)" },
