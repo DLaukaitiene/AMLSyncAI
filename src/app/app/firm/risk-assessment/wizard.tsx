@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 
 type Summary = { clients: number; people: number; companies: number; lastAddedDays: number | null; transactions12m: number; screened: number; companiesWithOwners: number };
 export type Change = { label: string; from: string; to: string; up: boolean };
-type Run = { id: string; status: string; readiness: string | null; coveragePct: number | null; path: string | null; snapshot: string | null; checkedBy: string | null; checkedAt: string | null };
+type Run = { id: string; status: string; readiness: string | null; coveragePct: number | null; path: string | null; snapshot: string | null; snapshotClients: number | null; checkedBy: string | null; checkedAt: string | null };
 
 const LEVEL_CLS: Record<string, string> = { Low: "text-green-700 dark:text-green-400", Medium: "text-amber-700 dark:text-amber-300", High: "text-red-700 dark:text-red-300", "Very high": "text-red-800 dark:text-red-200" };
 const chipBase = "rounded-full border px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-accent";
@@ -45,7 +45,8 @@ export function BwraWizard(props: {
   const { run, profession, summary, canEdit } = props;
   const [meta, setMeta] = useState<Meta>(props.meta);
   useEffect(() => setMeta(props.meta), [props.meta]);
-  const [step, setStep] = useState<number>(run.readiness ? 0 : -1); // -1 = Step 0 (readiness)
+  const needsCheck = !run.readiness || (run.snapshotClients === 0 && summary.clients > 0);
+  const [step, setStep] = useState<number>(needsCheck ? -1 : 0); // -1 = Step 1, the data check
   const [why, setWhy] = useState<Question | null>(null);
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export function BwraWizard(props: {
   useEffect(() => {
     if (!run.readiness && summary.clients === 0 && canEdit && !auto.current) { auto.current = true; startSaving(async () => { await props.setReadiness("NONE", null, "B"); }); }
   }, [run.readiness, summary.clients, canEdit, props]);
-  useEffect(() => { if (run.readiness && step === -1) setStep(0); }, [run.readiness, step]);
+  useEffect(() => { if (run.readiness && summary.clients === 0 && step === -1) setStep(0); }, [run.readiness, summary.clients, step]);
 
   const answers = useMemo(() => toScoringAnswers(meta, profession), [meta, profession]);
   const result = useMemo(() => assess(answers, props.nationalReviewed, props.eddCases), [answers, props.nationalReviewed, props.eddCases]);
@@ -78,6 +79,7 @@ export function BwraWizard(props: {
     const go = (r: "COMPLETE" | "PARTIAL" | "NONE", path: "A" | "B") => startSaving(async () => { const x = await props.setReadiness(r, r === "PARTIAL" ? coverage : null, path); if (x?.error) setError(x.error); else setStep(0); });
     return (
       <section className="space-y-5" data-testid="bwra-step0">
+        <p className="text-sm font-medium">Step 1 of 7 · Data check</p>
         <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.intro")}</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
@@ -95,12 +97,12 @@ export function BwraWizard(props: {
           <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
             <label className="block space-y-1"><span className="font-medium">{t("bwra.s0.share")}</span>
               <input type="range" min={10} max={100} step={10} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} className="w-full" aria-valuetext={`${coverage}%`} /></label>
-            <p>About <strong>{coverage}%</strong>{coverage < 70 ? <span className="text-amber-700 dark:text-amber-300"> · With less than about 70%, answering from your own knowledge gives a truer picture.</span> : null}</p>
+            <p>About <strong>{coverage}%</strong>{coverage >= 70 ? " · We will fill in what we can from your data; you can adjust it." : <span className="text-amber-700 dark:text-amber-300"> · With less than 70%, we will ask you every question: answering from your own knowledge gives a truer picture.</span>}</p>
           </div>
         )}
         <div className="flex flex-wrap gap-3">
           {choice === "COMPLETE" && <button type="button" onClick={() => go("COMPLETE", "A")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue: fill in from our data</button>}
-          {choice === "PARTIAL" && <><button type="button" onClick={() => go("PARTIAL", "A")} className={`rounded-full px-5 py-2 text-sm font-semibold ${coverage >= 70 ? "bg-brand text-brand-ink" : "border border-border"}`}>Use our data, I&apos;ll adjust</button><button type="button" onClick={() => go("PARTIAL", "B")} className={`rounded-full px-5 py-2 text-sm font-semibold ${coverage < 70 ? "bg-brand text-brand-ink" : "border border-border"}`}>Answer from my own knowledge</button></>}
+          {choice === "PARTIAL" && <button type="button" onClick={() => go("PARTIAL", coverage >= 70 ? "A" : "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">{coverage >= 70 ? "Continue: fill in from our data" : "Continue"}</button>}
           {choice === "NONE" && <button type="button" onClick={() => go("NONE", "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue</button>}
         </div>
         <p className="text-sm text-muted">{t("bwra.s0.hint")} <a href="/app/remediation" target="_blank" rel="noreferrer" className="text-accent underline">Import clients (CSV)</a> · <a href="/app/transactions/import" target="_blank" rel="noreferrer" className="text-accent underline">Add transactions</a></p>
@@ -160,15 +162,15 @@ export function BwraWizard(props: {
         {/* Mobile risk meter */}
         <details className="rounded-xl border border-border p-3 text-sm lg:hidden"><summary className="cursor-pointer font-semibold">Risk so far: <span className={LEVEL_CLS[result.overallResidual]}>{result.overallResidual}</span></summary><Meter result={result} /></details>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="font-medium">{t("bwra.step", { n: step + 1, m: minutes })}</p>
+          <p className="font-medium">{t("bwra.step", { n: step + (summary.clients > 0 ? 2 : 1), total: summary.clients > 0 ? 7 : 6, q: `${open.length} question${open.length === 1 ? "" : "s"}`, m: minutes })}</p>
           <p className="text-xs text-muted" aria-live="polite">{saving ? "Saving…" : "All answers saved"}</p>
         </div>
         <nav className="flex flex-wrap gap-1 text-xs" aria-label="Steps">
+          {canEdit && summary.clients > 0 && <button type="button" onClick={() => setStep(-1)} className="rounded-full border border-border px-3 py-1">Data check</button>}
           {STEPS.map((sId, i) => <button key={sId} type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`rounded-full border px-3 py-1 ${i === step ? "border-accent font-semibold" : "border-border"}`}>{AREAS.find((a) => a.id === sId)?.label ?? (sId === "controls" ? "Controls" : "Review")}</button>)}
-          {canEdit && <button type="button" onClick={() => setStep(-1)} className="px-2 text-accent underline">Data check</button>}
         </nav>
         {run.path === "B" && banner && <div className="flex items-start justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"><p>{t("bwra.b.banner")}</p><button type="button" onClick={() => setBanner(false)} aria-label="Dismiss" className="text-xs underline">Dismiss</button></div>}
-        {props.changes.length > 0 && step === 0 && (
+        {run.path === "A" && props.changes.length > 0 && step === 0 && (
           <section className="space-y-1 rounded-xl border border-border p-3 text-sm" data-testid="bwra-changes">
             <p className="font-semibold">{t("bwra.changed")}</p>
             <ul>{props.changes.map((c) => <li key={c.label}>{c.label}: {c.from} → <strong>{c.to}</strong>{c.up ? <span className="text-red-700 dark:text-red-300"> ⚠ risk up</span> : ""}</li>)}</ul>
@@ -226,7 +228,7 @@ export function BwraWizard(props: {
         )}
 
         <div className="flex justify-between">
-          <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)} className="rounded-full border border-border px-4 py-1.5 text-sm disabled:opacity-40">Back</button>
+          <button type="button" disabled={step === 0 && (!canEdit || summary.clients === 0)} onClick={() => setStep(step - 1)} className="rounded-full border border-border px-4 py-1.5 text-sm disabled:opacity-40">Back</button>
           {step < STEPS.length - 1 && <button type="button" onClick={() => setStep(step + 1)} className="rounded-full bg-brand px-5 py-1.5 text-sm font-semibold text-brand-ink">Next</button>}
         </div>
       </div>

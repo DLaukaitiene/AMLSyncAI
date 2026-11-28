@@ -70,7 +70,7 @@ export default async function RiskAssessmentPage() {
 
       {d && (
         <BwraWizard
-          run={{ id: d.id, status: d.status, readiness: d.readiness, coveragePct: d.coveragePct, path: d.path, snapshot: d.dataSnapshotAt ? day(d.dataSnapshotAt) : null, checkedBy: data.checker?.name ?? null, checkedAt: d.checkedAt ? day(d.checkedAt) : null }}
+          run={{ id: d.id, status: d.status, readiness: d.readiness, coveragePct: d.coveragePct, path: d.path, snapshot: d.dataSnapshotAt ? day(d.dataSnapshotAt) : null, snapshotClients: (d.dataBasis as { clients?: number } | null)?.clients ?? null, checkedBy: data.checker?.name ?? null, checkedAt: d.checkedAt ? day(d.checkedAt) : null }}
           meta={(d.answerMeta ?? {}) as unknown as Meta}
           profession={profession}
           summary={data.summary}

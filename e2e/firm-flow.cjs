@@ -20,7 +20,7 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
 
   // Risk assessment: no clients yet → straight to "best knowledge" (Step 0 skipped), one card per question
   await p.goto(BASE + "/app/firm/risk-assessment");
-  await p.getByText(/Step 1 of 6/).waitFor();
+  await p.getByText(/Step 1 of 6 ·/).waitFor();
   for (let step = 0; step < 5; step++) {
     for (const card of await p.locator("[data-testid^=q-]").all()) {
       const id = await card.getAttribute("data-testid");
