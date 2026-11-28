@@ -72,6 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       children: [
         { href: "/app/team", label: "Members", icon: "team" },
         { href: "/app/firm/training", label: "My Training", icon: "training" },
+        { href: "/app/team/training", label: "Team Training", icon: "training", show: can(r, "approve.compliance") },
         { href: "/app/team/training-register", label: "Training Register", icon: "training" },
         { href: "/app/firm/integrity", label: "Staff Checks", icon: "integrity" },
       ],

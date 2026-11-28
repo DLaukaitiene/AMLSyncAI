@@ -196,6 +196,7 @@ model Firm {
   usesCash      Boolean  @default(false)
   crossBorderPct Int?
   sectorOther   String?  // description when the sector is OTHER
+  trainingDueDays Int    @default(14) // days to complete newly assigned training (7–30)
   profession    String?  // finer than sector (e.g. advocate vs notary); decides supervisor and report route via the Country Pack
   defaultCddScope String @default("full") // scope for new client files: full | identification-only
   // Subscription ended: records stay read-only (archive) until archiveUntil, then retention deletes them.
@@ -284,6 +285,7 @@ model User {
   failedLogins  Int       @default(0)
   lockedUntil   DateTime?
   guideHiddenAt DateTime? // dashboard guide dismissed
+  trainingRole  String? // client_facing | compliance_officer | approver | back_office (default from roles)
   sampleHintHiddenAt DateTime? // dashboard "Load sample data" box closed (only possible while no sample data is loaded)
   emailSummary  String    @default("auto") // auto (weekly for Owner/Compliance Officer, off for others) | weekly | monthly | off
   newsConsent   Boolean? // may AMLSync email AML rule updates and product news? null = not asked yet
@@ -1014,13 +1016,19 @@ model TrainingModule {
 model TrainingAssignment {
   id          String         @id @default(uuid()) @db.Uuid
   firmId      String         @db.Uuid
-  moduleId    String         @db.Uuid
-  module      TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  moduleId    String?        @db.Uuid // older firm-copied modules; catalogue modules use moduleKey
+  module      TrainingModule? @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  moduleKey   String? // catalogue module, e.g. "essentials", "suspicious:estate", "our_program" [28 Nov 2026]
+  moduleVersion Int?
+  reason      String? // JOINED | ROLE_CHANGE | ANNUAL | CONTENT_CHANGE | MANUAL
+  progress    Json? // where the person is in the module: { section, startedAt }
+  remindedAt  DateTime?
   userId      String         @db.Uuid
   assignedAt  DateTime       @default(now())
   dueOn       DateTime       @db.Date
   completedAt DateTime?
   attestation String? // "I completed this training and understood it" + name
+  completions TrainingCompletion[]
 
   @@unique([moduleId, userId, dueOn])
   @@index([firmId])
@@ -1068,6 +1076,9 @@ model ExternalTraining {
   durationMinutes Int
   attendeeIds     String[] @db.Uuid
   notes           String?
+  mappedModuleKey String? // counts as the refresher for this module, if the Compliance Officer mapped it
+  mappedById      String?  @db.Uuid
+  mappingReason   String?
   createdById     String   @db.Uuid
   createdAt       DateTime @default(now())
 
@@ -1637,4 +1648,27 @@ model CountryPackErrorReport {
   createdAt   DateTime @default(now())
 
   @@index([status])
+}
+
+/// Evidence of one completed training (immutable): content version, time, quiz score, signed attestation.
+model TrainingCompletion {
+  id                 String             @id @default(uuid()) @db.Uuid
+  firmId             String             @db.Uuid
+  assignmentId       String             @db.Uuid
+  assignment         TrainingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  userId             String             @db.Uuid
+  moduleKey          String
+  moduleVersion      Int
+  moduleTitle        String
+  startedAt          DateTime
+  completedAt        DateTime           @default(now())
+  timeSpentSec       Int
+  score              Int // percent
+  passed             Boolean
+  attestationText    String
+  attestationName    String
+  countryPackVersion Int
+
+  @@index([firmId])
+  @@index([userId])
 }

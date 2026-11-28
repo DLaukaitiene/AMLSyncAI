@@ -1,3 +1,5 @@
+import { MODULES, moduleByKey } from "@/lib/training/catalog";
+import { mapExternalAction } from "../../firm/training/actions";
 import { GraduationCap, Download } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -22,7 +24,7 @@ export default async function TrainingRegisterPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <PageTitle className="text-3xl" help={<>Workshops, seminars, courses and internal sessions your team attended outside the app. Training done in the app is recorded automatically under My Compliance.</>}>Training Register</PageTitle>
+          <PageTitle className="text-3xl" help={<>Workshops, seminars, courses and internal sessions your team attended outside the app. Training done in the app is recorded automatically under My Training. Map an external course to a module (with a reason) to count it as that module&apos;s yearly refresher.</>}>Training Register</PageTitle>
         </div>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not navigation */}
         {manage && <a href="/api/registers/training" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent"><Download aria-hidden className="h-4 w-4" />Export CSV</a>}
@@ -50,7 +52,7 @@ export default async function TrainingRegisterPage() {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-sm">
-            <thead className="bg-surface text-left text-muted"><tr><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 font-medium">Title</th><th className="px-3 py-2 font-medium">Provider</th><th className="px-3 py-2 font-medium">Type</th><th className="px-3 py-2 font-medium">Duration</th><th className="px-3 py-2 font-medium">Attendees</th></tr></thead>
+            <thead className="bg-surface text-left text-muted"><tr><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 font-medium">Title</th><th className="px-3 py-2 font-medium">Provider</th><th className="px-3 py-2 font-medium">Type</th><th className="px-3 py-2 font-medium">Duration</th><th className="px-3 py-2 font-medium">Attendees</th><th className="px-3 py-2 font-medium">Counts as</th></tr></thead>
             <tbody className="divide-y divide-border">
               {data.rows.map((r) => (
                 <tr key={r.id} data-testid="training-row">
@@ -60,6 +62,16 @@ export default async function TrainingRegisterPage() {
                   <td className="px-3 py-2">{label(r.type)}</td>
                   <td className="px-3 py-2">{r.durationMinutes >= 60 ? `${Math.floor(r.durationMinutes / 60)} h${r.durationMinutes % 60 ? ` ${r.durationMinutes % 60} min` : ""}` : `${r.durationMinutes} min`}</td>
                   <td className="px-3 py-2 text-muted">{r.attendeeIds.map((id) => names.get(id) ?? "former user").join(", ")}</td>
+                  <td className="px-3 py-2 text-xs">
+                    {r.mappedModuleKey ? <span>Counts as: {moduleByKey(r.mappedModuleKey)?.title ?? r.mappedModuleKey}<span className="block text-muted">{r.mappingReason}</span></span> : <span className="text-muted">Not counted as a module</span>}
+                    {manage && <details><summary className="cursor-pointer text-accent underline">{r.mappedModuleKey ? "Change" : "Count as a module"}</summary>
+                      <ActionForm action={mapExternalAction.bind(null, r.id)} className="mt-1 space-y-1">
+                        <select name="moduleKey" defaultValue={r.mappedModuleKey ?? ""} aria-label={`Counts as module: ${r.title}`} className="w-full rounded border border-border bg-background px-2 py-1"><option value="">Doesn&apos;t count as a module</option>{MODULES.filter((m) => m.legal !== false).map((m) => <option key={m.key} value={m.key}>{m.title}</option>)}</select>
+                        <input name="reason" placeholder="Reason" defaultValue={r.mappingReason ?? ""} className="w-full rounded border border-border bg-transparent px-2 py-1" aria-label="Reason" />
+                        <Submit variant="secondary">Save</Submit>
+                      </ActionForm>
+                    </details>}
+                  </td>
                 </tr>
               ))}
             </tbody>

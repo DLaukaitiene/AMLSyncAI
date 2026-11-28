@@ -68,15 +68,25 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await submit(p, "Acknowledge", /anonymous · acknowledged/);
   log("anonymous whistleblowing report received and acknowledged; staff can't see reports");
 
-  // Training
-  await p.goto(BASE + "/app/firm/training");
-  await submit(p, "Assign", "Training assigned");
+  // Training: required modules are assigned automatically by role; completion needs the quiz and a signature
   await q.goto(BASE + "/app/firm/training");
-  for (const t of ["AML essentials under the EU AML Regulation", "Spotting and reporting suspicious activity", "Sanctions and politically exposed persons (PEPs)"]) await q.getByText(t).first().waitFor();
-  await q.getByLabel("I completed this training and understood it").first().check();
-  await q.getByRole("button", { name: "Complete", exact: true }).first().click();
-  await q.getByText(/completed \d{4}/).first().waitFor();
-  log("built-in training modules assigned; one completed with attestation");
+  if ((await q.getByTestId("training-card").count()) < 5) throw new Error("✘ 5 required modules should be assigned automatically");
+  for (const t of ["AML essentials under the EU AML Regulation", "Spotting and reporting suspicious activity", "Sanctions and politically exposed persons (PEPs)", "Our firm's AML Program", "Data protection and tipping-off"]) await q.getByText(t).first().waitFor();
+  await p.goto(BASE + "/app/team/training");
+  await p.getByTestId("training-matrix").getByText("Viktor Malenko").waitFor();
+  const row = p.getByTestId("training-matrix").locator("tr", { hasText: "Viktor Malenko" });
+  await row.locator("summary", { hasText: "Add module" }).click();
+  await row.getByLabel(/Optional module/).selectOption({ label: "Using AMLSync (product onboarding)" });
+  await row.getByRole("button", { name: "Add" }).click();
+  await row.getByText("Added.").waitFor();
+  await q.goto(BASE + "/app/firm/training");
+  await q.getByTestId("training-card").filter({ hasText: "Using AMLSync" }).getByRole("link", { name: "Start" }).click();
+  for (let i = 0; i < 2; i++) await q.getByRole("button", { name: "Next" }).click();
+  for (const g of await q.getByTestId("quiz").getByRole("radiogroup").all()) await g.getByRole("radio").first().click();
+  await q.getByLabel("Your full name").fill("Viktor Malenko");
+  await q.getByRole("button", { name: "Submit and sign" }).click();
+  await q.getByTestId("training-done").waitFor();
+  log("required training assigned automatically; optional module completed with quiz and signed attestation");
 
   // Outsourcing without notice → draft supervisor notice
   await p.goto(BASE + "/app/firm/outsourcing");

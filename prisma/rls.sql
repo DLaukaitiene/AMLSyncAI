@@ -13,7 +13,7 @@ BEGIN
     'CddFile','IdentityVerification','RegistryExtract','ScreeningResult',
     'ClientRiskAssessment','Document','Case','Report','Task','Approval','AuditEvent',
     'EmailDomainVerification','Invitation','PortalLink',
-    'Appointment','TrainingModule','TrainingAssignment','IntegrityDeclaration','WhistleblowingReport','OutsourcingArrangement','AiCall','DiditSession','CreditEntry','Invoice','ScreeningEvent','StaffScreening','ExternalTraining','KybSearch','TxImportBatch'
+    'Appointment','TrainingModule','TrainingAssignment','IntegrityDeclaration','WhistleblowingReport','OutsourcingArrangement','AiCall','DiditSession','CreditEntry','Invoice','ScreeningEvent','StaffScreening','ExternalTraining','KybSearch','TxImportBatch','TrainingCompletion'
   ] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
@@ -38,7 +38,7 @@ CREATE POLICY tenant_isolation ON "Firm" USING (id = current_setting('app.firm_i
 -- no identifiable data and are never deleted.
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
 BEGIN
-  IF TG_OP = 'DELETE' AND TG_TABLE_NAME = 'Approval'
+  IF TG_OP = 'DELETE' AND TG_TABLE_NAME IN ('Approval', 'TrainingCompletion')
      AND current_setting('app.retention_purge', true) = 'on' THEN
     RETURN OLD;
   END IF;
@@ -51,6 +51,11 @@ CREATE TRIGGER audit_event_immutable BEFORE UPDATE OR DELETE ON "AuditEvent"
 
 DROP TRIGGER IF EXISTS approval_immutable ON "Approval";
 CREATE TRIGGER approval_immutable BEFORE UPDATE OR DELETE ON "Approval"
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+
+-- Training completions are evidence for inspections: never changed.
+DROP TRIGGER IF EXISTS training_completion_immutable ON "TrainingCompletion";
+CREATE TRIGGER training_completion_immutable BEFORE UPDATE OR DELETE ON "TrainingCompletion"
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 
 -- Screening lists: official lists (firmId NULL) are shared read-only; firm-uploaded

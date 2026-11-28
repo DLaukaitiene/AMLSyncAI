@@ -1,5 +1,6 @@
 import "server-only";
 import type { Tx } from "./db";
+import { trainedCounts } from "./training";
 import { EU_CODES } from "@/lib/geo/countries";
 import { EU_HIGH_RISK_THIRD_COUNTRIES } from "@/lib/rules/high-risk-countries";
 
@@ -90,11 +91,11 @@ export async function deriveControls(tx: Tx, firmId: string): Promise<Record<str
   const since = firm.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const enforced = { value: 2, basis: `In place: enforced by AMLSync since ${since}` };
   const policy = await tx.policyDocument.findFirst({ where: { kind: "policy", status: { in: ["IN_FORCE", "DRAFT"] } }, orderBy: { version: "desc" } });
-  const staff = await tx.user.findMany({ where: { deactivatedAt: null, external: false }, select: { id: true } });
-  const yearAgo = new Date(Date.now() - 365 * 86400000);
-  const assigned = await tx.trainingAssignment.count();
-  const trained = new Set((await tx.trainingAssignment.findMany({ where: { completedAt: { gte: yearAgo } }, select: { userId: true } })).map((x) => x.userId));
-  const t = staff.filter((u) => trained.has(u.id)).length;
+  // Training is assigned automatically by role (My Training); "fully trained" = nothing required overdue.
+  const tc = await trainedCounts(tx, firmId);
+  const assigned = tc.total;
+  const t = tc.fully;
+  const staff = { length: tc.total };
   return {
     "k-cdd": enforced, "k-screening": enforced, "k-monitoring": enforced, "k-reporting": enforced, "k-records": enforced,
     "k-policies": policy ? (policy.status === "IN_FORCE" ? { value: 2, basis: `AML Program approved (version ${policy.version})` } : { value: 1, basis: "AML Program drafted, not approved yet" }) : undefined,
