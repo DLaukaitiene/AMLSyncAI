@@ -138,3 +138,14 @@ export async function saveMissingAuthoritiesAction(_: ActionState, fd: FormData)
   done();
   return { message: `Saved as version ${version}.` };
 }
+
+/** The firm confirms it checked the Country Profile (recorded with the Country Pack version it saw). */
+export async function confirmProfileAction(officeId: string | null, packVersion: number): Promise<ActionState> {
+  const s = await requireUser("countryProfile.edit");
+  const { version } = await withTenant(s.firm.id, async (tx) => {
+    const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
+    return newVersion(tx, s, officeId, (p) => ({ ...p, confirmation: { byName: user.name, at: new Date().toISOString(), packVersion } }), ["confirmation"]);
+  });
+  done();
+  return { message: `Confirmed (version ${version}).` };
+}

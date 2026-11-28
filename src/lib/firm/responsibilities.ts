@@ -8,18 +8,18 @@
 export type DutyRole = "compliance-manager" | "compliance-officer";
 
 export const RESPONSIBILITIES = [
-  { key: "cdd-approval", role: "compliance-manager", locked: true, label: "Approves high-risk and PEP clients (Art. 34, 42)", hint: "Senior management approval before taking on or keeping a high-risk or PEP client" },
-  { key: "management-approval", role: "compliance-manager", locked: false, label: "Approves the risk assessment and AML Program (Art. 9, 10)", hint: "Management approval of the business-wide risk assessment, policies and procedures" },
-  { key: "fiu-contact", role: "compliance-officer", locked: false, label: "FIU and supervisor contact", hint: "Receives and answers FIU and supervisor requests (Art. 69(1)(b))" },
-  { key: "suspicious-reports", role: "compliance-officer", locked: true, label: "Decides on suspicious activity reports (Art. 69)", hint: "Reviews internal reports and decides whether to report to the FIU" },
+  { key: "cdd-approval", role: "compliance-manager", locked: true, label: "Approves high-risk and PEP clients", hint: "Senior management approval before taking on or keeping a high-risk or PEP client" },
+  { key: "management-approval", role: "compliance-manager", locked: false, label: "Approves the risk assessment and AML Program", hint: "Management approval of the business-wide risk assessment, policies and procedures" },
+  { key: "fiu-contact", role: "compliance-officer", locked: false, label: "FIU and supervisor contact", hint: "Receives and answers FIU and supervisor requests" },
+  { key: "suspicious-reports", role: "compliance-officer", locked: true, label: "Decides on suspicious activity reports", hint: "Reviews internal reports and decides whether to report to the FIU" },
   { key: "screening-review", role: "compliance-officer", locked: false, label: "Reviews screening and monitoring alerts", hint: "Sanctions/PEP matches and flagged transactions" },
-  { key: "risk-assessment", role: "compliance-officer", locked: false, label: "Business-wide risk assessment (Art. 10)", hint: "Prepares and updates it at least yearly" },
-  { key: "policies", role: "compliance-officer", locked: false, label: "AML Program: policies and procedures (Art. 9)", hint: "Keeps them up to date" },
-  { key: "training", role: "compliance-officer", locked: false, label: "Staff training (Art. 12)", hint: "Assigns training and keeps the records" },
-  { key: "integrity", role: "compliance-officer", locked: false, label: "Staff integrity checks (Art. 13)", hint: "Declarations and staff screening" },
-  { key: "records", role: "compliance-officer", locked: false, label: "Record keeping and retention (Art. 77)", hint: "5-year retention, deletion and legal holds" },
-  { key: "whistleblowing", role: "compliance-officer", locked: false, label: "Whistleblowing channel (Art. 14; Directive 2019/1937)", hint: "Receives and follows up reports" },
-  { key: "outsourcing", role: "compliance-officer", locked: false, label: "Outsourcing oversight (Art. 18)", hint: "Keeps the register and checks providers" },
+  { key: "risk-assessment", role: "compliance-officer", locked: false, label: "Business-wide risk assessment", hint: "Prepares and updates it at least yearly" },
+  { key: "policies", role: "compliance-officer", locked: false, label: "AML Program: policies and procedures", hint: "Keeps them up to date" },
+  { key: "training", role: "compliance-officer", locked: false, label: "Staff training", hint: "Assigns training and keeps the records" },
+  { key: "integrity", role: "compliance-officer", locked: false, label: "Staff integrity checks", hint: "Declarations and staff screening" },
+  { key: "records", role: "compliance-officer", locked: false, label: "Record keeping and retention", hint: "5-year retention, deletion and legal holds" },
+  { key: "whistleblowing", role: "compliance-officer", locked: false, label: "Whistleblowing channel", hint: "Receives and follows up reports" },
+  { key: "outsourcing", role: "compliance-officer", locked: false, label: "Outsourcing oversight", hint: "Keeps the register and checks providers" },
 ] as const satisfies readonly { key: string; role: DutyRole; locked: boolean; label: string; hint: string }[];
 export type ResponsibilityKey = (typeof RESPONSIBILITIES)[number]["key"];
 
@@ -64,7 +64,7 @@ export function resolveDuties(raw: Record<string, unknown>, holders: Record<Duty
 /** External training types (Team → Training Register). */
 export const TRAINING_TYPES = [["workshop", "Workshop"], ["seminar", "Seminar"], ["online-course", "Online course"], ["internal-session", "Internal session"], ["conference", "Conference"], ["other", "Other"]] as const;
 
-/** A duty label or hint without its legal reference, e.g. "Staff training (Art. 12)" → "Staff training". For on-screen use; the review pack keeps the references. */
+/** A duty label or hint without its legal reference, e.g. "Staff training" → "Staff training". For on-screen use; the review pack keeps the references. */
 export function withoutArticles(s: string): string {
   return s.replace(/\s*\([^()]*\bArt\.[^()]*(\([^()]*\)[^()]*)*\)/g, "").trim();
 }

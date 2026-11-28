@@ -14,7 +14,7 @@ import { OVERRIDABLE, nraEdition } from "@/lib/country-pack/apply";
 import { COMMON_EDD_CASES } from "@/lib/rules/national-suggestions";
 import { t } from "@/lib/i18n";
 import { addOfficeAction } from "./actions";
-import { addOverrideAction, removeOverrideAction, reportPackErrorAction, saveClosureDaysAction, saveMissingAuthoritiesAction, saveNraAction, setProfessionAction } from "./pack-actions";
+import { addOverrideAction, confirmProfileAction, removeOverrideAction, reportPackErrorAction, saveClosureDaysAction, saveMissingAuthoritiesAction, saveNraAction, setProfessionAction } from "./pack-actions";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const ADJ: Record<string, string> = { LT: "Lithuanian" };
@@ -57,6 +57,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const override = (k: string) => saved.overrides.find((o) => o.fieldKey === k);
   const missing = setupChecklist(p).filter((c) => c.status === "required-missing");
   const tbc = pack.all().filter((f) => f.sourceType === "TBC").length;
+  const confirmed = !!saved.confirmation && saved.confirmation.packVersion === pack.version;
   const nra = pack.get<{ edition: string; url: string; situations: string[] }>("nra");
   const edition = nraEdition(pack);
   const signOff = saved.nraSignOff;
@@ -76,18 +77,25 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           <p className="text-xs text-muted">{label}</p>
           <p className="font-medium">{value ?? r.current?.display ?? `Not in the Country Pack for ${country} yet`}{badge}</p>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          {c && <SourceChips f={c} national={national} />}
-          {r.current && <ReportError action={report(k)} />}
-        </div>
+        {c && <div className="flex shrink-0 justify-end"><SourceChips f={c} national={national} /></div>}
       </div>
     );
   };
   const Card = ({ title, help, children, k }: { title: string; help?: React.ReactNode; children: React.ReactNode; k: string }) => (
-    <section className="space-y-2 rounded-2xl border border-border bg-background p-4 text-sm" data-testid={`card-${k}`}>
-      <h3 className="flex items-center gap-1.5 font-semibold">{title}{help && <Help label={`What is this: ${title}?`}>{help}</Help>}</h3>
-      {children}
+    <section className="space-y-1 rounded-2xl border border-border bg-background p-4 text-sm" data-testid={`card-${k}`}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 font-semibold">{title}{help && <Help label={`What is this: ${title}?`}>{help}</Help>}</h3>
+        <ReportError action={report(k)} />
+      </div>
+      <div className="divide-y divide-border">{children}</div>
     </section>
+  );
+  // A list box with one "Report an error" at its top right.
+  const Box = ({ k, children }: { k: string; children: React.ReactNode }) => (
+    <div className="relative rounded-2xl border border-border bg-background px-4 pt-8 text-sm">
+      <div className="absolute right-4 top-2"><ReportError action={report(k)} /></div>
+      <div className="divide-y divide-border">{children}</div>
+    </div>
   );
   const Stricter = ({ k }: { k: string }) => { const o = override(k); return o ? <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200" title={`Reason: ${o.reason}`}>{t("cp.stricter")}: {o.value}</span> : null; };
 
@@ -112,10 +120,11 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           <p className="font-semibold">{t("cp.status")}</p>
           <ul className="space-y-1">
             <li>{p.supervisors.length ? <>✓ Supervisor: {p.supervisors[0].name}</> : <>✗ Supervisor missing: you can&apos;t record notices to your supervisor as sent.</>}</li>
-            <li>{p.fiu ? <>✓ Suspicion reports: {p.sroReportingRoute.enabled ? `through the ${p.sroReportingRoute.body}` : `directly to ${p.fiu.name}`}</> : <>✗ FIU missing: you can draft suspicion reports but not record them as sent.</>}</li>
+            <li>{p.fiu ? <>✓ Suspicion reports: {p.sroReportingRoute.enabled ? `through the ${p.sroReportingRoute.body}` : p.fiu.name}</> : <>✗ FIU missing: you can draft suspicion reports but not record them as sent.</>}</li>
             {!p.sanctionsAuthority && <li>✗ Sanctions authority missing: you can&apos;t record a freezing report as sent.</li>}
             {!p.boRegister && <li>✗ Register of company owners missing: you can&apos;t record a discrepancy report as sent.</li>}
             <li>{nraOk ? <>✓ National risk assessment reviewed · next review due {day(signOff!.dueOn)}</> : signOff && !signedCurrent ? <>⚠ A new national risk assessment was published: review it again (<a href="#nra" className="text-accent underline">below</a>).</> : signOff ? <>⚠ National risk assessment review overdue since {day(signOff.dueOn)} (<a href="#nra" className="text-accent underline">review</a>).</> : <>⚠ National risk assessment not reviewed yet: your Business Risk Assessment can&apos;t take it into account (<a href="#nra" className="text-accent underline">review</a>).</>}</li>
+            <li>{confirmed ? <>✓ Details confirmed by {saved.confirmation!.byName}</> : <>⚠ Not confirmed yet: check the details and confirm at the bottom of the page.</>}</li>
             {saved.overrides.length > 0 && <li>✓ {saved.overrides.length} stricter rule{saved.overrides.length === 1 ? "" : "s"} of your own</li>}
           </ul>
           {tbc > 0 && <p className="pt-1 text-xs text-muted">{t("cp.tbcCount", { n: tbc })}</p>}
@@ -128,17 +137,12 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <div className="grid items-start gap-4 md:grid-cols-2">
           <Card k="supervisor" title={t("cp.supervisor")} help={<p>The public body or professional body that checks your firm follows the anti-money-laundering rules. It can inspect you, ask for records and fine you. It depends on your profession.</p>}>
             <Row k="supervisor" label="Supervisor" r={pack.get("supervisor")} />
-            {supervisor && <p><a href={supervisor.url} target="_blank" rel="noreferrer" className="text-accent underline">{supervisor.url.replace(/^https?:\/\//, "")}</a></p>}
-            <div className="divide-y divide-border">
-              <Row k="coChangeDays" label="Tell them when your Compliance Officer changes" r={pack.get("coChangeDays")} value={pack.get("coChangeDays").current ? `${pack.get("coChangeDays").current!.display} (added to your Compliance Calendar)` : `No national deadline in the Country Pack for ${country}: tell them promptly`} />
-              <Row k="outsourcingNotice" label="Before you outsource anti-money-laundering tasks" r={pack.get("outsourcingNotice")} value="Tell them first" />
-              <Row k="breachReporting" label="Your firm's own anti-money-laundering breaches" r={pack.get("breachReporting")} value={supervisor ? `Report serious ones to ${supervisor.name}` : "Report serious ones to your supervisor"} />
-            </div>
+            {supervisor?.email && <p className="py-2">Email for notices: <a href={`mailto:${supervisor.email}`} className="text-accent underline">{supervisor.email}</a></p>}
           </Card>
           <Card k="str" title={t("cp.str")} help={<p>When your Compliance Officer decides something about a client or payment is suspicious, the report goes here. Never tell the client.</p>}>
-            <Row k="strRoute" label="Where you send them" r={route} value={route.current ? (route.current.value.via ? `Through the ${route.current.value.via}, which forwards them to ${fiu?.name ?? "the FIU"}` : `Directly to ${fiu?.name ?? "the FIU"}`) : `Directly to ${fiu?.name ?? "your FIU"}`} />
+            <Row k="strRoute" label="Where you send them" r={route} value={route.current ? (route.current.value.via ? `Through the ${route.current.value.via}, which forwards them to ${fiu?.name ?? "the FIU"}` : fiu?.name ?? "The FIU") : fiu?.name ?? "Your FIU"} />
             <Row k="fiu" label="Financial intelligence unit (FIU)" r={pack.get("fiu")} />
-            {fiu && <p><a href={fiu.url} target="_blank" rel="noreferrer" className="text-accent underline">{fiu.url.replace(/^https?:\/\//, "")}</a> · what you send: suspicion reports, cash reports, answers to FIU requests</p>}
+            {fiu && <p className="py-2 text-muted">What you send: suspicion reports, cash reports and answers to FIU requests.</p>}
             {privilegeApplies(profession) && <p className="rounded-lg bg-surface p-2 text-xs" data-testid="privilege-note">Professional confidentiality: as a {profession === "accountant" ? "professional giving legal advice" : "legal professional"}, you don&apos;t have to report what you learn while working out a client&apos;s legal position or defending them. You&apos;ll see this option again when deciding on a report.</p>}
           </Card>
           <Card k="sanctions" title={t("cp.sanctions")} help={<p>If a client or its owner is on a sanctions list, stop, freeze anything you hold for them and report it here straight away.</p>}>
@@ -178,23 +182,22 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
       {/* Section 2 */}
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">2. {t("cp.s2")}</h2>
-        <div className="divide-y divide-border rounded-2xl border border-border bg-background px-4 text-sm">
+        <Box k="cash">
           <Row k="cashCap" label="Largest cash payment you may accept" r={pack.get("cashCap")} badge={<Stricter k="cashCap" />} />
           <Row k="cashReport" label="Report large cash payments to the FIU" r={pack.get("cashReport")} value={pack.get("cashReport").current ? undefined : `No national cash-report rule in the Country Pack for ${country}`} badge={<><Stricter k="cashReportThreshold" /><Stricter k="cashReportDays" /></>} />
-        </div>
+        </Box>
       </section>
 
       {/* Section 3 */}
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">3. {t("cp.s3")}</h2>
-        <div className="divide-y divide-border rounded-2xl border border-border bg-background px-4 text-sm">
+        <Box k="deadlines">
           <Row k="fiuRequestDays" label="Answer FIU requests" r={pack.get("fiuRequestDays")} badge={<Stricter k="fiuRequestDays" />} />
           <Row k="holdDays" label="Hold a suspicious transaction" r={pack.get("holdDays")} />
           <Row k="highValueGoods" label="High-value goods reports (cars from €250,000; aircraft or boats from €7.5 million)" r={pack.get("highValueGoods")} />
           <Row k="boDiscrepancyDays" label="Register of company owners: report differences" r={pack.get("boDiscrepancyDays")} />
-          <Row k="coChangeDays" label="Compliance Officer change: inform your supervisor" r={pack.get("coChangeDays")} value={pack.get("coChangeDays").current ? undefined : `No national deadline in the Country Pack for ${country}`} />
           <Row k="retentionYears" label="Keep records" r={pack.get("retentionYears")} badge={<Stricter k="retentionYears" />} />
-        </div>
+        </Box>
         {edit && (
           <details className="rounded-2xl border border-border p-4 text-sm" data-testid="overrides">
             <summary className="cursor-pointer font-semibold">Use a stricter rule in your firm</summary>
@@ -247,14 +250,14 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
       {/* Section 5 */}
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">5. {t("cp.s5")}</h2>
-        <div className="divide-y divide-border rounded-2xl border border-border bg-background px-4 text-sm">
+        <Box k="identification">
           <Row k="idDocuments" label="Accepted identity documents" r={pack.get("idDocuments")} />
           <Row k="eidSchemes" label="Accepted electronic identification (eIDAS)" r={pack.get("eidSchemes")} />
           <Row k="nationalIdFormat" label="National identity number" r={pack.get("nationalIdFormat")} />
           <Row k="taxIdFormat" label="Tax identification number" r={pack.get("taxIdFormat")} />
           <Row k="pepFunctions" label="Politically exposed persons: official list of prominent public functions" r={pack.get("pepFunctions")} />
           <Row k="nationalSanctions" label="National sanctions list" r={pack.get("nationalSanctions")} />
-        </div>
+        </Box>
       </section>
 
       {/* Section 6 */}
@@ -274,6 +277,12 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {edit && <Submit variant="secondary">Save closure days</Submit>}
           </ActionForm>
         </div>
+      </section>
+
+      {/* Confirm */}
+      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${confirmed ? "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950" : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950"}`} data-testid="profile-confirm">
+        <p>{confirmed ? <><strong>Confirmed ✓</strong> by {saved.confirmation!.byName} on {day(saved.confirmation!.at)}.</> : saved.confirmation ? <><strong>AMLSync updated these details</strong> since you confirmed them on {day(saved.confirmation.at)}. Check them and confirm again.</> : <><strong>Check these details and confirm</strong> they fit your firm. If something looks wrong, use “Report an error”.</>}</p>
+        {edit && !confirmed && <ActionButton action={confirmProfileAction.bind(null, officeId, pack.version)} variant="primary">Confirm</ActionButton>}
       </section>
 
       {/* Footer */}

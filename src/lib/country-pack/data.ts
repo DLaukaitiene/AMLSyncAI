@@ -31,23 +31,23 @@ export const EU_FIELDS: F[] = [
 ];
 
 const LT_SUPERVISORS: { appliesTo: Profession[]; value: Contact }[] = [
-  { appliesTo: ["crowdfunding", "credit-intermediary"], value: c("Bank of Lithuania (Lietuvos bankas)", "https://www.lb.lt") },
-  { appliesTo: ["auditor"], value: c("Lithuanian Chamber of Auditors (Lietuvos auditorių rūmai)", "https://www.lar.lt") },
-  { appliesTo: ["advocate"], value: c("Lithuanian Bar (Lietuvos advokatūra)", "https://www.advokatura.lt") },
-  { appliesTo: ["notary"], value: c("Chamber of Notaries (Lietuvos notarų rūmai)", "https://www.notarai.lt") },
-  { appliesTo: ["bailiff"], value: c("Chamber of Bailiffs (Lietuvos antstolių rūmai)", "https://www.antstoliai.lt") },
-  { appliesTo: ["precious-metals"], value: c("Assay Office (Prabavimo rūmai)", "https://www.prabavimorumai.lt") },
-  { appliesTo: ["gambling"], value: c("Gaming Control Authority (Lošimų priežiūros tarnyba)", "https://lpt.lrv.lt") },
+  { appliesTo: ["crowdfunding", "credit-intermediary"], value: { ...c("Bank of Lithuania (Lietuvos bankas)", "https://www.lb.lt"), email: "info@lb.lt" } },
+  { appliesTo: ["auditor"], value: { ...c("Lithuanian Chamber of Auditors (Lietuvos auditorių rūmai)", "https://www.lar.lt"), email: "info@lar.lt" } },
+  { appliesTo: ["advocate"], value: { ...c("Lithuanian Bar (Lietuvos advokatūra)", "https://www.advokatura.lt"), email: "info@advokatura.lt" } },
+  { appliesTo: ["notary"], value: { ...c("Chamber of Notaries (Lietuvos notarų rūmai)", "https://www.notarai.lt"), email: "info@notarai.lt" } },
+  { appliesTo: ["bailiff"], value: { ...c("Chamber of Bailiffs (Lietuvos antstolių rūmai)", "https://www.antstoliai.lt"), email: "info@antstoliai.lt" } },
+  { appliesTo: ["precious-metals"], value: { ...c("Assay Office (Prabavimo rūmai)", "https://www.prabavimorumai.lt"), email: "info@prabavimorumai.lt" } },
+  { appliesTo: ["gambling"], value: { ...c("Gaming Control Authority (Lošimų priežiūros tarnyba)", "https://lpt.lrv.lt"), email: "info@lpt.lt" } },
 ];
-const FNTT = c("Financial Crime Investigation Service (FNTT, Finansinių nusikaltimų tyrimo tarnyba)", "https://www.fntt.lt");
+const FNTT: Contact = { ...c("Financial Crime Investigation Service (FNTT, Finansinių nusikaltimų tyrimo tarnyba)", "https://www.fntt.lt"), email: "info@fntt.lt" };
 const SUPERVISOR_SUMMARY = "Which body supervises you depends on your profession. It can inspect your firm, ask for your records and fine you if checks are missing.";
 
 export const LT_FIELDS: F[] = [
   ...LT_SUPERVISORS.map((s): F => ({ key: "supervisor", value: s.value, display: s.value.name, appliesTo: s.appliesTo, summary: SUPERVISOR_SUMMARY, sourceUrl: s.value.url, ...TBC })),
-  { key: "supervisor", value: FNTT, display: FNTT.name, summary: `${SUPERVISOR_SUMMARY} FNTT supervises firms without a professional supervisor, such as accountants, estate agents, car dealers and company service providers.`, sourceUrl: FNTT.url, ...TBC },
+  { key: "supervisor", value: FNTT, display: FNTT.name, ...TBC, summary: `${SUPERVISOR_SUMMARY} FNTT supervises firms without a professional supervisor, such as accountants, estate agents, car dealers and company service providers.`, sourceUrl: FNTT.url, ...TBC },
   { key: "coChangeDays", value: 7, display: "Within 7 working days", legalRef: LT_LAW, summary: "When your Compliance Officer changes, inform your supervisor within 7 working days. The app adds a task to your Compliance Calendar.", sourceUrl: FNTT.url, ...LT_NAT },
   { key: "strRoute", value: { via: "Lithuanian Bar (Lietuvos advokatūra)" }, display: "Through the Lithuanian Bar (Lietuvos advokatūra), which forwards them to FNTT", appliesTo: ["advocate"], legalRef: `${LT_LAW}; AMLR Art. 70`, summary: "Advocates send suspicion reports to the Bar, which forwards them to the FIU.", sourceUrl: "https://www.advokatura.lt", ...LT_NAT },
-  { key: "strRoute", value: { via: null }, display: "Directly to FNTT", legalRef: LT_LAW, summary: "You send suspicion reports straight to the FIU.", sourceUrl: FNTT.url, ...LT_NAT },
+  { key: "strRoute", value: { via: null }, display: "FNTT", legalRef: LT_LAW, summary: "You send suspicion reports straight to the FIU.", sourceUrl: FNTT.url, ...LT_NAT },
   { key: "fiu", value: FNTT, display: FNTT.name, legalRef: LT_LAW, summary: "Lithuania's financial intelligence unit. Suspicion reports and cash reports go here.", sourceUrl: FNTT.url, ...LT_NAT },
   { key: "sanctions", value: FNTT, display: FNTT.name, summary: "Report frozen funds and assets of sanctioned people or companies here. The Ministry of Foreign Affairs coordinates sanctions policy; for some Russia/Belarus trade bans, customs or other authorities are responsible.", sourceUrl: FNTT.url, ...TBC },
   { key: "boRegister", value: c("JANGIS, Centre of Registers (Registrų centras)", "https://www.registrucentras.lt"), display: "JANGIS, Centre of Registers (Registrų centras)", legalRef: "AMLR Art. 24", summary: "Lithuania's register of who really owns companies. Discrepancies are reported through the Centre of Registers' JANGIS service.", sourceUrl: "https://www.registrucentras.lt", ...LT_NAT },

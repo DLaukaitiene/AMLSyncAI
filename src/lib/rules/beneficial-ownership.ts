@@ -200,7 +200,7 @@ export interface SmoFallbackRecord {
 /** Validates the "no BO — SMO recorded" outcome (spec §11.6). */
 export function validateSmoFallback(r: SmoFallbackRecord): string[] {
   const errors: string[] = [];
-  if (r.seniorManagingOfficials.length === 0) errors.push("Identify all senior managing officials (AMLR Art. 22(2)).");
+  if (r.seniorManagingOfficials.length === 0) errors.push("Identify all senior managing officials.");
   if (r.stepsTaken.trim().length < 20) errors.push("Describe the steps taken to identify a beneficial owner.");
   return errors;
 }

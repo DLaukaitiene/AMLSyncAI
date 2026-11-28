@@ -28,7 +28,6 @@ function WhyPanel({ title, text, legal, onClose }: { title: string; text: string
       <aside className="relative h-full w-full max-w-md space-y-3 overflow-y-auto bg-background p-5 text-sm shadow-[var(--shadow)]">
         <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2><button ref={ref} type="button" onClick={onClose} className="rounded-full border border-border px-3 py-1 text-xs">Close</button></div>
         <p>{text}</p>
-        <p className="text-xs text-muted">Legal basis: {legal}</p>
       </aside>
     </div>
   );

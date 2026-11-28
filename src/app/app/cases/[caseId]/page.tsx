@@ -53,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
             {c.suspicionFormedAt && (<><dt className="text-muted">Suspicion formed (decision to report)</dt><dd>{fmtTime(c.suspicionFormedAt)}</dd></>)}
             {c.decidedAt && (<><dt className="text-muted">Decision recorded</dt><dd>{fmtTime(c.decidedAt)}</dd></>)}
           </dl>
-          <p className="mt-2 text-xs text-muted">Set by the server clock when the decision was recorded and cannot be edited, so the supervisor can see the report was made promptly (AMLR Art. 69).</p>
+          <p className="mt-2 text-xs text-muted">Set by the server clock when the decision was recorded and cannot be edited, so the supervisor can see the report was made promptly.</p>
         </section>
       )}
 
@@ -85,7 +85,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
       {c.type === "INTERNAL_SUSPICION" && c.status === "open" && (
         <section className="space-y-3 rounded-xl border border-border p-4">
-          <h2 className="font-semibold">Decision (Art. 69)</h2>
+          <h2 className="font-semibold">Decision</h2>
           <ActionForm action={decideAction.bind(null, caseId)} className="space-y-3">
             <fieldset className="space-y-1 text-sm">
               <label className="flex items-center gap-2"><input type="radio" name="decision" value="report" /> Report to the FIU{profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` (through the ${profile.sroReportingRoute.body}, which forwards it)` : ""}</label>
@@ -103,7 +103,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
               )}
             </fieldset>
             {c.matterIds.length > 0 && (
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked /> Hold the related transaction (3 working days unless the FIU instructs otherwise, Art. 71)</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked /> Hold the related transaction</label>
             )}
             <Field label="Reasons" name="reasons" required hint="Kept for the supervisor, whatever the decision." />
             <Submit>Record decision</Submit>
@@ -113,7 +113,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
       {c.holdEndsOn && (
         <section className="space-y-2 rounded-xl border border-border p-4 text-sm">
-          <h2 className="font-semibold">Transaction hold (Art. 71)</h2>
+          <h2 className="font-semibold">Transaction hold</h2>
           <p>
             {c.fiuInstruction === "stop" ? "The FIU instructed you not to proceed. The case stays blocked." :
               c.fiuInstruction === "proceed" ? "The FIU allowed the transaction to proceed." :

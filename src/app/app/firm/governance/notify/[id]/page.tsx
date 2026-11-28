@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { countryName } from "@/lib/geo/countries";
+import { supervisorContact } from "@/lib/server/supervisor-contact";
 import { regulatorNotice, emailOf, ROLE_NAME, type AppointmentFn } from "@/lib/firm/regulator-notice";
 import { ActionButton } from "@/components/action-button";
 import { CopyButton } from "@/components/copy-button";
@@ -28,7 +29,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { name: true, homeState: true, sectors: true } });
     let supervisors: { name: string; channel: string; notes?: string; sector: string }[] = [];
     try { supervisors = (await currentProfile(tx, s.firm.id)).profile.supervisors; } catch { /* no country profile yet */ }
-    return { a, fn, prev, other, users, firm, supervisors };
+    return { a, fn, prev, other, users, firm, supervisors, sup: await supervisorContact(tx, s.firm.id) };
   });
   if (!d) notFound();
   const { a, fn, prev, other, users, firm } = d;
@@ -69,13 +70,13 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
         {supervisors.length ? (
           <ul className="space-y-2">
             {supervisors.map((x, i) => {
-              const email = emailOf(x.channel);
+              // Supervisors are contacted by email (from the Country Pack), not through a website link.
+              const email = d.sup.email ?? emailOf(x.channel);
               return (
                 <li key={i} className="rounded-xl bg-surface p-3">
-                  <p className="font-semibold">{x.name}</p>
-                  <p>{email ? <a className="text-accent underline" href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>{x.channel}</a> : /^https?:\/\//.test(x.channel) ? <a className="text-accent underline" href={x.channel} target="_blank" rel="noreferrer">{x.channel}</a> : x.channel}</p>
+                  <p className="font-semibold">{d.sup.name ?? x.name}</p>
+                  {email ? <p>Email: <a className="text-accent underline" href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>{email}</a> <span className="text-xs text-muted">(opens your email with the text below)</span></p> : <p className="text-muted">No email known yet: send it through the supervisor&apos;s usual channel.</p>}
                   {x.notes ? <p className="text-muted">{x.notes}</p> : null}
-                  <p className="text-xs text-muted">Supervises: {x.sector}</p>
                 </li>
               );
             })}

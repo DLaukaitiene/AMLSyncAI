@@ -48,7 +48,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             {groups.get(b)!.map((t) => (
               <li key={t.id} className="flex justify-between px-4 py-2">
                 <Link href={href(t)} className="text-accent underline">{KIND[t.kind] ?? t.kind}</Link>
-                <span className="text-muted">{toIsoDate(t.dueOn)}{t.article ? ` · ${t.article}` : ""}</span>
+                <span className="text-muted">{toIsoDate(t.dueOn)}</span>
               </li>
             ))}
           </ul>

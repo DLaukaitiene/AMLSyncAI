@@ -69,6 +69,8 @@ export const countryProfileSchema = z.object({
   nraSignOff: z.object({ edition: z.string(), byName: z.string(), at: z.string(), dueOn: isoDate }).nullable().default(null),
   /** The firm's own closure days, for its calendar only (never used for legal deadlines). */
   firmClosureDays: z.array(isoDate).default([]),
+  /** The firm confirmed it checked these details (for this Country Pack version). */
+  confirmation: z.object({ byName: z.string(), at: z.string(), packVersion: z.number() }).nullable().default(null),
 });
 
 export type CountryProfileInput = z.input<typeof countryProfileSchema>;

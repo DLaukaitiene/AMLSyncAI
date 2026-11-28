@@ -9,6 +9,7 @@ import { AppointmentsForm } from "@/components/appointments-form";
 import { resolveDuties, withoutArticles, type DutyRole, type Holder } from "@/lib/firm/responsibilities";
 import { Help, PageTitle } from "@/components/help";
 import { ROLE_HELP } from "@/components/role-help";
+import { supervisorContact } from "@/lib/server/supervisor-contact";
 
 const FN = { "compliance-manager": "Compliance Manager", "compliance-officer": "Compliance Officer" } as const;
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -24,6 +25,7 @@ export default async function GovernancePage() {
       allUsers: new Map((await tx.user.findMany()).map((u) => [u.id, u.name])),
       duties: ((await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { responsibilities: true } })).responsibilities ?? {}) as Record<string, unknown>,
       onePerson: await isOnePersonFirm(tx, s.firm.id),
+      sup: await supervisorContact(tx, s.firm.id),
     };
   });
   const mgmt = can(s.user.roles, "approve.management");
@@ -115,6 +117,7 @@ export default async function GovernancePage() {
           ))
         )}
 
+        <p className="text-muted" data-testid="co-change-rule">When your Compliance Officer changes, inform your supervisor{data.sup.coChangeDays ? <> within <strong className="text-foreground">{data.sup.coChangeDays} working days</strong></> : " promptly"}{data.sup.email ? <> (<a href={`mailto:${data.sup.email}`} className="text-accent underline">{data.sup.email}</a>)</> : null}. It&apos;s added to your Compliance Calendar.</p>
         {pendingNotice.length > 0 && manageDuties && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
             <span>Change saved. Inform your supervisor:</span>

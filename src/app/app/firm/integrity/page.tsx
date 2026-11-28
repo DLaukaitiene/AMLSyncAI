@@ -22,7 +22,7 @@ export default async function IntegrityPage() {
     return (
       <div className="max-w-3xl space-y-2">
         <h1 className="text-3xl">Staff Checks</h1>
-        <p className="text-sm">Not required: AMLR Art. 13 employee checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
+        <p className="text-sm">Not required: staff checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
       </div>
     );
   }

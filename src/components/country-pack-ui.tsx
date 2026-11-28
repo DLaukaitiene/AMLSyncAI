@@ -29,9 +29,9 @@ export function SourceChips({ f, national }: { f: ChipField; national: string })
   }, [open]);
   const chip = "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight hover:brightness-95 focus-visible:outline-2 focus-visible:outline-accent";
   const main = f.sourceType === "EU"
-    ? { cls: "border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200", text: `EU rule${f.legalRef ? ` · ${f.legalRef}` : ""}`, tip: "Set by EU law, the same in every member state." }
+    ? { cls: "border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200", text: "EU rule", tip: "Set by EU law, the same in every member state." }
     : f.sourceType === "NATIONAL"
-      ? { cls: "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100", text: `${national} law${f.legalRef && f.legalRef.length < 28 ? ` · ${f.legalRef}` : ""}`, tip: "Set by national law or a national authority." }
+      ? { cls: "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100", text: `${national} law`, tip: "Set by national law or a national authority." }
       : { cls: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100", text: "To be confirmed", tip: "AMLSync is confirming this with local counsel" };
   const change = f.upcoming ? { text: `Changes ${day(f.upcoming.effectiveFrom)}`, tip: `${f.display}${f.currentUntil ? ` until ${day(f.currentUntil)}` : ""} → ${f.upcoming.display} from ${day(f.upcoming.effectiveFrom)}` }
     : f.possibleChange ? { text: `Changes ${day(f.possibleChange)}?`, tip: `A change is expected on ${day(f.possibleChange)}; AMLSync will update this when it's confirmed.` } : null;
@@ -53,7 +53,6 @@ export function SourceChips({ f, national }: { f: ChipField; national: string })
             <p className="text-muted">{f.summary}</p>
             <dl className="space-y-2">
               <div><dt className="text-xs text-muted">Source</dt><dd>{main.text}{f.sourceType === "TBC" ? " · AMLSync is confirming this with local counsel" : ""}</dd></div>
-              {f.legalRef && <div><dt className="text-xs text-muted">Legal reference</dt><dd>{f.legalRef}</dd></div>}
               {f.sourceUrl && <div><dt className="text-xs text-muted">Link</dt><dd><a href={f.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">{f.sourceUrl.replace(/^https?:\/\//, "")}</a></dd></div>}
               {change && <div><dt className="text-xs text-muted">Change</dt><dd>{change.tip}</dd></div>}
               <div><dt className="text-xs text-muted">Last verified</dt><dd>{f.verifiedAt ? day(f.verifiedAt) : "Not verified yet"}{f.verifiedBy ? ` · ${f.verifiedBy}` : ""}</dd></div>
@@ -90,7 +89,7 @@ export function ProfessionChange({ action, memberState, current, today, canEdit 
     const pk = resolvePack(memberState, p, today);
     const via = pk.get<{ via: string | null }>("strRoute").current?.value.via;
     const fiu = contactOf(pk.get("fiu"))?.name ?? "the FIU";
-    return { supervisor: contactOf(pk.get("supervisor"))?.name ?? "Not in the Country Pack yet", route: via === undefined ? `Directly to ${fiu}` : via ? `Through the ${via}` : `Directly to ${fiu}`, privilege: privilegeApplies(p) ? "Applies" : "Doesn't apply" };
+    return { supervisor: contactOf(pk.get("supervisor"))?.name ?? "Not in the Country Pack yet", route: via === undefined ? fiu : via ? `Through the ${via}` : fiu, privilege: privilegeApplies(p) ? "Applies" : "Doesn't apply" };
   };
   const a = facts(current), b = facts(next);
   const rows = ([["AML supervisor", "supervisor"], ["Suspicion reports", "route"], ["Professional confidentiality", "privilege"]] as const).filter(([, k]) => a[k] !== b[k]);

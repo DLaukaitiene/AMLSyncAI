@@ -4,18 +4,23 @@ import { can } from "@/lib/auth/permissions";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { outsourcingAction } from "../records-actions";
 import { PageTitle } from "@/components/help";
+import { supervisorContact } from "@/lib/server/supervisor-contact";
 
 const d = (x: Date | null) => (x ? x.toISOString().slice(0, 10) : "—");
 
 export default async function OutsourcingPage() {
   const s = await requireUser();
-  const rows = await withTenant(s.firm.id, (tx) => tx.outsourcingArrangement.findMany({ orderBy: { createdAt: "desc" } }));
+  const { rows, sup } = await withTenant(s.firm.id, async (tx) => ({ rows: await tx.outsourcingArrangement.findMany({ orderBy: { createdAt: "desc" } }), sup: await supervisorContact(tx, s.firm.id) }));
   return (
     <div className="max-w-4xl space-y-8">
       <PageTitle className="text-3xl" help={<>
         Notify your supervisor before outsourcing starts and sign a written agreement. You stay responsible. Risk decisions, accepting clients
         and reporting can&apos;t be outsourced. Using AMLSync Expert is outsourcing.
       </>}>Outsourcing register</PageTitle>
+      <p className="rounded-xl border border-accent/30 bg-brand/10 p-3 text-sm" data-testid="outsourcing-notice">
+        <strong>Before you outsource any anti-money-laundering task, tell your supervisor first.</strong>{" "}
+        {sup.name ? <>Your supervisor: {sup.name}{sup.email ? <> · <a href={`mailto:${sup.email}`} className="text-accent underline">{sup.email}</a></> : null}.</> : <>Add your supervisor in your Country Profile.</>}
+      </p>
       {rows.length === 0 ? <p className="text-sm">No outsourcing arrangements.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

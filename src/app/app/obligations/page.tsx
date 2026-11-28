@@ -32,7 +32,7 @@ export default async function ObligationsPage() {
     <div className="max-w-4xl space-y-8">
       <div className="space-y-2">
         <h1 className="text-3xl">My Obligations</h1>
-        <p className="text-muted">The EU Anti-Money Laundering Regulation (AMLR, Regulation (EU) 2024/1624) applies to your firm as an &ldquo;obliged entity&rdquo;. These are the duties it gives you, in plain words: what, when, and how to do each one in AMLSync App. Supervisors can fine firms and their managers that don&apos;t meet them.</p>
+        <p className="text-muted">The EU Anti-Money Laundering Regulation applies to your firm as an &ldquo;obliged entity&rdquo;. These are the duties it gives you, in plain words: what, when, and how to do each one in AMLSync App. Supervisors can fine firms and their managers that don&apos;t meet them.</p>
         <nav aria-label="Obligations" className="flex flex-wrap gap-2 pt-2 text-sm">
           {OBLIGATIONS.map((o) => <a key={o.id} href={`#${o.id}`} className="rounded-full border border-border px-3 py-1 hover:border-accent">{o.title}</a>)}
         </nav>
@@ -57,7 +57,6 @@ export default async function ObligationsPage() {
               {note && (<><dt className="font-semibold">For your sector</dt><dd>{note}</dd></>)}
               <dt className="font-semibold">How, in AMLSync App</dt>
               <dd><ol className="list-decimal space-y-1 pl-5">{o.how.map((h) => <li key={h}>{h}</li>)}</ol></dd>
-              <dt className="font-semibold">Legal basis</dt><dd className="text-muted">{o.article}</dd>
             </dl>
             {o.id === "reporting" && (
               <div className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm" data-testid="reporting-guide">
@@ -67,7 +66,7 @@ export default async function ObligationsPage() {
                   <p className="font-semibold">Warning signs: stop and report if you see</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{WARNING_SIGNS.map((w) => <li key={w}>{w}</li>)}</ul>
                 </div>
-                <p><strong>Never tell the client</strong> that you reported or are thinking of reporting (tipping-off, AMLR Art. 73). Reporting in good faith is protected by law.</p>
+                <p><strong>Never tell the client</strong> that you reported or are thinking of reporting. Reporting in good faith is protected by law.</p>
               </div>
             )}
             <div className="flex flex-wrap gap-2 pt-1">

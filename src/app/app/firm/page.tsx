@@ -26,17 +26,17 @@ export default async function FirmPage() {
   const edit = can(s.user.roles, "approve.compliance");
   return (
     <div className="max-w-3xl space-y-8">
-      <PageTitle className="text-3xl" help={<>Your firm&apos;s own AMLR obligations. Each part generates its document and keeps the approvals and history for your supervisor.</>}>Compliance Hub</PageTitle>
+      <PageTitle className="text-3xl" help={<>Your firm&apos;s own AML obligations. Each part generates its document and keeps the approvals and history for your supervisor.</>}>Compliance Hub</PageTitle>
       <ul className="grid gap-3 sm:grid-cols-2">
         {[
-          { href: "/app/firm/risk-assessment", icon: Scale, title: "Business-wide risk assessment", note: "Art. 10", status: ra ? `v${ra.version} in force` : "Not approved yet", done: !!ra },
-          { href: "/app/firm/policies", icon: BookOpen, title: "Policies and procedures", note: "Art. 9", status: policy && procedure ? `Policy v${policy.version}, procedures v${procedure.version}` : policy ? "Procedures not approved yet" : "Not approved yet", done: !!policy && !!procedure },
-          { href: "/app/firm/governance", icon: Building2, title: "Roles and duties", note: "Art. 11" },
-          { href: "/app/firm/training", icon: GraduationCap, title: "Training", note: "Art. 12" },
-          { href: "/app/firm/integrity", icon: BadgeCheck, title: "Integrity and conflicts", note: "Art. 13" },
-          { href: "/app/firm/whistleblowing", icon: Megaphone, title: "Whistleblowing channel", note: "Art. 14" },
-          { href: "/app/firm/outsourcing", icon: Handshake, title: "Outsourcing register", note: "Art. 18" },
-          { href: "/app/firm/privacy", icon: Lock, title: "Privacy notice and DPIA", note: "Art. 76, GDPR" },
+          { href: "/app/firm/risk-assessment", icon: Scale, title: "Business-wide risk assessment", note: "", status: ra ? `v${ra.version} in force` : "Not approved yet", done: !!ra },
+          { href: "/app/firm/policies", icon: BookOpen, title: "Policies and procedures", note: "", status: policy && procedure ? `Policy v${policy.version}, procedures v${procedure.version}` : policy ? "Procedures not approved yet" : "Not approved yet", done: !!policy && !!procedure },
+          { href: "/app/firm/governance", icon: Building2, title: "Roles and duties", note: "" },
+          { href: "/app/firm/training", icon: GraduationCap, title: "Training", note: "" },
+          { href: "/app/firm/integrity", icon: BadgeCheck, title: "Integrity and conflicts", note: "" },
+          { href: "/app/firm/whistleblowing", icon: Megaphone, title: "Whistleblowing channel", note: "" },
+          { href: "/app/firm/outsourcing", icon: Handshake, title: "Outsourcing register", note: "" },
+          { href: "/app/firm/privacy", icon: Lock, title: "Privacy notice and DPIA", note: "" },
         ].map(({ href, icon: Icon, title, note, status, done }) => (
           <li key={href}>
             <Link href={href} className="flex h-full gap-3 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)] transition hover:border-accent">
@@ -46,7 +46,7 @@ export default async function FirmPage() {
                   <span className="font-semibold">{title}</span>
                   {done !== undefined && <Chip tone={done ? "green" : "amber"}>{done ? "Done" : "To do"}</Chip>}
                 </span>
-                <span className="block text-xs text-muted">{status ? `${status} · ` : ""}AMLR {note}</span>
+                <span className="block text-xs text-muted">{status ?? ""}</span>
               </span>
             </Link>
           </li>
@@ -74,13 +74,13 @@ export default async function FirmPage() {
       </section>
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Due diligence for new clients</h2>
-        <div className="flex items-start gap-2 text-sm text-muted"><p>How new client files start.</p><Help>If most of your clients only receive services outside AMLR scope, new client files can start as identification only (identification and sanctions screening). Switch a client to full due diligence as soon as an AMLR service starts.</Help></div>
+        <div className="flex items-start gap-2 text-sm text-muted"><p>How new client files start.</p><Help>If most of your clients only receive services outside the scope of the AML rules, new client files can start as identification only (identification and sanctions screening). Switch a client to full due diligence as soon as an AMLR service starts.</Help></div>
         <ActionForm action={setDefaultScopeAction}>
           <fieldset disabled={!can(s.user.roles, "gate.override")} className="space-y-3">
             <Field label="New client files start with" name="defaultCddScope">
               <select name="defaultCddScope" defaultValue={firm.defaultCddScope} className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Default scope">
-                <option value="full">Full due diligence (AMLR)</option>
-                <option value="identification-only">Identification only (services outside AMLR scope)</option>
+                <option value="full">Full due diligence</option>
+                <option value="identification-only">Identification only</option>
               </select>
             </Field>
             <Submit variant="secondary">Save default</Submit>
@@ -92,7 +92,7 @@ export default async function FirmPage() {
         <ActionForm action={saveFirmProfileAction}>
           <fieldset disabled={!edit} className="space-y-4">
             <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Sectors (AMLR Art. 3)</legend>
+              <legend className="font-medium">Sectors</legend>
               <div className="grid gap-1 sm:grid-cols-2">
                 {SECTORS.map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="checkbox" name="sectors" value={v} defaultChecked={firm.sectors.includes(v as never)} /> {l}</label>)}
               </div>

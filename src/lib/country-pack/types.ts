@@ -2,7 +2,7 @@ import type { Profession } from "./professions";
 
 /** Where a value comes from. TBC = AMLSync is confirming it with local counsel; usable meanwhile, never shown as verified. */
 export type SourceType = "EU" | "NATIONAL" | "TBC";
-export type Contact = { name: string; url: string };
+export type Contact = { name: string; url: string; email?: string };
 
 /**
  * One Country Pack value (spec "CountryPackField"). Several rows with the same key and different
