@@ -115,6 +115,15 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
                 <Field label="Owners register: where to report differences" name="boRegister.channel" defaultValue={v(p.boRegister?.channel, sug.boRegister?.channel)} />
               </div>
             </Authority>
+            <Authority title="Data protection authority" optional filled={!!p.dataProtectionAuthority} suggested={!p.dataProtectionAuthority && !!sug.dataProtectionAuthority} why="Where you report a personal data breach, for example if client files are lost or seen by someone who shouldn't. Your privacy notice for clients also names it.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={v(p.dataProtectionAuthority?.name, sug.dataProtectionAuthority?.name)} />
+                <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={v(p.dataProtectionAuthority?.channel, sug.dataProtectionAuthority?.channel)} />
+              </div>
+            </Authority>
+            <Authority title="Whistleblowing authority" optional filled={!!p.whistleblowing} suggested={!p.whistleblowing && !!sug.whistleblowing} why="Where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules. It's shown to staff on the Whistleblowing page.">
+              <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={v(p.whistleblowing?.externalChannel, sug.whistleblowing)} />
+            </Authority>
           </Step>
 
           {/* 4. Cash */}
@@ -153,17 +162,9 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </Step>
 
           {/* 6. Rarely changed: pre-filled with the EU defaults */}
-          <details className="rounded-xl border border-border p-4" data-testid="advanced" open={holidaysSuggested || (!p.dataProtectionAuthority && !!sug.dataProtectionAuthority) || (!p.whistleblowing && !!sug.whistleblowing) || undefined}>
+          <details className="rounded-xl border border-border p-4" data-testid="advanced" open={holidaysSuggested || undefined}>
             <summary className="cursor-pointer font-semibold">Other national details <span className="font-normal text-muted">· pre-filled with the EU rules; change only if {country} differs</span></summary>
             <div className="mt-4 space-y-6">
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold">Other authorities</h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={v(p.dataProtectionAuthority?.name, sug.dataProtectionAuthority?.name)} />
-                  <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={v(p.dataProtectionAuthority?.channel, sug.dataProtectionAuthority?.channel)} />
-                </div>
-                <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={v(p.whistleblowing?.externalChannel, sug.whistleblowing)} />
-              </div>
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold">Deadlines and record keeping</h3>
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -263,12 +264,12 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: s
   );
 }
 
-function Authority({ title, filled, suggested, why, children }: { title: string; filled: boolean; suggested?: boolean; why: string; children: React.ReactNode }) {
+function Authority({ title, filled, suggested, optional, why, children }: { title: string; filled: boolean; suggested?: boolean; optional?: boolean; why: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2 rounded-lg bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        <span className={`shrink-0 text-xs font-semibold ${filled ? "text-green-700 dark:text-green-400" : suggested ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300"}`}>{filled ? "Filled ✓" : suggested ? "Suggested: check and save" : "Missing"}</span>
+        <span className={`shrink-0 text-xs font-semibold ${filled ? "text-green-700 dark:text-green-400" : suggested ? "text-amber-700 dark:text-amber-300" : optional ? "text-muted" : "text-red-700 dark:text-red-300"}`}>{filled ? "Filled ✓" : suggested ? "Suggested: check and save" : optional ? "Optional" : "Missing"}</span>
       </div>
       <p className="text-xs text-muted">{why}</p>
       {children}
