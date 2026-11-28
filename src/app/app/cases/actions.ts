@@ -65,10 +65,11 @@ export async function fiuRequestAction(_: ActionState, fd: FormData): Promise<Ac
   const request = String(fd.get("request") ?? "").trim();
   const days = Number(fd.get("deadlineWorkingDays") || 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(received)) return { error: "Enter the date received.", fieldErrors: { received: ["YYYY-MM-DD"] } };
-  if (!reference || request.length < 5) return { error: "Enter the FIU reference and what they asked for." };
-  const r = await withTenant(s.firm.id, (tx) => logFiuRequest(tx, { firmId: s.firm.id, userId: s.user.id }, { received, reference, request, deadlineWorkingDays: days > 0 ? days : undefined, partyIds: [] }));
-  revalidatePath("/app/cases");
-  return { message: `FIU request logged. Answer by ${r.due}.` };
+  const from = fd.get("from") === "supervisor" ? "supervisor" : "fiu";
+  if (!reference || request.length < 5) return { error: "Enter their reference and what they asked for." };
+  const r = await withTenant(s.firm.id, (tx) => logFiuRequest(tx, { firmId: s.firm.id, userId: s.user.id }, { received, reference, request, deadlineWorkingDays: days > 0 ? days : undefined, partyIds: [], from }));
+  revalidatePath("/app/requests");
+  return { message: `Request logged. Answer by ${r.due}.` };
 }
 
 export async function answerFiuAction(caseId: string, _: ActionState, fd: FormData): Promise<ActionState> {

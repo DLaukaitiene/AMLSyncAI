@@ -111,7 +111,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   if (bad.status() !== 404) throw new Error("✘ unknown register should 404");
   log("Reports: Client Register and Audit Trail CSV download; unknown register 404");
 
-  for (const [path, h] of [["/app/cases", "Investigations"], ["/app/reports", "Report Queue"], ["/app/firm", "Compliance Hub"], ["/app/firm/policies", "AML Program"], ["/app/firm/training", "My Training"], ["/app/firm/integrity", "Staff Checks"], ["/app/support", "Help Centre"], ["/app/security", "Security"]]) {
+  for (const [path, h] of [["/app/cases", "Reports & authorities"], ["/app/reports", "Reports & authorities"], ["/app/requests", "Reports & authorities"], ["/app/firm", "Compliance Hub"], ["/app/firm/policies", "AML Program"], ["/app/firm/training", "My Training"], ["/app/firm/integrity", "Staff Checks"], ["/app/support", "Help Centre"], ["/app/security", "Security"]]) {
     await p.goto(BASE + path);
     await p.getByRole("heading", { name: h, exact: true }).first().waitFor();
   }

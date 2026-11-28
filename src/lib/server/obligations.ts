@@ -3,13 +3,30 @@ import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import type { Tx } from "./db";
 import { currentProfile } from "./country-profile";
 import { isOnePersonFirm } from "./governance";
-import { setupChecklist } from "@/lib/rules/country-profile";
+import { setupChecklist, type CountryProfile } from "@/lib/rules/country-profile";
+import { supervisorContact } from "./supervisor-contact";
+import { countdown, reportDeadline, shortName } from "./outgoing";
 import { resolveDuties, type Holder } from "@/lib/firm/responsibilities";
 import { evaluateObligations, type ObligationInput } from "@/lib/obligations/evaluate";
 
 const DAY = 86_400_000;
 
 /** Gathers what the obligations dashboard needs. Case data only for people who may see cases. */
+/** Reports to send, the earliest deadline and open requests from authorities (Compliance Officer view only). */
+async function reportingDetail(tx: Tx, firmId: string, profile: CountryProfile, see: boolean) {
+  if (!see) return { reportDrafts: 0, openRequests: 0, nextReportDueDays: undefined, fiuName: shortName(profile.fiu?.name) ?? undefined };
+  const drafts = await tx.report.findMany({ where: { status: "DRAFT" }, select: { type: true, createdAt: true } });
+  const co = drafts.some((d) => d.type === "SUPERVISOR_NOTICE") ? (await supervisorContact(tx, firmId)).coChangeDays : null;
+  const dues = drafts.map((d) => reportDeadline(d.type, d.createdAt, profile, co).dueOn);
+  const dated = dues.filter((d): d is string => !!d).map((d) => countdown(d).days);
+  return {
+    reportDrafts: drafts.length,
+    openRequests: await tx.case.count({ where: { type: "FIU_REQUEST", status: "open" } }),
+    nextReportDueDays: !drafts.length ? undefined : dues.some((d) => d === null) ? null : Math.min(...dated),
+    fiuName: shortName(profile.fiu?.name) ?? undefined,
+  };
+}
+
 export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: boolean }): Promise<ObligationInput & { sectors: string[]; staff: { id: string; name: string }[] }> {
   const now = new Date();
   const today = new Date(now.toISOString().slice(0, 10));
@@ -72,7 +89,7 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     overdueReviews: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn < now).length,
     reviewsDue30: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn >= now && f.nextRefreshOn <= in30).length,
     internalReportsOpen: opts.seeCases ? await tx.case.count({ where: { type: "INTERNAL_SUSPICION", status: "open" } }) : 0,
-    reportDrafts: opts.seeCases ? await tx.report.count({ where: { status: "DRAFT", type: { in: ["STR", "THRESHOLD", "CASH", "SANCTIONS_NOTICE", "DISCREPANCY"] } } }) : 0,
+    ...(await reportingDetail(tx, firmId, profile, opts.seeCases)),
     reportingOverdue: opts.seeCases ? await openTaskOverdue(["fiu-request", "discrepancy-report", "threshold-report", "cash-report"]) : 0,
     trainingOverdue: await tx.trainingAssignment.count({ where: { completedAt: null, dueOn: { lt: now } } }),
     staffWithoutTraining: staff.filter((u) => !trained.has(u.id)).length,

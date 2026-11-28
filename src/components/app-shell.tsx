@@ -22,6 +22,7 @@ export interface NavItem { href: string; label: string; icon: string; children?:
 
 function isActive(path: string, href: string) {
   if (href === "/app/support" && path.startsWith("/app/help/")) return true;
+  if (href === "/app/cases" && /^\/app\/(reports|requests)(\/|$)/.test(path)) return true; // Reports & authorities tabs
   return href === "/app" || href === "/app/firm" ? path === href : path === href || path.startsWith(href + "/");
 }
 

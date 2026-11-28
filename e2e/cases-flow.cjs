@@ -51,7 +51,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await submit(q, "Send report", "Sent to the Compliance Officer");
   log("staff raised an internal report");
   const nav = await q.getByRole("navigation", { name: "Main" }).innerText();
-  if (/FIU Reporting|Investigations|Report Queue/.test(nav)) throw new Error("staff sees Investigations / Report Queue");
+  if (/Reports & authorities|Suspicions/.test(nav)) throw new Error("staff sees Reports & authorities");
   if ((await q.goto(BASE + "/app/cases")).status() !== 404) throw new Error("staff can open cases");
   if ((await q.goto(BASE + "/app/reports")).status() !== 404) throw new Error("staff can open reports");
   log("staff can't open Cases or Reports afterwards (404)");
@@ -87,7 +87,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.goto(caseUrl);
   await p.getByText(/Complete your Country Profile: the FIU reporting channel is empty/).waitFor();
   log("STR can't be marked submitted without an FIU channel");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Export for upload" }).first().click()]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /^Download file/ }).first().click()]);
   const text = fs.readFileSync(await dl.path(), "utf8");
   if (!text.includes("CONFIDENTIAL") || !text.includes("Marius Pirkėjas") || !text.includes("NARRATIVE")) throw new Error("export content:\n" + text);
   log("STR exported:", text.split("\n").slice(0, 2).join(" | "));
@@ -102,9 +102,9 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.getByText("AI-drafted", { exact: true }).first().waitFor();
   log("STR narrative drafted with AI and marked AI-drafted");
   await p.getByLabel("Submission reference / receipt number *").fill("FNTT-2026-00042");
-  await submit(p, "Mark as submitted", "Confirm that you reviewed and corrected the AI-drafted narrative.");
+  await submit(p, "Mark as sent", "Confirm that you reviewed and corrected the AI-drafted narrative.");
   await p.getByLabel("I reviewed and corrected the AI-drafted narrative").check();
-  await submit(p, "Mark as submitted", /submitted \d{4}-\d{2}-\d{2}, ref\. FNTT-2026-00042/);
+  await submit(p, "Mark as sent", /sent \d{4}-\d{2}-\d{2} · ref\. FNTT-2026-00042/);
   log("AI-drafted STR can only be submitted after the CO confirms the review");
   log("STR marked submitted with receipt reference");
 
@@ -116,12 +116,13 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   log("FIU 'proceed' lifts the hold");
 
   // FIU request with 2-working-day deadline (received Friday)
-  await p.goto(BASE + "/app/cases");
+  await p.goto(BASE + "/app/requests");
+  await p.getByText("Log a request").click();
   await p.getByLabel("Received on *").fill("2026-11-13");
-  await p.getByLabel("FIU reference *").fill("REQ-77");
-  await p.getByLabel("What the FIU asked for *").fill("All CDD documents for Marius Pirkėjas");
-  await p.getByLabel("FIU deadline (working days)").fill("2");
-  await submit(p, "Log request", "FIU request logged. Answer by 2026-11-17.");
+  await p.getByLabel("Their reference *").fill("REQ-77");
+  await p.getByLabel("What they asked for *").fill("All CDD documents for Marius Pirkėjas");
+  await p.getByLabel("Deadline (working days)").fill("2");
+  await submit(p, "Log request", "Request logged. Answer by 2026-11-17.");
   log("FIU request due 2026-11-17 (2 working days after Friday 13 Nov)");
   await p.goto(BASE + "/app/calendar");
   await p.getByText("FIU request").first().waitFor();

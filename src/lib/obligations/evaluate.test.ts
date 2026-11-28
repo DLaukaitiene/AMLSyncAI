@@ -34,7 +34,8 @@ describe("obligation status", () => {
     expect(s.reporting.detail).toBe("1 reporting deadline passed.");
   });
   it("reporting to-do lists what to decide and send", () => {
-    expect(by({ ...fresh, internalReportsOpen: 2, reportDrafts: 1 }).reporting.detail).toBe("2 internal reports to decide · 1 report to send.");
+    expect(by({ ...fresh, internalReportsOpen: 2, reportDrafts: 1 }).reporting.detail).toBe("0 flagged payments to assess · 2 internal reports to decide · 1 report to send · 0 open requests from the FIU.");
+    expect(by({ ...fresh, flaggedTransactions: 4, reportDrafts: 1, nextReportDueDays: 6, fiuName: "FNTT" }).reporting.detail).toBe("4 flagged payments to assess · 1 report to send · due in 6 days · 0 open requests from FNTT.");
   });
   it("team duties apply to firms with staff", () => {
     const s = by({ ...fresh, onePerson: false, integrityDue: 2, whistleblowingLate: 1 });

@@ -28,6 +28,9 @@ export interface ObligationInput {
   internalReportsOpen: number; // undecided (Compliance Officer)
   reportDrafts: number; // FIU / threshold / cash / sanctions / discrepancy drafts not yet submitted
   reportingOverdue: number; // holds, FIU requests, discrepancy deadlines past due
+  openRequests?: number; // FIU / supervisor requests not yet answered
+  nextReportDueDays?: number | null; // days until the earliest report deadline (null: as soon as possible)
+  fiuName?: string;
   trainingOverdue: number;
   staffWithoutTraining: number; // active users with no training completed in the last 12 months
   integrityDue: number;
@@ -70,8 +73,13 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
       : i.reviewsDue30 ? s("reviews", "todo", `${n(i.reviewsDue30, "review")} due in the next 30 days.`)
       : s("reviews", "done", "No reviews due."),
     reporting: i.reportingOverdue ? s("reporting", "overdue", `${n(i.reportingOverdue, "reporting deadline")} passed.`)
-      : i.internalReportsOpen || i.reportDrafts ? s("reporting", "todo", [i.internalReportsOpen ? `${n(i.internalReportsOpen, "internal report")} to decide` : "", i.reportDrafts ? `${n(i.reportDrafts, "report")} to send` : ""].filter(Boolean).join(" · ") + ".")
-      : s("reporting", "done", "Nothing to report. If anything seems suspicious, report it to the Compliance Officer."),
+      : i.flaggedTransactions || i.internalReportsOpen || i.reportDrafts || i.openRequests ? s("reporting", "todo", [
+          `${n(i.flaggedTransactions, "flagged payment")} to assess`,
+          ...(i.internalReportsOpen ? [`${n(i.internalReportsOpen, "internal report")} to decide`] : []),
+          `${n(i.reportDrafts, "report")} to send${i.reportDrafts ? (i.nextReportDueDays === undefined ? "" : i.nextReportDueDays === null ? " · as soon as possible" : i.nextReportDueDays < 0 ? " · overdue" : i.nextReportDueDays === 0 ? " · due today" : ` · due in ${i.nextReportDueDays} day${i.nextReportDueDays === 1 ? "" : "s"}`) : ""}`,
+          `${n(i.openRequests ?? 0, "open request")} from ${i.fiuName || "the FIU"}`,
+        ].join(" · ") + ".")
+      : s("reporting", "done", "Nothing to assess, send or answer. If anything seems suspicious, tell the Compliance Officer."),
     training: i.trainingOverdue ? s("training", "overdue", `${n(i.trainingOverdue, "training")} overdue.`)
       : i.staffWithoutTraining ? s("training", "todo", `${n(i.staffWithoutTraining, "person", "people")} without AML training in the last 12 months.`)
       : s("training", "done", "Everyone trained in the last 12 months."),

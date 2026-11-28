@@ -61,7 +61,7 @@ export default async function ObligationsPage() {
             {o.id === "reporting" && (
               <div className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm" data-testid="reporting-guide">
                 <p><strong>Your FIU: </strong>{fiu ? <>{fiu.name} · send reports via {fiu.channel}</> : <>not recorded yet. <Link href="/app/settings/country-profile" className="text-accent underline">Add it in your Country Profile</Link> so you know where to report.</>}</p>
-                <p><strong>Deadlines: </strong>report promptly once the Compliance Officer decides there are grounds; answer FIU requests within {data.profile.fiuRequestWorkingDays} working days; a reported transaction is held for 3 working days unless the FIU says otherwise. The app counts these for you in the Compliance Calendar.</p>
+                <p><strong>Deadlines: </strong>report promptly once the Compliance Officer decides there are grounds; answer FIU requests within {data.profile.fiuRequestWorkingDays} working days; don't carry out a suspicious transaction until you've reported it; then it may go ahead if the FIU gives no instruction within 3 working days. The app counts these for you in the Compliance Calendar.</p>
                 <div>
                   <p className="font-semibold">Warning signs: stop and report if you see</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{WARNING_SIGNS.map((w) => <li key={w}>{w}</li>)}</ul>

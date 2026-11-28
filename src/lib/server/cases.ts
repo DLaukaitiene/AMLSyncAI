@@ -34,7 +34,7 @@ export interface CaseContent {
   raisedAt?: string;
   source?: string;
   reason?: string;
-  fiu?: { reference: string; received: string; request: string };
+  fiu?: { reference: string; received: string; request: string; from?: "fiu" | "supervisor" };
   discrepancy?: { register: string; description: string };
   log?: CaseLogEntry[];
   [k: string]: unknown;
@@ -179,11 +179,11 @@ export async function addCaseNote(tx: Tx, ctx: Ctx, caseId: string, text: string
 export async function logFiuRequest(
   tx: Tx,
   ctx: Ctx,
-  r: { received: string; reference: string; request: string; deadlineWorkingDays?: number; partyIds: string[] },
+  r: { received: string; reference: string; request: string; deadlineWorkingDays?: number; partyIds: string[]; from?: "fiu" | "supervisor" },
 ) {
   const { profile } = await currentProfile(tx, ctx.firmId);
   const due = fiuRequestDue(r.received, profile, r.deadlineWorkingDays).due;
-  const content = withLog({ fiu: { reference: r.reference, received: r.received, request: r.request } }, { by: ctx.userId, action: "FIU request logged" });
+  const content = withLog({ fiu: { reference: r.reference, received: r.received, request: r.request, from: r.from ?? "fiu" } }, { by: ctx.userId, action: r.from === "supervisor" ? "Supervisor request logged" : "FIU request logged" });
   const c = await tx.case.create({
     data: { firmId: ctx.firmId, type: "FIU_REQUEST", partyIds: r.partyIds, matterIds: [], createdById: ctx.userId, dueOn: new Date(due), contentEnc: writeContent(ctx.firmId, content) },
   });

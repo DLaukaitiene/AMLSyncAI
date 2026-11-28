@@ -143,8 +143,8 @@ Click Review on a transaction and choose: mark as cleared, mark as investigated,
     slug: "suspicious-matters", topic: "Reporting", title: "Reporting a suspicion",
     summary: "Internal reports, the Compliance Officer's decision and FIU reports.",
     body: `1. Anyone can report a suspicion: on a case, use "Report a suspicion to the Compliance Officer", or on a transaction, "Raise internal suspicion report".
-2. The Compliance Officer opens FIU Reporting → Investigations and decides: report to the FIU, don't report (with reasons), or legal privilege applies.
-3. A decision to report creates a draft in the Report Queue. Complete it, submit it to your FIU and record the reference.
+2. The Compliance Officer opens Reports & authorities → Suspicions and decides: report to the FIU, don't report (with reasons), or legal privilege applies.
+3. A decision to report creates a draft under Reports & authorities → To send. Complete it, submit it to your FIU and record the reference.
 
 The time the suspicion was formed and the decision time are recorded and can't be changed.
 
