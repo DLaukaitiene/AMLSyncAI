@@ -50,9 +50,8 @@ export function NewRequestForm({ module }: { module: string }) {
           {voted && <p role="status">{voted}</p>}
         </div>
       )}
-      <Field label="What problem does it solve?" name="problem" required />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="How often does it happen?" name="frequency" hint="e.g. every client, weekly" />
+      <Field label="Explain the feature. What problem does it solve?" name="problem" required />
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="How important is it?" name="importance" required>
           <select name="importance" aria-label="How important is it?" defaultValue="important" className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
             <option value="nice-to-have">Nice to have</option><option value="important">Important</option><option value="blocking">Blocking</option>
