@@ -16,7 +16,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await a.goto(BASE + "/app/clients");
   await a.getByRole("link", { name: "Suggest a feature" }).click();
   await a.getByRole("heading", { name: "Suggest a feature" }).waitFor();
-  if ((await a.getByLabel("Module").inputValue()) !== "Clients and CDD") throw new Error("module not prefilled");
+  if ((await a.locator("input[name=module]").inputValue()) !== "Clients and CDD") throw new Error("module not prefilled");
   log("button on the Clients page pre-fills module 'Clients and CDD'");
   await a.getByLabel("Title *").fill("Export the compliance calendar to Outlook");
   await a.getByLabel("What problem does it solve? *").fill("We re-type deadlines. Contact jonas@client.lt about it.");
