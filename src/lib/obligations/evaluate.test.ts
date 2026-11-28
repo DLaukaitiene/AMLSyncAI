@@ -57,7 +57,7 @@ describe("duties that wait for others", () => {
   it("the AML Program waits for the firm profile, risk assessment and Country Profile", () => {
     const s = by({ ...fresh, firmProfileComplete: false, countryProfileMissing: 2 });
     expect(s.policies.state).toBe("blocked");
-    expect(s.policies.detail).toBe("First: your firm profile, the Business Risk Assessment and your Country Profile.");
+    expect(s.policies.detail).toBe("First: your firm's profile, the Business Risk Assessment and your Country Profile.");
     expect(s["risk-assessment"].state).toBe("blocked");
     const ready = by({ ...fresh, firmProfileComplete: true, countryProfileMissing: 0, riskAssessmentInForce: true });
     expect(ready.policies.state).toBe("todo");

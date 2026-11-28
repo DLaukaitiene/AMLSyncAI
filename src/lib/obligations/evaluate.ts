@@ -105,7 +105,7 @@ export const DEPENDS: Partial<Record<ObligationId, Prereq[]>> = {
   policies: ["firm-profile", "risk-assessment", "national-rules"],
 };
 const PREREQ_NAME: Record<Prereq, string> = {
-  "firm-profile": "your firm profile", "compliance-officer": "appointing the Compliance Officer and Compliance Manager", "risk-assessment": "the Business Risk Assessment",
+  "firm-profile": "your firm's profile", "compliance-officer": "appointing the Compliance Officer and Compliance Manager", "risk-assessment": "the Business Risk Assessment",
   "national-rules": "your Country Profile", policies: "the AML Program", "client-checks": "client checks", screening: "screening", "high-risk": "high-risk approvals",
   deals: "cases", reviews: "client reviews", reporting: "reporting", training: "training", "staff-integrity": "staff checks", whistleblowing: "whistleblowing", records: "records",
 };
