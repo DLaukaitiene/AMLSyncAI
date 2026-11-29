@@ -4,6 +4,7 @@ import { withTenant } from "@/lib/server/db";
 import { CASE_LABELS, readContent } from "@/lib/server/cases";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import { ReportsTabs } from "@/components/reports-tabs";
+import { InPack } from "@/components/in-pack";
 import { tabCounts } from "@/lib/server/reports-area";
 import { countdown } from "@/lib/server/outgoing";
 import { toIsoDate } from "@/lib/rules/dates";
@@ -25,6 +26,7 @@ export default async function SuspicionsPage() {
   return (
     <div className="max-w-4xl space-y-8">
       <ReportsTabs active="suspicions" counts={counts} />
+      <InPack anchor="suspicions" />
       <p className="text-sm text-muted" data-testid="suspicions-access">
         Only the Compliance Officer sees this tab{isOwnerToo ? ": you see it because you are also the Compliance Officer" : ""}. Every assessment is kept, including decisions not to report.
       </p>

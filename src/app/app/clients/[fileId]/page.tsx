@@ -185,7 +185,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <Link href={`/app/clients/${fileId}?tab=screening#screening`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Run Screening</Link>
           <Link href={`/app/clients/${fileId}?tab=verification#identity`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">{cf.party.kind === "NATURAL" ? "Verify identity" : "Company check"}</Link>
           {edit && <Link href={`/app/clients/${fileId}?tab=documents#documents`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Send secure link</Link>}
-          {can(r, "approve.compliance") && <a className="rounded-full border border-border px-3 py-1.5 hover:border-accent" href={`/api/supervisor-file/client/${fileId}`}>Download PDF<span className="sr-only"> file pack (summary PDF and documents, ZIP)</span></a>}
+          {can(r, "approve.compliance") && <a className="rounded-full border border-border px-3 py-1.5 hover:border-accent" href={`/api/supervisor-file/client/${fileId}`}>Download client file <span className="text-xs text-muted">(PDF summary + documents, ZIP)</span></a>}
         </nav>
       </div>
       {can(r, "approve.compliance") && !hasCase && (

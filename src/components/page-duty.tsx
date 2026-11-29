@@ -26,7 +26,7 @@ const PAGE_DUTY: Record<string, ObligationId> = {
   "/app/firm/risk-assessment": "risk-assessment",
   "/app/firm/policies": "policies",
   "/app/settings/country-profile": "national-rules",
-  "/app/registers": "records",
+  "/app/inspection-pack": "records",
   "/app/records": "records",
 };
 

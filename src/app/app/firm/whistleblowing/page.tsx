@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/server/session";
+import { InPack } from "@/components/in-pack";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { decryptField } from "@/lib/server/crypto";
@@ -22,6 +23,7 @@ export default async function WhistleblowingPage() {
     return (
       <div className="max-w-3xl space-y-2">
         <h1 className="text-3xl">Whistleblowing</h1>
+        <InPack anchor="download" />
         <p className="text-sm">Not required: an internal reporting channel is not needed in a one-person firm.</p>
       </div>
     );
@@ -29,6 +31,7 @@ export default async function WhistleblowingPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageTitle className="text-3xl" help={<>Report breaches of AML rules inside the firm. You are protected against retaliation.{data.external ? ` You can also report externally: ${data.external}.` : ""}</>}>Report a breach confidentially</PageTitle>
+      <InPack anchor="download" />
       <p className="text-sm">You can stay anonymous.</p>
       <ActionForm action={whistleblowAction} className="space-y-3">
         <Field label="What do you want to report?" name="text" required>

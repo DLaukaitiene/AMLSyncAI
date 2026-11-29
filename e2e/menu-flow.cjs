@@ -100,8 +100,9 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.waitForURL(/action=create/);
   log("Audit Trail shows events and filters by action");
 
-  await p.goto(BASE + "/app/registers");
-  await p.getByRole("heading", { name: "Registers & Exports" }).waitFor();
+  await p.goto(BASE + "/app/registers"); // old address redirects
+  await p.getByRole("heading", { name: "Inspection pack" }).waitFor();
+  await p.getByTestId("readiness").waitFor();
   const res = await ctx.request.get(BASE + "/api/registers/clients?confirmed=1", { maxRedirects: 0 });
   const csv = await res.text();
   if (res.status() !== 200 || !csv.includes("Viktor Malenko") || !csv.includes("Client,Type,Status,Risk")) throw new Error("✘ client register CSV: " + res.status() + " " + csv.slice(0, 200));

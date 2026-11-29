@@ -52,9 +52,9 @@ export default async function FirmPage() {
           </li>
         ))}
         <li>
-          <a href="/api/supervisor-file/firm" className="flex h-full gap-3 rounded-2xl border border-dashed border-border p-4 transition hover:border-accent">
+          <a href="/app/inspection-pack" className="flex h-full gap-3 rounded-2xl border border-dashed border-border p-4 transition hover:border-accent">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-accent"><Download aria-hidden className="h-5 w-5" /></span>
-            <span><span className="block font-semibold">Download the firm supervisor file</span><span className="block text-xs text-muted">Everything a supervisor asks for, as PDF + ZIP</span></span>
+            <span><span className="block font-semibold">Inspection pack</span><span className="block text-xs text-muted">Everything your supervisor may ask for, in one download</span></span>
           </a>
         </li>
       </ul>

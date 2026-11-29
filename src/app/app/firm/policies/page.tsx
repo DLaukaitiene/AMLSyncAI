@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/server/session";
+import { InPack } from "@/components/in-pack";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import type { GeneratedDoc } from "@/lib/docs/model";
@@ -41,6 +42,7 @@ export default async function PoliciesPage() {
     <div className="max-w-4xl space-y-8">
       <div className="space-y-1">
         <h1 className="text-3xl">AML Program</h1>
+        <InPack anchor="download" />
         <p className="text-muted">A policy (what you commit to) and procedures (how you do it day to day). AMLSync writes both from your firm profile, risk assessment and Country Profile; the Compliance Manager approves them. Review it every year: staff confirm they&apos;ve read each new version.</p>
       </div>
       {edit && <GenerateProgram action={generatePoliciesAction} label={drafts.length ? "Regenerate drafts" : "Generate new version"} sources={sources} />}

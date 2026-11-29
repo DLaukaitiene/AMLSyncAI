@@ -163,7 +163,7 @@ export const OBLIGATIONS: Obligation[] = [
     title: "Train your staff every year",
     what: "Everyone who deals with clients must know the AML rules and how to spot and report suspicions. Keep a record of the training.",
     when: "When someone joins, and at least every year.",
-    how: ["My Compliance: assign and complete the in-app training.", "Team → Training Register: record workshops and courses attended elsewhere."],
+    how: ["My Training: complete the in-app training; Team Training shows everyone's progress.", "Team → Training Register: record workshops and courses attended elsewhere."],
     article: "AMLR Art. 12",
     duty: "Everyone must complete AML training upon joining and redo it annually.",
     action: { href: "/app/firm/training", label: "Training" },
@@ -198,7 +198,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["Nothing to do day to day: every action is recorded.", "Reports: download the registers for an inspection.", "Settings → Records & Retention: delete files when their period ends."],
     article: "AMLR Art. 77",
     duty: "Records are kept 5 years after the relationship ends, then deleted.",
-    action: { href: "/app/registers", label: "Registers & Exports" },
+    action: { href: "/app/inspection-pack", label: "Inspection pack" },
     secondary: { href: "/app/records", label: "Records & Retention" },
   },
 ];

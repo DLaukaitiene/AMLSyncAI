@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
+import { readinessChecks } from "@/lib/server/readiness";
 import { BellRing, ShieldCheck, UserPlus, X } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -79,6 +80,7 @@ export default async function Dashboard() {
       userNames: new Map(users.map((u) => [u.id, u.name])),
       timeline: await tx.task.findMany({ where: { ...taskWhere, dueOn: { lte: new Date(addCalendarDays(today, 30)) } }, orderBy: { dueOn: "asc" }, take: 8 }),
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
+      readiness: can(r, "approve.compliance") ? await readinessChecks(tx, s.firm.id) : null,
       usage: await screeningUsage(tx, s.firm.id),
       sample: await hasSampleData(tx),
       // A calculated risk-assessment answer moved to another band since approval → suggest a review.
@@ -210,6 +212,22 @@ export default async function Dashboard() {
           </ul>
         )}
       </section>
+
+      {data.readiness && (() => {
+        const ok = data.readiness.filter((c) => c.status === "OK").length, n = data.readiness.length;
+        const gaps = data.readiness.filter((c) => c.status !== "OK").sort((a, b) => (a.status === "FAIL" ? 0 : 1) - (b.status === "FAIL" ? 0 : 1)).slice(0, 2);
+        return (
+          <section className={`${card} space-y-2`} data-testid="readiness-card">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Inspection readiness</h2>
+              <span className="text-sm font-semibold">{ok === n ? <span className="text-green-700 dark:text-green-400">Ready for inspection ✓</span> : `${ok} of ${n} ready`}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden><div className="h-full bg-green-600" style={{ width: `${(ok / n) * 100}%` }} /></div>
+            {gaps.length > 0 && <ul className="space-y-1 text-sm">{gaps.map((g) => <li key={g.key}><strong>{g.label}:</strong> {g.finding} · <Link href={g.fixUrl} className="text-accent underline">Fix →</Link></li>)}</ul>}
+            <Link href="/app/inspection-pack" className="inline-flex text-sm font-semibold text-accent underline">Open Inspection pack</Link>
+          </section>
+        );
+      })()}
 
       {/* Your obligations */}
       <section aria-labelledby="obligations" className="space-y-3" data-testid="obligations">

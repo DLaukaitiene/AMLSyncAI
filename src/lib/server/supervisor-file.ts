@@ -96,7 +96,7 @@ export async function clientSupervisorFile(tx: Tx, firmId: string, fileId: strin
   );
 
   const doc: GeneratedDoc = {
-    title: "Supervisor file — client",
+    title: "Client file",
     subtitle: cf.party.displayName,
     meta: [`Exported ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · EU Core ${EU_CORE_VERSION} · Country Profile v${cf.profileVersion}`, "Suspicion reports and STRs are need-to-know and not included; the Compliance Officer exports them separately."],
     sections,
@@ -128,7 +128,7 @@ export async function firmSupervisorFile(tx: Tx, firmId: string, watermark: stri
   const approvedBy = (objectId: string) => { const a = approvals.find((x) => x.objectId === objectId); return a ? `${name(a.userId)} on ${d(a.createdAt)}` : "—"; };
 
   const summary: GeneratedDoc = {
-    title: "Supervisor file — firm",
+    title: "Firm file",
     subtitle: `${firm.name} · ${firm.sectors.join(", ")} · ${firm.homeState}`,
     meta: [`Exported ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · EU Core ${EU_CORE_VERSION}`],
     sections: [

@@ -20,7 +20,7 @@ const INCLUDED = [
   "Client portal: clients fill in their details and sign",
   "Cases, transaction monitoring and FIU reporting",
   "AML policy, firm risk assessment and training records",
-  "Audit trail, supervisor file and review pack",
+  "Audit trail, Inspection pack and review pack",
   "Data stored in the EU, two-factor sign-in for everyone",
 ];
 

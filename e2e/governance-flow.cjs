@@ -127,7 +127,8 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.locator("select[name=kind]").selectOption("id");
   await p.locator("input[type=file]").setInputFiles("/tmp/id-card.png");
   await submit(p, "Upload", "Uploaded.");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Download PDF/ }).click()]);
+  await p.getByRole("link", { name: /Download client file/ }).click(); await p.waitForURL(/\/app\/confirm/);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Confirm and download" }).click()]);
   const zip = unzipSync(fs.readFileSync(await dl.path()));
   const names = Object.keys(zip);
   if (!names.includes("summary.pdf") || !names.includes("data.json") || !names.some((n) => n.startsWith("documents/id-"))) throw new Error("client zip: " + names);
@@ -136,13 +137,18 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   if (JSON.stringify(data).includes("nationalIdEnc\":{")) throw new Error("encrypted blobs leaked");
   log("client supervisor file:", names.join(", "));
 
-  // Firm supervisor file
-  const [dl2] = await Promise.all([p.waitForEvent("download"), (async () => { await p.goto(BASE + "/app/firm"); await p.getByRole("link", { name: "Download the firm supervisor file" }).click(); })()]);
+  // Inspection pack: summary, firm documents, registers and client files in one ZIP
+  await p.goto(BASE + "/app/inspection-pack");
+  await p.getByTestId("readiness").waitFor();
+  await p.getByTestId("download-pack").click(); await p.waitForURL(/\/app\/confirm/);
+  const [dl2] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Confirm and download" }).click()]);
   const fz = Object.keys(unzipSync(fs.readFileSync(await dl2.path())));
-  if (!fz.includes("firm-summary.pdf") || !fz.includes("annual-report-v1.pdf")) throw new Error("firm zip: " + fz);
-  log("firm supervisor file:", fz.join(", "));
+  if (!fz.includes("00_Summary.pdf") || !fz.includes("01_Firm/annual-report-v1.pdf") || !fz.some((n) => n.startsWith("02_Registers/")) || !fz.some((n) => n.startsWith("03_Clients/"))) throw new Error("inspection pack: " + fz);
+  log("inspection pack:", fz.length, "files");
+  await p.goto(BASE + "/app/inspection-pack");
+  await p.getByTestId("export-history").getByText("Inspection pack (ZIP)").waitFor();
   await p.goto(BASE + "/dev/mailbox");
-  await p.getByText("AMLSync App: supervisor file exported").first().waitFor();
+  await p.getByText("AMLSync App: inspection evidence exported").first().waitFor();
   log("Owner notified of the export");
 
   // Signed-out request can't export

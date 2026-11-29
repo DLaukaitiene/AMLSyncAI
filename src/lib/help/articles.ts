@@ -78,7 +78,7 @@ The coloured steps at the top show what is done (green) and what is still open (
 - Run Screening: screen the client and everyone in the structure again.
 - Verify identity / Company check: start the identity check or the company register check.
 - Send secure link: let the client complete their own details.
-- Download PDF: the full file pack for the supervisor.
+- Download client file: PDF summary and all documents, in one ZIP.
 
 ## Tabs
 Overview shows the whole file. The other tabs show one part: Directors / UBOs, Verification, Screening results, Risk reports (with a PDF of each assessment), Documents, Transactions, Cases and Activity.
@@ -153,11 +153,11 @@ The time the suspicion was formed and the decision time are recorded and can't b
   {
     slug: "reports", topic: "Reporting", title: "Reports for your supervisor",
     summary: "Audit-ready registers and the full export.",
-    body: `Reports has registers you can download as CSV (opens in Excel): Client Register, Risk Register, Identity Verification Register, Screening Alerts, Transaction Log, Cases Register, Investigations, Staff Training Register and Audit Trail.
+    body: `The Inspection pack has registers you can download as CSV (opens in Excel): Client Register, Risk Register, Identity Verification Register, Screening Alerts, Transaction Log, Cases Register, Investigations, Staff Training Register and Audit Trail.
 
 Before an inspection, start with the Client Register, Risk Register, Staff Training Register and Audit Trail.
 
-Each client's full file pack is on the client profile (Download PDF). The full export of everything is at the bottom of Reports.
+Each client's file is on the client profile (Download client file). Everything for an inspection, in one download, is in the Inspection pack.
 
 > Every export is logged and the Owner is told by email.`,
   },
@@ -177,7 +177,7 @@ Each client's full file pack is on the client profile (Download PDF). The full e
     body: `- Members: invite colleagues and give them roles.
 - Responsibilities: tick who is accountable for each AML duty. The Dashboard shows duties with nobody assigned.
 - Personnel Due Diligence: integrity declarations on joining and every year, and staff screening against sanctions lists.
-- Training: training in the app, assigned and completed with an attestation (also under My Compliance).
+- Training: training in the app, assigned and completed with an attestation (also under My Training).
 - Training Register: workshops, seminars and courses attended outside the app.`,
   },
   {

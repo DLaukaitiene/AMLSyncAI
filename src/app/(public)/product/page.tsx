@@ -19,7 +19,7 @@ const MODULES = [
   { icon: Building2, title: "Matters and transactions", text: "Property deals, sales and other matters with all their parties. Red-flag rules catch cash, split payments and unusual payers." },
   { icon: BookOpenCheck, title: "Suspicion reporting", text: "Staff raise concerns; the compliance officer decides and drafts the report for the FIU. Requests from the FIU are tracked against the deadline." },
   { icon: CalendarClock, title: "Firm compliance", text: "Firm risk assessment, AML policies, governance, staff training and integrity checks, with a calendar so nothing is missed." },
-  { icon: FileArchive, title: "Supervisor file", text: "Every decision is recorded. Export a complete client or firm file as PDF in one click when the supervisor asks." },
+  { icon: FileArchive, title: "Inspection pack", text: "Every decision is recorded. Download everything your supervisor may ask for, or a complete client file, as PDF in one click when the supervisor asks." },
 ];
 
 const SECTORS = [
