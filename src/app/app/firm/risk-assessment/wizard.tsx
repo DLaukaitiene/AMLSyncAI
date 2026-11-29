@@ -45,21 +45,17 @@ export function BwraWizard(props: {
   const { run, profession, summary, canEdit } = props;
   const [meta, setMeta] = useState<Meta>(props.meta);
   useEffect(() => setMeta(props.meta), [props.meta]);
-  const needsCheck = !run.readiness || (run.snapshotClients === 0 && summary.clients > 0);
+  // Ask every time a draft starts. Also ask again if it was answered with no clients and clients were added since.
+  const neverAnswered = !Object.values(props.meta).some((m) => m.source === "USER");
+  const needsCheck = !run.readiness || (run.snapshotClients === 0 && (summary.clients > 0 || (run.readiness === "NONE" && neverAnswered && !run.coveragePct && run.path === "B")));
   const [step, setStep] = useState<number>(needsCheck ? -1 : 0); // -1 = Step 1, the data check
   const [why, setWhy] = useState<Question | null>(null);
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState(true);
-  const [choice, setChoice] = useState<"COMPLETE" | "PARTIAL" | "NONE" | null>(null);
+  const [choice, setChoice] = useState<"COMPLETE" | "PARTIAL" | "NONE" | "NONE_LATER" | null>(null);
   const [coverage, setCoverage] = useState(run.coveragePct ?? 60);
 
-  // Firms with no clients skip Step 0: straight to "best knowledge".
-  const auto = useRef(false);
-  useEffect(() => {
-    if (!run.readiness && summary.clients === 0 && canEdit && !auto.current) { auto.current = true; startSaving(async () => { await props.setReadiness("NONE", null, "B"); }); }
-  }, [run.readiness, summary.clients, canEdit, props]);
-  useEffect(() => { if (run.readiness && summary.clients === 0 && step === -1) setStep(0); }, [run.readiness, summary.clients, step]);
 
   const answers = useMemo(() => toScoringAnswers(meta, profession), [meta, profession]);
   const result = useMemo(() => assess(answers, props.nationalReviewed, props.eddCases), [answers, props.nationalReviewed, props.eddCases]);
@@ -75,12 +71,14 @@ export function BwraWizard(props: {
 
   // ---------- Step 0 ----------
   if (step === -1) {
-    if (summary.clients === 0) return <p className="rounded-xl border border-border p-4 text-sm">{t("bwra.s0.empty")} {saving ? "Starting…" : ""}</p>;
+    const fullCount = QUESTIONS.filter((q) => visible(q, profession)).length + CONTROLS.filter((c) => c.kind !== "enforced").length;
+    const fromDataCount = QUESTIONS.filter((q) => visible(q, profession) && !q.calculable).length + CONTROLS.filter((c) => c.kind === "ask").length;
     const go = (r: "COMPLETE" | "PARTIAL" | "NONE", path: "A" | "B") => startSaving(async () => { const x = await props.setReadiness(r, r === "PARTIAL" ? coverage : null, path); if (x?.error) setError(x.error); else setStep(0); });
     return (
       <section className="space-y-5" data-testid="bwra-step0">
         <p className="text-sm font-medium">Step 1 of 7 · Data check</p>
-        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.intro")}</p></div>
+        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.intro")}</p>
+          <p className="text-sm">If they are, we work out most answers from them and you answer <strong>about {fromDataCount} questions</strong>. If not, or if you&apos;re a new firm, we ask <strong>all {fullCount}</strong> and you answer from your own knowledge: rough estimates are fine.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
           <Stat label="Payments recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
@@ -89,7 +87,9 @@ export function BwraWizard(props: {
         </div>
         {props.unchanged && canEdit && <button type="button" onClick={() => startSaving(async () => { const x = await props.unchanged!(); if (x?.error) setError(x.error); else setStep(0); })} className="text-sm text-accent underline">Unchanged since the last review: use the same answer</button>}
         <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("bwra.s0.title")}>
-          {([["COMPLETE", t("bwra.s0.yes")], ["PARTIAL", t("bwra.s0.some")], ["NONE", t("bwra.s0.no")]] as const).map(([k, l]) => (
+          {(summary.clients === 0
+            ? ([["NONE", t("bwra.s0.new")], ["NONE_LATER", t("bwra.s0.notYet")]] as const)
+            : ([["COMPLETE", t("bwra.s0.yes")], ["PARTIAL", t("bwra.s0.some")], ["NONE", t("bwra.s0.no")]] as const)).map(([k, l]) => (
             <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)} className={`rounded-2xl border p-4 text-left text-sm font-semibold ${choice === k ? "border-accent ring-2 ring-accent" : "border-border hover:border-accent"}`}>{l}</button>
           ))}
         </div>
@@ -103,7 +103,8 @@ export function BwraWizard(props: {
         <div className="flex flex-wrap gap-3">
           {choice === "COMPLETE" && <button type="button" onClick={() => go("COMPLETE", "A")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue: fill in from our data</button>}
           {choice === "PARTIAL" && <button type="button" onClick={() => go("PARTIAL", coverage >= 70 ? "A" : "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">{coverage >= 70 ? "Continue: fill in from our data" : "Continue"}</button>}
-          {choice === "NONE" && <button type="button" onClick={() => go("NONE", "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue</button>}
+          {choice === "NONE_LATER" && <p className="w-full text-sm">Add them first and you&apos;ll answer fewer questions: <Link href="/app/remediation" className="text-accent underline">Import clients (CSV)</Link> · <Link href="/app/transactions/import" className="text-accent underline">Add transactions</Link>. Or carry on now and answer from your own knowledge.</p>}
+          {(choice === "NONE" || choice === "NONE_LATER") && <button type="button" onClick={() => go("NONE", "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue</button>}
         </div>
         <p className="text-sm text-muted">{t("bwra.s0.hint")} <a href="/app/remediation" target="_blank" rel="noreferrer" className="text-accent underline">Import clients (CSV)</a> · <a href="/app/transactions/import" target="_blank" rel="noreferrer" className="text-accent underline">Add transactions</a></p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -162,11 +163,11 @@ export function BwraWizard(props: {
         {/* Mobile risk meter */}
         <details className="rounded-xl border border-border p-3 text-sm lg:hidden"><summary className="cursor-pointer font-semibold">Risk so far: <span className={LEVEL_CLS[result.overallResidual]}>{result.overallResidual}</span></summary><Meter result={result} /></details>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="font-medium">{t("bwra.step", { n: step + (summary.clients > 0 ? 2 : 1), total: summary.clients > 0 ? 7 : 6, q: `${open.length} question${open.length === 1 ? "" : "s"}`, m: minutes })}</p>
+          <p className="font-medium">{t("bwra.step", { n: step + 2, total: 7, q: `${open.length} question${open.length === 1 ? "" : "s"}`, m: minutes })}</p>
           <p className="text-xs text-muted" aria-live="polite">{saving ? "Saving…" : "All answers saved"}</p>
         </div>
         <nav className="flex flex-wrap gap-1 text-xs" aria-label="Steps">
-          {canEdit && summary.clients > 0 && <button type="button" onClick={() => setStep(-1)} className="rounded-full border border-border px-3 py-1">Data check</button>}
+          {canEdit && <button type="button" onClick={() => setStep(-1)} className="rounded-full border border-border px-3 py-1">Data check</button>}
           {STEPS.map((sId, i) => <button key={sId} type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`rounded-full border px-3 py-1 ${i === step ? "border-accent font-semibold" : "border-border"}`}>{AREAS.find((a) => a.id === sId)?.label ?? (sId === "controls" ? "Controls" : "Review")}</button>)}
         </nav>
         {run.path === "B" && banner && <div className="flex items-start justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"><p>{t("bwra.b.banner")}</p><button type="button" onClick={() => setBanner(false)} aria-label="Dismiss" className="text-xs underline">Dismiss</button></div>}
@@ -228,7 +229,7 @@ export function BwraWizard(props: {
         )}
 
         <div className="flex justify-between">
-          <button type="button" disabled={step === 0 && (!canEdit || summary.clients === 0)} onClick={() => setStep(step - 1)} className="rounded-full border border-border px-4 py-1.5 text-sm disabled:opacity-40">Back</button>
+          <button type="button" disabled={step === 0 && !canEdit} onClick={() => setStep(step - 1)} className="rounded-full border border-border px-4 py-1.5 text-sm disabled:opacity-40">Back</button>
           {step < STEPS.length - 1 && <button type="button" onClick={() => setStep(step + 1)} className="rounded-full bg-brand px-5 py-1.5 text-sm font-semibold text-brand-ink">Next</button>}
         </div>
       </div>

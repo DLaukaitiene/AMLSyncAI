@@ -117,10 +117,9 @@ export default async function GovernancePage() {
           ))
         )}
 
-        <p className="text-muted" data-testid="co-change-rule">When your Compliance Officer changes, inform your supervisor{data.sup.coChangeDays ? <> within <strong className="text-foreground">{data.sup.coChangeDays} working days</strong></> : " promptly"}{data.sup.email ? <> (<a href={`mailto:${data.sup.email}`} className="text-accent underline">{data.sup.email}</a>)</> : null}. It&apos;s added to your Compliance Calendar.</p>
         {pendingNotice.length > 0 && manageDuties && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
-            <span>Change saved. Inform your supervisor:</span>
+            <span>Change saved. Inform your supervisor{data.sup.coChangeDays ? <> within <strong>{data.sup.coChangeDays} working days</strong></> : ""}:</span>
             {pendingNotice.map((fn) => (
               <Link key={fn} href={`/app/firm/governance/notify/${current[fn]!.id}`} className="inline-flex rounded-full bg-brand px-4 py-1.5 font-semibold text-brand-ink hover:brightness-105" data-testid={`inform-regulator-${fn}`}>
                 Inform the Regulator{pendingNotice.length > 1 ? ` (${FN[fn]})` : ""}

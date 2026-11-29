@@ -18,9 +18,12 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
   await p.getByText("Review the business-wide risk assessment").waitFor();
   log("new sector → risk-assessment review task");
 
-  // Risk assessment: no clients yet → straight to "best knowledge" (Step 0 skipped), one card per question
+  // Risk assessment: Data check first; a new firm answers every question from its own knowledge
   await p.goto(BASE + "/app/firm/risk-assessment");
-  await p.getByText(/Step 1 of 6 ·/).waitFor();
+  await p.getByText("Step 1 of 7 · Data check").waitFor();
+  await p.getByRole("radio", { name: /new firm/ }).click();
+  await p.getByRole("button", { name: "Continue" }).click();
+  await p.getByText(/Step 2 of 7 ·/).waitFor();
   for (let step = 0; step < 5; step++) {
     for (const card of await p.locator("[data-testid^=q-]").all()) {
       const id = await card.getAttribute("data-testid");
