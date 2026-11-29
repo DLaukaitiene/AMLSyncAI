@@ -20,6 +20,7 @@ import { formToObject, isBot, safeNext, zodErrors } from "@/lib/server/form";
 import { securityEvent } from "@/lib/server/audit";
 import { checkPow, POW_FAILED } from "@/lib/server/pow";
 import { EMAIL_FAILED, EmailDeliveryError } from "@/lib/server/email";
+import { mfaSkipped } from "@/lib/server/auth/mfa-skip";
 
 export async function signupAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const { ip, userAgent } = await requestMeta();
@@ -44,6 +45,10 @@ export async function signupAction(_: ActionState, fd: FormData): Promise<Action
 export async function confirmAction(token: string): Promise<ActionState> {
   const r = await confirmSignup(token);
   if (!r.ok) return { error: r.error };
+  if (mfaSkipped()) {
+    await createSession(r.user, "ACTIVE", new Date());
+    redirect("/app");
+  }
   await createSession(r.user, "MFA_SETUP");
   redirect("/mfa/setup");
 }
@@ -54,6 +59,13 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!(await checkPow(fd, "login", ip, userAgent))) return { error: POW_FAILED };
   const r = await passwordLogin(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""), ip, userAgent);
   if (!r.ok) return { error: r.error };
+  if (mfaSkipped()) {
+    // Test site: no two-factor step.
+    await createSession(r.user, "ACTIVE", new Date());
+    await securityEvent({ firmId: r.user.firmId, userId: r.user.id, kind: "login", ip, userAgent, details: { mfa: "skipped (test site)" } });
+    await newDeviceCheck(r.user.id, ip, userAgent);
+    redirect(safeNext(fd.get("next")));
+  }
   await createSession(r.user, r.user.mfaEnrolled ? "MFA_PENDING" : "MFA_SETUP");
   const next = safeNext(fd.get("next"), "");
   redirect(r.user.mfaEnrolled ? `/login/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}` : "/mfa/setup");
@@ -97,6 +109,10 @@ export async function acceptInviteAction(token: string, _: ActionState, fd: Form
   if (!(await checkPow(fd, "invite", invIp))) return { error: POW_FAILED };
   const r = await acceptInvitation(token, String(fd.get("password") ?? ""));
   if (!r.ok) return { error: r.error, fieldErrors: r.fieldErrors };
+  if (mfaSkipped()) {
+    await createSession(r.user, "ACTIVE", new Date());
+    redirect("/app");
+  }
   await createSession(r.user, "MFA_SETUP");
   redirect("/mfa/setup");
 }

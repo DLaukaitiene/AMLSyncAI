@@ -5,6 +5,7 @@ import type { Role, SessionStage } from "@prisma/client";
 import { adminDb } from "./db";
 import { randomToken, sha256 } from "./crypto";
 import { can, type Action, type AppRole } from "@/lib/auth/permissions";
+import { mfaSkipped } from "./auth/mfa-skip";
 
 /** Session rules (spec §8C.3). */
 export const IDLE_TIMEOUT_MS = 45 * 60 * 1000; // 45 minutes without activity [decided 24 Nov 2026]
@@ -128,6 +129,7 @@ export function confirmFirst(fd: FormData | undefined | null, warning: string): 
 
 /** Step-up re-authentication (spec §8C.3): fresh MFA within the last 5 minutes. */
 export function hasRecentMfa(s: CurrentSession): boolean {
+  if (mfaSkipped()) return true; // test site only
   return !!s.mfaAt && Date.now() - s.mfaAt.getTime() < STEP_UP_MS;
 }
 
