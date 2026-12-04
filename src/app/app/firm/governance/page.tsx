@@ -98,7 +98,7 @@ export default async function GovernancePage() {
   return (
     <div className="max-w-5xl space-y-8">
       <div>
-        <PageTitle className="text-3xl" help={<>Who is responsible for AML in your firm: the two appointments the law requires (in a small firm one person may hold both), and who does each AML duty. Duties follow the two roles automatically; hand one to a colleague or a provider if you need to. Supervisors check both.</>}>Roles and duties</PageTitle>
+        <PageTitle className="text-3xl">Roles and duties</PageTitle>
         <InPack anchor="download" />
       </div>
 
