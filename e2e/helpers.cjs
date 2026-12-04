@@ -59,7 +59,7 @@ async function submit(p, buttonName, expect) {
 /** AML Program: open the generate panel, confirm the three sources are up to date, generate. */
 async function generateProgram(p, expect) {
   await p.getByTestId("generate-program").click();
-  for (const l of ["Firm profile", "Business Risk Assessment", "Country Profile"]) await p.getByRole("checkbox", { name: new RegExp(l) }).check();
+  for (const l of ["Company Profile", "Business Risk Assessment", "Country Profile"]) await p.getByRole("checkbox", { name: new RegExp(l) }).check();
   await submit(p, "Generate", expect);
 }
 

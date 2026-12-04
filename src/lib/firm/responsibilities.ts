@@ -9,11 +9,11 @@ export type DutyRole = "compliance-manager" | "compliance-officer";
 
 export const RESPONSIBILITIES = [
   { key: "cdd-approval", role: "compliance-manager", locked: true, label: "Approves high-risk and PEP clients", hint: "Senior management approval before taking on or keeping a high-risk or PEP client" },
-  { key: "management-approval", role: "compliance-manager", locked: false, label: "Approves the risk assessment and AML Program", hint: "Management approval of the business-wide risk assessment, policies and procedures" },
+  { key: "management-approval", role: "compliance-manager", locked: false, label: "Approves the risk assessment and AML Program", hint: "Management approval of the Business Risk Assessment, policies and procedures" },
   { key: "fiu-contact", role: "compliance-officer", locked: false, label: "FIU and supervisor contact", hint: "Receives and answers FIU and supervisor requests" },
   { key: "suspicious-reports", role: "compliance-officer", locked: true, label: "Decides on suspicious activity reports", hint: "Reviews internal reports and decides whether to report to the FIU" },
   { key: "screening-review", role: "compliance-officer", locked: false, label: "Reviews screening and monitoring alerts", hint: "Sanctions/PEP matches and flagged transactions" },
-  { key: "risk-assessment", role: "compliance-officer", locked: false, label: "Business-wide risk assessment", hint: "Prepares and updates it at least yearly" },
+  { key: "risk-assessment", role: "compliance-officer", locked: false, label: "Business Risk Assessment", hint: "Prepares and updates it at least yearly" },
   { key: "policies", role: "compliance-officer", locked: false, label: "AML Program: policies and procedures", hint: "Keeps them up to date" },
   { key: "training", role: "compliance-officer", locked: false, label: "Staff training", hint: "Assigns training and keeps the records" },
   { key: "integrity", role: "compliance-officer", locked: false, label: "Staff integrity checks", hint: "Declarations and staff screening" },

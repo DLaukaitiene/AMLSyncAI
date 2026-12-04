@@ -57,7 +57,7 @@ export function statusChangeProblem(status: Status, reason?: string, releaseNote
 export function moduleFromPath(path: string): string {
   const map: [RegExp, string][] = [
     [/^\/app\/clients/, "Clients and CDD"], [/^\/app\/matters/, "Matters"], [/^\/app\/remediation/, "Back-book"], [/^\/app\/calendar/, "Compliance Calendar"],
-    [/^\/app\/cases|^\/app\/reports/, "Reporting"], [/^\/app\/firm\/risk/, "Firm risk assessment"], [/^\/app\/firm\/policies/, "Policy Builder"], [/^\/app\/firm/, "Firm and governance"],
+    [/^\/app\/cases|^\/app\/reports/, "Reporting"], [/^\/app\/firm\/risk/, "Business Risk Assessment"], [/^\/app\/firm\/policies/, "Policy Builder"], [/^\/app\/firm/, "Firm and governance"],
     [/^\/app\/settings\/country/, "Country Profile"], [/^\/app\/settings\/screening/, "Screening"], [/^\/app\/team|^\/app\/security/, "Users and security"], [/^\/app\/records/, "Records"],
   ];
   return map.find(([re]) => re.test(path))?.[1] ?? "General";

@@ -18,7 +18,7 @@ type Target = string | { invited: { name: string; email: string } };
 /**
  * Saves the two appointments in one go. "Same person" appoints one person to both roles (allowed for small firms).
  * Either role can be someone not on the app yet: they're invited and appointed at once (linked when they accept).
- * Only roles whose holder actually changes are re-appointed, so only those ask to inform the regulator.
+ * Only roles whose holder actually changes are re-appointed, so only those ask to inform your supervisor.
  */
 export async function saveAppointmentsAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
@@ -69,7 +69,7 @@ export async function saveAppointmentsAction(_: ActionState, fd: FormData): Prom
     return { error: (e as Error).message };
   }
   revalidate();
-  return { message: `Saved${invited.size ? ` and invitation sent to ${[...invited.keys()].join(", ")}` : ""}. Now inform the regulator: use the Inform the Regulator button.` };
+  return { message: `Saved${invited.size ? ` and invitation sent to ${[...invited.keys()].join(", ")}` : ""}. Now inform your supervisor: use the Inform your supervisor button.` };
 }
 
 async function updateDuty(tx: Tx, firmId: string, userId: string, key: string, change: (d: DutySetting) => DutySetting) {

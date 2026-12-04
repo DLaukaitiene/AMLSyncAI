@@ -29,7 +29,7 @@ export interface RiskInput {
   /** Number of ownership layers between the client and its natural-person BOs. */
   ownershipLayers: number;
   nomineeArrangements: boolean;
-  /** Sector-level product/service risk from the firm risk assessment. */
+  /** Sector-level product/service risk from the Business Risk Assessment. */
   productRisk: "low" | "medium" | "high";
   /** Unusual / complex / no apparent purpose transaction (Art. 34(2)). */
   unusualTransaction?: boolean;

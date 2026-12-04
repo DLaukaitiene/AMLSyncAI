@@ -55,12 +55,12 @@ describe("obligation status", () => {
 });
 
 describe("duties that wait for others", () => {
-  it("the AML Program waits for the firm profile, risk assessment and Country Profile", () => {
+  it("the AML Program waits for the Company Profile, risk assessment and Country Profile", () => {
     const s = by({ ...fresh, firmProfileComplete: false, countryProfileMissing: 2 });
     expect(s.policies.state).toBe("blocked");
-    expect(s.policies.detail).toBe("First: complete your firm's profile, the Business Risk Assessment and your Country Profile.");
-    expect(s.policies.fix?.href).toBe("/app/firm");
-    expect(by({ ...fresh, firmProfileComplete: false, staffUnknown: true })["risk-assessment"].detail).toBe("First: add your number of staff to your firm's profile.");
+    expect(s.policies.detail).toBe("First: complete your Company Profile, the Business Risk Assessment and your Country Profile.");
+    expect(s.policies.fix?.href).toBe("/app#firm-profile");
+    expect(by({ ...fresh, firmProfileComplete: false, staffUnknown: true })["risk-assessment"].detail).toBe("First: add your number of staff to your Company Profile.");
     expect(s["risk-assessment"].state).toBe("blocked");
     const ready = by({ ...fresh, firmProfileComplete: true, countryProfileMissing: 0, riskAssessmentInForce: true });
     expect(ready.policies.state).toBe("todo");

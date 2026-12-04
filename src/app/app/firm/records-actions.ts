@@ -29,7 +29,7 @@ export async function appointAction(fn: "compliance-manager" | "compliance-offic
     await withTenant(s.firm.id, (tx) => appoint(tx, ctxOf(s), fn, userId, reason || "Change of appointment"));
     revalidatePath("/app/firm/governance");
     revalidatePath("/app");
-    return { message: "Appointed. Now inform the regulator: use the Inform the Regulator button." };
+    return { message: "Appointed. Now inform your supervisor: use the Inform your supervisor button." };
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -60,7 +60,7 @@ export async function inviteAndAppointAction(fn: "compliance-manager" | "complia
   }
   revalidatePath("/app/firm/governance");
   revalidatePath("/app");
-  return { message: `Invitation sent to ${parsed.data.email} and appointed. Now inform the regulator: use the Inform the Regulator button.` };
+  return { message: `Invitation sent to ${parsed.data.email} and appointed. Now inform your supervisor: use the Inform your supervisor button.` };
 }
 
 /** Records that the supervisor was informed of an appointment (or un-does it). */
@@ -74,7 +74,7 @@ export async function markRegulatorInformedAction(appointmentId: string, informe
   revalidatePath("/app");
   revalidatePath("/app/firm/governance");
   revalidatePath(`/app/firm/governance/notify/${appointmentId}`);
-  return { message: informed ? "Recorded: the regulator has been informed." : "Marked as not yet informed." };
+  return { message: informed ? "Recorded: your supervisor has been informed." : "Marked as not yet informed." };
 }
 
 export async function annualReportAction(): Promise<ActionState> {

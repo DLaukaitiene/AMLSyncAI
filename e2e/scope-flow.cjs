@@ -36,7 +36,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByRole("button", { name: "Accept client", exact: true }).waitFor();
   log("switched to full due diligence: the file reopens until full CDD is done");
 
-  await p.goto(BASE + "/app/firm");
+  await p.goto(BASE + "/app/settings/firm");
   await p.locator("select[name=defaultCddScope]").selectOption("identification-only");
   await submit(p, "Save default", "New clients start as identification only");
   await p.goto(BASE + "/app/clients/new");
@@ -80,7 +80,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   if (await p.getByText("Identify the beneficial owners or record the senior managing officials.").count()) throw new Error("✘ BO gate still open");
   log("listed holding closed with a reason; the remaining 20% closes automatically (can't reach 25%); beneficial owner Rūta Savininkė resolved");
   // AI ownership draft from an uploaded shareholder register (AI_PROVIDER=mock)
-  await p.goto(BASE + "/app/firm");
+  await p.goto(BASE + "/app/settings/firm");
   await submit(p, "Switch AI drafting on", "AI drafting switched on.");
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "Company or other organisation" }).check();

@@ -68,7 +68,7 @@ export const OBLIGATIONS: Obligation[] = [
   },
   {
     id: "national-rules", group: "Set up your firm",
-    title: "Your country & supervisor profile",
+    title: "Country Profile",
     what: "The EU rules are built in. Add your country's details: who supervises your firm, your Financial Intelligence Unit (FIU) and how to send it reports, and any stricter national limits.",
     when: "At the start, and when your national rules change.",
     how: ["Settings → Country Profile: fill in the required items."],

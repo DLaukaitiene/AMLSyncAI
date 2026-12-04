@@ -11,7 +11,7 @@ const count = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : 3); // Non
 const pct = (n: number, total: number) => `${n} of ${total} client${total === 1 ? "" : "s"}`;
 
 /**
- * Answers the app can suggest from data it already has: your clients (sample data ignored) and your firm profile.
+ * Answers the app can suggest from data it already has: your clients (sample data ignored) and your Company Profile.
  * The person sees them pre-selected and marked "Suggested", and can change them before saving [28 Nov 2026].
  */
 export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record<string, Suggestion>> {
@@ -19,9 +19,9 @@ export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { usesCash: true, crossBorderPct: true } });
   if (firm.crossBorderPct != null) {
     const p = firm.crossBorderPct;
-    out["g-crossborder"] = { value: p < 10 ? 0 : p <= 30 ? 1 : p <= 60 ? 2 : 3, why: `Your firm profile says ${p}% of your business is cross-border.` };
+    out["g-crossborder"] = { value: p < 10 ? 0 : p <= 30 ? 1 : p <= 60 ? 2 : 3, why: `Your Company Profile says ${p}% of your business is cross-border.` };
   }
-  if (!firm.usesCash) out["p-cash"] = { value: 0, why: "Your firm profile says you don't accept cash." };
+  if (!firm.usesCash) out["p-cash"] = { value: 0, why: "Your Company Profile says you don't accept cash." };
 
   const files = await tx.cddFile.findMany({
     where: { role: "CLIENT", status: { notIn: ["REFUSED", "TERMINATED"] } },

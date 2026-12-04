@@ -17,8 +17,8 @@ export type HealthLevel = "on-track" | "needs-attention" | "at-risk";
 
 export function complianceHealth(i: HealthInput): { level: HealthLevel; reasons: { text: string; href: string; serious: boolean }[] } {
   const r: { text: string; href: string; serious: boolean }[] = [];
-  if (!i.riskAssessmentInForce) r.push({ text: "No approved business-wide risk assessment", href: "/app/firm/risk-assessment", serious: true });
-  if (!i.policyInForce) r.push({ text: "No approved AML policy", href: "/app/firm/policies", serious: true });
+  if (!i.riskAssessmentInForce) r.push({ text: "No approved Business Risk Assessment", href: "/app/firm/risk-assessment", serious: true });
+  if (!i.policyInForce) r.push({ text: "No approved AML Program", href: "/app/firm/policies", serious: true });
   if (i.countryProfileRequiredMissing) r.push({ text: `${i.countryProfileRequiredMissing} required Country Profile item(s) missing`, href: "/app/settings/country-profile", serious: true });
   if (i.overdueRefreshes) r.push({ text: `${i.overdueRefreshes} client refresh(es) overdue`, href: "/app/clients?status=overdue", serious: true });
   if (i.overdueTasks) r.push({ text: `${i.overdueTasks} overdue task(s) in the calendar`, href: "/app/calendar", serious: false });

@@ -25,7 +25,7 @@ const WHO: [string, string][] = [
 ];
 
 const DUTIES: [string, string][] = [
-  ["Firm risk assessment", "Write down how your firm could be used for money laundering, given your clients, services, countries and channels, and keep it up to date."],
+  ["Business Risk Assessment", "Write down how your firm could be used for money laundering, given your clients, services, countries and channels, and keep it up to date."],
   ["Policies and a responsible person", "Written AML policies and controls, a compliance officer, and a member of management who answers for AML compliance."],
   ["Know your client", "Identify and verify each client and anyone acting for them, understand the purpose of the relationship, and assess its risk."],
   ["Beneficial owners", `Work out who owns or controls a company: ${c.beneficialOwnership.thresholdPct}% or more of shares or votes, or control by other means. Report differences you find in the beneficial ownership register within ${c.reporting.discrepancyCalendarDays} days.`],
@@ -40,7 +40,7 @@ const DUTIES: [string, string][] = [
 const STEPS = [
   "Check whether your firm, and which of your services, are in scope.",
   "Name a compliance officer and the manager responsible for AML.",
-  "Write or update your firm-wide risk assessment.",
+  "Write or update your Business Risk Assessment.",
   "Update your AML policies, procedures and onboarding forms to AMLR.",
   "Set up identity checks, beneficial-owner checks and sanctions/PEP screening.",
   "Review existing client files: many will need refreshing to the new standard.",

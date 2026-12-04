@@ -1,7 +1,7 @@
 /**
  * Policy Builder (spec §4.8, §11.3; AMLR Art. 9(2)).
  * Generates the AML/CTF policy and the procedures in plain language from the
- * firm profile, its risk assessment and its Country Profile. Policies are
+ * Company Profile, its risk assessment and its Country Profile. Policies are
  * approved by management; procedures at least by the compliance manager.
  */
 import type { DocSection, GeneratedDoc } from "@/lib/docs/model";
@@ -62,7 +62,7 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
 
   const s: Record<(typeof ART_9_2_ITEMS)[number]["id"], string[]> = {
     "risk-assessment": [
-      `${i.firm.name} provides ${services}. Our business-wide risk assessment covers money laundering, terrorist financing and sanctions evasion${i.riskLevel ? `; the current residual risk is ${i.riskLevel}` : ""}.`,
+      `${i.firm.name} provides ${services}. Our Business Risk Assessment covers money laundering, terrorist financing and sanctions evasion${i.riskLevel ? `; the current residual risk is ${i.riskLevel}` : ""}.`,
       "The Compliance Officer drafts it and management approves it. We update it at least once a year, after any significant change, and before launching a new product, service, delivery channel or market (Art. 10).",
       p.nationalRiskAssessmentReviewed ? "We have taken the national risk assessment into account." : "We will review the national risk assessment and record its findings in our Country Profile.",
     ],

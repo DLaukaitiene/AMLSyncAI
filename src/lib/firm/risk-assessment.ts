@@ -1,5 +1,5 @@
 /**
- * Business-wide risk assessment (spec §4.1, §11.2; AMLR Art. 10, Annex I–III).
+ * Business Risk Assessment (spec §4.1, §11.2; AMLR Art. 10, Annex I–III).
  *
  * Covers money laundering, terrorist financing and sanctions evasion. Each
  * answer maps to an inherent-risk score; controls reduce or raise it to the
@@ -143,7 +143,7 @@ export function riskAssessmentDoc(
   meta: { version: number; date: string; euCoreVersion: string; countryProfileVersion: number; status: string; approvedBy?: string },
 ): GeneratedDoc {
   return {
-    title: "Business-wide risk assessment",
+    title: "Business Risk Assessment",
     subtitle: `${firm.name} · ${firm.sectors.join(", ")} · ${firm.memberState}`,
     meta: [
       `Version ${meta.version} · ${meta.date} · ${meta.status}${meta.approvedBy ? ` · approved by ${meta.approvedBy}` : ""}`,

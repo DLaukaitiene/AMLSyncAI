@@ -17,7 +17,7 @@ import type { GeneratedDoc } from "@/lib/docs/model";
 import type { Prisma } from "@prisma/client";
 
 
-/** Firm profile. Adding a sector or service triggers a risk-assessment review (Art. 10). */
+/** Company Profile. Adding a sector or service triggers a risk-assessment review (Art. 10). */
 export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
   const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)) as Sector[];
@@ -39,7 +39,7 @@ export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promi
     if (added) {
       await upsertTask(tx, { firmId: s.firm.id, kind: "risk-assessment-review", objectType: "Firm", objectId: s.firm.id, dueOn: toIsoDate(new Date()), article: "Art. 10" });
     }
-    revalidatePath("/app/firm");
+    revalidatePath("/app");
     return { message: added ? "Saved. You added a new sector, service or cash use: review the risk assessment before you start (Art. 10)." : "Saved." };
   });
 }
@@ -74,10 +74,10 @@ export async function approveRiskAssessmentAction(id: string, fd?: FormData): Pr
 
 export async function generatePoliciesAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
-  if (!["firm", "ra", "country"].every((k) => fd.get(`ok-${k}`) === "on")) return { error: "Confirm that your firm profile, risk assessment and Country Profile are up to date, or update them first." };
+  if (!["firm", "ra", "country"].every((k) => fd.get(`ok-${k}`) === "on")) return { error: "Confirm that your Company Profile, risk assessment and Country Profile are up to date, or update them first." };
   await withTenant(s.firm.id, (tx) => generatePolicies(tx, { firmId: s.firm.id, userId: s.user.id }));
   revalidatePath("/app/firm/policies");
-  return { message: "New drafts generated from your firm profile, risk assessment and Country Profile." };
+  return { message: "New drafts generated from your Company Profile, risk assessment and Country Profile." };
 }
 
 export async function editSectionAction(id: string, sectionId: string, _: ActionState, fd: FormData): Promise<ActionState> {
@@ -138,6 +138,6 @@ export async function setAiDraftingAction(on: boolean): Promise<ActionState> {
     await tx.firm.update({ where: { id: s.firm.id }, data: { aiDrafting: on } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["aiDrafting"] });
   });
-  revalidatePath("/app/firm");
+  revalidatePath("/app");
   return { message: on ? "AI drafting switched on." : "AI drafting switched off." };
 }

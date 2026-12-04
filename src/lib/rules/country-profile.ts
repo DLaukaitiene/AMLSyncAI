@@ -149,7 +149,7 @@ export function defaultCountryProfile(memberState: string): CountryProfile {
   return countryProfileSchema.parse({ ...(NATIONAL_DEFAULTS[memberState] ?? {}), memberState });
 }
 
-/** Where a firm's profile is less strict than the national starting values (shown on the Country Profile page). */
+/** Where a Company Profile is less strict than the national starting values (shown on the Country Profile page). */
 export function belowNationalDefaults(p: CountryProfile): string[] {
   const d = NATIONAL_DEFAULTS[p.memberState];
   if (!d) return [];

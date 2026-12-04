@@ -124,7 +124,7 @@ export default async function GovernancePage() {
             <span>Change saved. Inform your supervisor{data.sup.coChangeDays ? <> within <strong>{data.sup.coChangeDays} working days</strong></> : ""}:</span>
             {pendingNotice.map((fn) => (
               <Link key={fn} href={`/app/firm/governance/notify/${current[fn]!.id}`} className="inline-flex rounded-full bg-brand px-4 py-1.5 font-semibold text-brand-ink hover:brightness-105" data-testid={`inform-regulator-${fn}`}>
-                Inform the Regulator{pendingNotice.length > 1 ? ` (${FN[fn]})` : ""}
+                Inform your supervisor{pendingNotice.length > 1 ? ` (${FN[fn]})` : ""}
               </Link>
             ))}
           </div>
@@ -166,7 +166,6 @@ export default async function GovernancePage() {
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">Each duty follows its role. Hand training or alert review to a colleague with Reassign; if a provider does it, choose &ldquo;An outside provider&rdquo; and record them on the <Link href="/app/firm/outsourcing" className="text-accent underline">Outsourcing</Link> page. Deciding on suspicious activity reports and approving high-risk clients always stay with their role. Data protection is assigned on the <Link href="/app/firm/privacy" className="text-accent underline">Data Protection</Link> page.</p>
             {tables(manageDuties)}
           </>
         )}

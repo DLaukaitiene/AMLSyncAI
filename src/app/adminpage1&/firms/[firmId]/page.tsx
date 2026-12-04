@@ -201,7 +201,7 @@ export default async function Firm360({ params, searchParams }: { params: Promis
           <Tile label="Overdue discrepancy reports" value={c.overdueDiscrepancy} tone={c.overdueDiscrepancy ? "bad" : "ok"} />
           <Tile label="Training completed" value={c.trainingPct === null ? "—" : `${c.trainingPct}%`} />
           <Tile label="Policies in force" value={c.policiesInForce} tone={c.policiesInForce ? "ok" : "warn"} />
-          <Tile label="Firm risk assessment age" value={c.riskAssessmentAgeDays === null ? "none" : `${c.riskAssessmentAgeDays} days`} tone={c.riskAssessmentAgeDays === null || c.riskAssessmentAgeDays > 365 ? "warn" : "ok"} />
+          <Tile label="Business Risk Assessment age" value={c.riskAssessmentAgeDays === null ? "none" : `${c.riskAssessmentAgeDays} days`} tone={c.riskAssessmentAgeDays === null || c.riskAssessmentAgeDays > 365 ? "warn" : "ok"} />
         </Tiles>
       </Section>
     );

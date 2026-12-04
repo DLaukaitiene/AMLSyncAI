@@ -3,7 +3,7 @@ import { OBLIGATIONS, type Obligation, type ObligationId } from "./catalog";
 /** What the dashboard knows about the firm, gathered on the server. */
 export interface ObligationInput {
   onePerson: boolean;
-  firmProfileComplete?: boolean; // sectors and number of staff given (Compliance Hub → Overview)
+  firmProfileComplete?: boolean; // sectors and number of staff given (the Company Profile on the Dashboard)
   firmSectorsMissing?: boolean;
   staffUnknown?: boolean; // the firm hasn't said how many staff it has yet
   complianceOfficer: string | null; // name
@@ -85,11 +85,11 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
       : i.staffWithoutTraining ? s("training", "todo", `${n(i.staffWithoutTraining, "person", "people")} without AML training in the last 12 months.`)
       : s("training", "done", "Everyone trained in the last 12 months."),
     "staff-integrity": i.onePerson ? s("staff-integrity", "na", "Not needed for a one-person firm.")
-      : i.staffUnknown ? s("staff-integrity", "todo", "Tell us your number of staff first (Compliance Hub → Overview). If it's just you, this isn't needed.")
+      : i.staffUnknown ? s("staff-integrity", "todo", "Add your number of staff to your Company Profile on the Dashboard first. If it's just you, this isn't needed.")
       : i.integrityDue || i.staffScreeningOpen ? s("staff-integrity", "todo", [i.integrityDue ? `${n(i.integrityDue, "declaration")} due` : "", i.staffScreeningOpen ? "staff screening to run or review" : ""].filter(Boolean).join(" · ") + ".")
       : s("staff-integrity", "done", "Declarations current and staff screened."),
     whistleblowing: i.onePerson ? s("whistleblowing", "na", "Not needed for a one-person firm.")
-      : i.staffUnknown ? s("whistleblowing", "todo", "Tell us your number of staff first (Compliance Hub → Overview). If it's just you, this isn't needed.")
+      : i.staffUnknown ? s("whistleblowing", "todo", "Add your number of staff to your Company Profile on the Dashboard first. If it's just you, this isn't needed.")
       : i.whistleblowingLate ? s("whistleblowing", "overdue", `${n(i.whistleblowingLate, "report")} not acknowledged within 7 days.`)
       : i.whistleblowingUnacknowledged ? s("whistleblowing", "todo", `${n(i.whistleblowingUnacknowledged, "report")} to acknowledge.`)
       : s("whistleblowing", "done", "The confidential channel is open to staff."),
@@ -102,9 +102,9 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
     if (st.state !== "todo" && st.state !== "pending") continue;
     const waiting = deps.filter((d) => !isDone(d));
     if (!waiting.length) continue;
-    // Say exactly what is missing from the firm's profile, and link to the first thing to do.
+    // Say exactly what is missing from the Company Profile, and link to the first thing to do.
     const profileGap = waiting.includes("firm-profile") ? [...(i.firmSectorsMissing ? ["your sector"] : []), ...(i.staffUnknown ? ["your number of staff"] : [])] : [];
-    const names = waiting.map((d) => (d === "firm-profile" ? (profileGap.length ? `add ${list(profileGap)} to your firm's profile` : "complete your firm's profile") : PREREQ_NAME[d]));
+    const names = waiting.map((d) => (d === "firm-profile" ? (profileGap.length ? `add ${list(profileGap)} to your Company Profile` : "complete your Company Profile") : PREREQ_NAME[d]));
     out[id] = { id, state: "blocked", detail: `First: ${list(names)}.`, fix: PREREQ_FIX[waiting[0]] };
   }
   return OBLIGATIONS.map((o) => out[o.id]);
@@ -118,11 +118,11 @@ export const DEPENDS: Partial<Record<ObligationId, Prereq[]>> = {
   policies: ["firm-profile", "risk-assessment", "national-rules"],
 };
 const PREREQ_FIX: Partial<Record<Prereq, { href: string; label: string }>> = {
-  "firm-profile": { href: "/app/firm", label: "Firm profile" }, "risk-assessment": { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
+  "firm-profile": { href: "/app#firm-profile", label: "Company Profile" }, "risk-assessment": { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
   "national-rules": { href: "/app/settings/country-profile", label: "Country Profile" }, "compliance-officer": { href: "/app/firm/governance", label: "Roles and duties" },
 };
 const PREREQ_NAME: Record<Prereq, string> = {
-  "firm-profile": "your firm's profile", "compliance-officer": "appointing the Compliance Officer and Compliance Manager", "risk-assessment": "the Business Risk Assessment",
+  "firm-profile": "your Company Profile", "compliance-officer": "appointing the Compliance Officer and Compliance Manager", "risk-assessment": "the Business Risk Assessment",
   "national-rules": "your Country Profile", policies: "the AML Program", "client-checks": "client checks", screening: "screening", "high-risk": "high-risk approvals",
   deals: "cases", reviews: "client reviews", reporting: "reporting", training: "training", "staff-integrity": "staff checks", whistleblowing: "whistleblowing", records: "records",
 };

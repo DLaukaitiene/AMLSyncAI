@@ -10,12 +10,12 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Apskaita ir mokesčiai UAB", email: "owner@apskaita.lt", sector: "ACCOUNTANT" });
   p.on("pageerror", (e) => errors.push(e.message));
 
-  // Firm profile: adding a sector triggers a risk-assessment review
-  await p.goto(BASE + "/app/firm");
+  // Company Profile: adding a sector triggers a risk-assessment review
+  await p.goto(BASE + "/app"); await p.getByTestId("firm-profile-details").locator("summary").click();
   await p.getByLabel("Trader in high-value goods").check();
-  await submit(p, "Save firm profile", "review the risk assessment before you start");
+  await submit(p, "Save Company Profile", "review the risk assessment before you start");
   await p.goto(BASE + "/app/calendar");
-  await p.getByText("Review the business-wide risk assessment").waitFor();
+  await p.getByText("Review the Business Risk Assessment").waitFor();
   log("new sector → risk-assessment review task");
 
   // Risk assessment: Data check first; a new firm answers every question from its own knowledge
@@ -58,7 +58,7 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
   await sec.getByRole("button", { name: "Save section" }).last().click();
   await p.getByText("plus a sector module for HVG sales staff").first().waitFor();
   log("section edited");
-  await p.goto(BASE + "/app/firm");
+  await p.goto(BASE + "/app/settings/firm");
   await submit(p, "Switch AI drafting on", "AI drafting switched on.");
   await p.goto(BASE + "/app/firm/policies");
   await sec.getByText("Edit sections").click();

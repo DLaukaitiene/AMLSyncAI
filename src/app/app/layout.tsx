@@ -49,9 +49,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
     {
-      href: "/app/firm", label: "Compliance Hub", icon: "firm",
+      href: "/app/obligations", label: "Compliance Hub", icon: "firm",
       children: [
-        { href: "/app/firm", label: "Overview", icon: "list" },
         { href: "/app/obligations", label: "My Obligations", icon: "obligations" },
         { href: "/app/calendar", label: "Compliance Calendar", icon: "calendar" },
         { href: "/app/firm/risk-assessment", label: "Business Risk Assessment", icon: "risk" },
@@ -81,6 +80,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       href: "/app/settings/country-profile", label: "Compliance Settings", icon: "obligations",
       children: [
         { href: "/app/settings/country-profile", label: "Country Profile", icon: "country", show: can(r, "countryProfile.view") },
+        { href: "/app/settings/firm", label: "Firm Settings", icon: "settings" },
         { href: "/app/settings/screening-lists", label: "Screening Lists", icon: "screening", show: can(r, "countryProfile.view") },
         { href: "/app/settings/transaction-monitoring", label: "Transaction Monitoring", icon: "transactions", show: can(r, "client.view") },
         { href: "/app/records", label: "Records & Retention", icon: "records", show: can(r, "records.purge") },

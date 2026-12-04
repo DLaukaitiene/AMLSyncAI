@@ -26,7 +26,7 @@ export function annualReportDoc(s: AnnualStats, version: number, date: string): 
   const findings: string[] = [];
   if (s.overdueRefreshes) findings.push(`${s.overdueRefreshes} client file(s) are overdue for CDD refresh.`);
   if (s.training.assigned && s.training.completed < s.training.assigned) findings.push(`Training completion is ${pct(s.training.completed, s.training.assigned)}.`);
-  if (!s.riskAssessment.version) findings.push("There is no approved business-wide risk assessment.");
+  if (!s.riskAssessment.version) findings.push("There is no approved Business Risk Assessment.");
   if (!s.policy.version) findings.push("There is no approved AML/CTF policy.");
   if (s.policy.unacknowledged) findings.push(`${s.policy.unacknowledged} staff member(s) haven't acknowledged the policy in force.`);
   return {

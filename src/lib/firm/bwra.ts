@@ -1,5 +1,5 @@
 /**
- * Business-wide risk assessment flow [redesigned 28 Nov 2026]: which questions exist, who sees them, what
+ * Business Risk Assessment flow [redesigned 28 Nov 2026]: which questions exist, who sees them, what
  * AMLSync can calculate, and how answers map onto the unchanged scoring (risk-assessment.ts). Pure.
  */
 import type { Profession } from "@/lib/country-pack/professions";

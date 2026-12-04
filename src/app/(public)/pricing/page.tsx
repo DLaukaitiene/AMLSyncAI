@@ -19,7 +19,7 @@ const INCLUDED = [
   "Risk scoring, enhanced due diligence and approvals",
   "Client portal: clients fill in their details and sign",
   "Cases, transaction monitoring and FIU reporting",
-  "AML policy, firm risk assessment and training records",
+  "AML Program, Business Risk Assessment and training records",
   "Audit trail, Inspection pack and review pack",
   "Data stored in the EU, two-factor sign-in for everyone",
 ];

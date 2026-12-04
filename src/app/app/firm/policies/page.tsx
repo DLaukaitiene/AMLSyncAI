@@ -28,7 +28,7 @@ export default async function PoliciesPage() {
     let missing = 0;
     try { missing = setupChecklist((await currentProfile(tx, s.firm.id)).profile).filter((c) => c.status === "required-missing").length; } catch { missing = 1; }
     return [
-      { key: "firm", label: "Firm profile", href: "/app/firm", linkText: "Compliance Hub → Overview", warn: !firm.sectors.length || firm.size == null,
+      { key: "firm", label: "Company Profile", href: "/app#firm-profile", linkText: "Dashboard → Company Profile", warn: !firm.sectors.length || firm.size == null,
         detail: `Sectors: ${firm.sectors.length ? firm.sectors.length : "none"} · services: ${firm.services.length || "none"} · staff: ${firm.size ?? "not given"}` },
       { key: "ra", label: "Business Risk Assessment", href: "/app/firm/risk-assessment", linkText: "Business Risk Assessment", warn: !ra,
         detail: ra ? `Version ${ra.version} in force` : "Not approved yet: the AML Program will use default answers" },
@@ -43,7 +43,7 @@ export default async function PoliciesPage() {
       <div className="space-y-1">
         <h1 className="text-3xl">AML Program</h1>
         <InPack anchor="download" />
-        <p className="text-muted">A policy (what you commit to) and procedures (how you do it day to day). AMLSync writes both from your firm profile, risk assessment and Country Profile; the Compliance Manager approves them. Review it every year: staff confirm they&apos;ve read each new version.</p>
+        <p className="text-muted">A policy (what you commit to) and procedures (how you do it day to day). AMLSync writes both from your Company Profile, risk assessment and Country Profile; the Compliance Manager approves them. Review it every year: staff confirm they&apos;ve read each new version.</p>
       </div>
       {edit && <GenerateProgram action={generatePoliciesAction} label={drafts.length ? "Regenerate drafts" : "Generate new version"} sources={sources} />}
 

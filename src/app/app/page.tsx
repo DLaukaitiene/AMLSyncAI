@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import { readinessChecks } from "@/lib/server/readiness";
-import { BellRing, ShieldCheck, UserPlus, X } from "lucide-react";
+import { BellRing, CircleCheck, CircleDot, ShieldCheck, UserPlus, X } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -14,6 +14,7 @@ import { firmObligations } from "@/lib/server/obligations";
 import { OBLIGATION_BOXES, OBLIGATIONS } from "@/lib/obligations/catalog";
 import { byCompletion, obligationSummary } from "@/lib/obligations/evaluate";
 import { ObligationBox, ObligationItem } from "@/components/obligations";
+import { FirmProfileForm } from "@/components/firm-profile-form";
 import { AppointInline } from "@/components/appoint-inline";
 import { appointAction, inviteAndAppointAction } from "@/app/app/firm/records-actions";
 import { InviteAppoint } from "@/components/invite-appoint";
@@ -81,6 +82,7 @@ export default async function Dashboard() {
       timeline: await tx.task.findMany({ where: { ...taskWhere, dueOn: { lte: new Date(addCalendarDays(today, 30)) } }, orderBy: { dueOn: "asc" }, take: 8 }),
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
       readiness: can(r, "approve.compliance") ? await readinessChecks(tx, s.firm.id) : null,
+      firmProfile: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, services: true, clientTypes: true, size: true, crossBorderPct: true, usesCash: true } }),
       usage: await screeningUsage(tx, s.firm.id),
       sample: await hasSampleData(tx),
       // A calculated risk-assessment answer moved to another band since approval → suggest a review.
@@ -98,13 +100,14 @@ export default async function Dashboard() {
   const card = "rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]";
   const me = await adminDb.user.findUnique({ where: { id: s.user.id }, select: { newsConsent: true, sampleHintHiddenAt: true } });
   const ob = data.obligations;
+  const profileMissing = [...(data.firmProfile.sectors.length ? [] : ["your sector"]), ...(data.firmProfile.size == null ? ["your number of staff"] : [])];
   const onDashboard = new Set(OBLIGATION_BOXES.flatMap((b) => b.ids));
   const sum = obligationSummary(ob.statuses.filter((x) => onDashboard.has(x.id)));
   const statusOf = new Map(ob.statuses.map((x) => [x.id, x]));
   const canAppoint = can(r, "approve.management");
   // Everything that needs a person now, in one list: red = overdue or a possible breach, amber = waiting
   // for someone or due within 30 days. One-off setup duties (appointing a Compliance Officer, writing the
-  // risk assessment for the first time, country profile) stay in the obligations section below.
+  // risk assessment for the first time, Country Profile) stay in the obligations section below.
   const oi = ob.input;
   const attention: { key: string; text: React.ReactNode; href: string; tone: "red" | "amber" }[] = [
     ...data.pendingHits.map((a) => {
@@ -122,14 +125,14 @@ export default async function Dashboard() {
     ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training-register", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
     // Amber: waiting for someone, or due soon.
     ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
-    ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform the regulator: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
+    ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform your supervisor: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
     ...(oi.highRiskOrPepAwaitingApproval ? [{ key: "hr-approval", tone: "amber" as const, href: "/app/risk-assessments?risk=HIGH", text: <><strong>{oi.highRiskOrPepAwaitingApproval} high-risk or PEP client(s)</strong> waiting for senior management approval</> }] : []),
     ...(oi.clientsInProgress - oi.clientsStale > 0 ? [{ key: "in-progress", tone: "amber" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsInProgress - oi.clientsStale} client file(s)</strong> not yet decided: finish the checks before you start work</> }] : []),
     ...(oi.internalReportsOpen ? [{ key: "internal-reports", tone: "amber" as const, href: "/app/cases", text: <><strong>{oi.internalReportsOpen} internal suspicion report(s)</strong> to decide</> }] : []),
     ...(oi.reportDrafts ? [{ key: "report-drafts", tone: "amber" as const, href: "/app/reports", text: <><strong>{oi.reportDrafts} report(s)</strong> drafted but not yet sent</> }] : []),
     ...(seeStaff && oi.whistleblowingUnacknowledged - oi.whistleblowingLate > 0 ? [{ key: "wb", tone: "amber" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingUnacknowledged - oi.whistleblowingLate} whistleblowing report(s)</strong> to acknowledge</> }] : []),
-    ...(canAppoint && oi.riskAssessmentDraft && !oi.riskAssessmentInForce ? [{ key: "ra-draft", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Firm risk assessment draft waiting for management approval</> }] : []),
-    ...(canAppoint && oi.policyDraft && !oi.policyInForce ? [{ key: "policy-draft", tone: "amber" as const, href: "/app/firm/policies", text: <>AML policy draft waiting for management approval</> }] : []),
+    ...(canAppoint && oi.riskAssessmentDraft && !oi.riskAssessmentInForce ? [{ key: "ra-draft", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Business Risk Assessment draft waiting for management approval</> }] : []),
+    ...(canAppoint && oi.policyDraft && !oi.policyInForce ? [{ key: "policy-draft", tone: "amber" as const, href: "/app/firm/policies", text: <>AML Program draft waiting for management approval</> }] : []),
     ...(oi.reviewsDue30 ? [{ key: "reviews-soon", tone: "amber" as const, href: "/app/clients?status=refresh", text: <><strong>{oi.reviewsDue30} client review(s)</strong> due in the next 30 days</> }] : []),
     ...(data.due30 ? [{ key: "deadlines-soon", tone: "amber" as const, href: "/app/calendar", text: <><strong>{data.due30} deadline(s)</strong> in the next 30 days</> }] : []),
     ...(seeStaff && oi.staffWithoutTraining ? [{ key: "untrained", tone: "amber" as const, href: "/app/team/training-register", text: <><strong>{oi.staffWithoutTraining} colleague(s)</strong> without AML training in the last 12 months</> }] : []),
@@ -242,7 +245,22 @@ export default async function Dashboard() {
         </div>
         {(() => {
           const box = (b: (typeof OBLIGATION_BOXES)[number]) => (
-            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length}>
+            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length + (b.id === "company" && profileMissing.length ? 1 : 0)}>
+              {b.id === "company" && (
+                <li className="py-3" id="firm-profile" data-testid="obligation-firm-profile" data-state={profileMissing.length ? "todo" : "done"}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 font-semibold">Company Profile</span>
+                    {profileMissing.length
+                      ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-yellow-700 dark:text-yellow-300"><CircleDot aria-hidden className="h-5 w-5" />To do</span>
+                      : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400"><CircleCheck aria-hidden className="h-5 w-5" />Done</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-muted">{profileMissing.length ? `Add ${profileMissing.join(" and ")}. Your risk assessment and AML Program are built from it.` : `${data.firmProfile.sectors.length} sector${data.firmProfile.sectors.length === 1 ? "" : "s"} · ${data.firmProfile.size} staff${data.firmProfile.usesCash ? " · accepts cash" : ""}`}</p>
+                  <details className="mt-1" data-testid="firm-profile-details" open={profileMissing.length > 0}>
+                    <summary className="cursor-pointer text-sm font-semibold text-accent">{profileMissing.length ? "Fill in" : "View or change"}</summary>
+                    <div className="mt-3"><FirmProfileForm firm={data.firmProfile} edit={can(r, "approve.compliance")} /></div>
+                  </details>
+                </li>
+              )}
               {b.ids.map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
                 const o = OBLIGATIONS.find((x) => x.id === id)!;
                 return (

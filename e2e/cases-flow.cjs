@@ -92,7 +92,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   if (!text.includes("CONFIDENTIAL") || !text.includes("Marius Pirkėjas") || !text.includes("NARRATIVE")) throw new Error("export content:\n" + text);
   log("STR exported:", text.split("\n").slice(0, 2).join(" | "));
   // The FIU comes from the Country Pack: nothing to save before marking the report as sent.
-  await p.goto(BASE + "/app/firm");
+  await p.goto(BASE + "/app/settings/firm");
   await submit(p, "Switch AI drafting on", "AI drafting switched on.");
   await p.goto(caseUrl);
   // AI draft of the narrative (AI_PROVIDER=mock in tests)

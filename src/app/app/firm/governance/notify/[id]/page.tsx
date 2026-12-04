@@ -13,7 +13,7 @@ import { markRegulatorInformedAction } from "../../../records-actions";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Inform the Regulator: where to send it, the subject and the email, ready to copy. */
+/** Inform your supervisor: where to send it, the subject and the email, ready to copy. */
 export default async function InformRegulatorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const s = await requireUser("approve.compliance");
@@ -28,7 +28,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
     const users = new Map((await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true } })).map((u) => [u.id, u]));
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { name: true, homeState: true, sectors: true } });
     let supervisors: { name: string; channel: string; notes?: string; sector: string }[] = [];
-    try { supervisors = (await currentProfile(tx, s.firm.id)).profile.supervisors; } catch { /* no country profile yet */ }
+    try { supervisors = (await currentProfile(tx, s.firm.id)).profile.supervisors; } catch { /* no Country Profile yet */ }
     return { a, fn, prev, other, users, firm, supervisors, sup: await supervisorContact(tx, s.firm.id) };
   });
   if (!d) notFound();
@@ -54,7 +54,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
     <div className="max-w-3xl space-y-6" data-testid="inform-regulator">
       <div className="space-y-1">
         <Link href="/app/firm/governance" className="text-sm text-accent underline">← Roles and duties</Link>
-        <PageTitle className="text-3xl" help={<>The AML rules require your firm to inform its AML supervisor who your Compliance Officer and your Compliance Manager are, and to inform them when either changes. When the Compliance Officer is replaced, give the reason.</>}>Inform the Regulator</PageTitle>
+        <PageTitle className="text-3xl" help={<>The AML rules require your firm to inform its AML supervisor who your Compliance Officer and your Compliance Manager are, and to inform them when either changes. When the Compliance Officer is replaced, give the reason.</>}>Inform your supervisor</PageTitle>
         <p className="text-muted">{person.name}, {ROLE_NAME[fn]}, from {iso(a.fromDate)}.</p>
       </div>
 
@@ -98,8 +98,8 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
 
       {!a.notifiedAt && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4 text-sm">
-          <p><strong>3. Sent it?</strong> Record it here so the reminder goes away and your records show when the regulator was informed.</p>
-          <ActionButton action={markRegulatorInformedAction.bind(null, a.id, true)} variant="primary">I&apos;ve informed the regulator</ActionButton>
+          <p><strong>3. Sent it?</strong> Record it here so the reminder goes away and your records show when your supervisor was informed.</p>
+          <ActionButton action={markRegulatorInformedAction.bind(null, a.id, true)} variant="primary">I&apos;ve informed your supervisor</ActionButton>
         </section>
       )}
     </div>

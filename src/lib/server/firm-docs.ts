@@ -16,7 +16,7 @@ import { addYears, toIsoDate } from "@/lib/rules/dates";
 type Ctx = { firmId: string; userId: string };
 
 // ---------------------------------------------------------------------------
-// Firm risk assessment
+// Business Risk Assessment
 // ---------------------------------------------------------------------------
 
 export async function draftRiskAssessment(tx: Tx, ctx: Ctx) {
@@ -89,7 +89,7 @@ export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promi
 }
 
 // ---------------------------------------------------------------------------
-// Policies and procedures
+// AML Program
 // ---------------------------------------------------------------------------
 
 export async function generatePolicies(tx: Tx, ctx: Ctx) {

@@ -637,7 +637,7 @@ export async function setDefaultScopeAction(_: ActionState, fd: FormData): Promi
     await tx.firm.update({ where: { id: s.firm.id }, data: { defaultCddScope: scope } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["defaultCddScope"] });
   });
-  revalidatePath("/app/firm");
+  revalidatePath("/app/settings/firm");
   return { message: scope === "full" ? "New clients get full due diligence." : "New clients start as identification only (outside AMLR scope). Switch a client to full due diligence when an AMLR service starts." };
 }
 

@@ -4,7 +4,7 @@ import { assess, CONTROL_QUESTIONS, RISK_QUESTIONS, riskAssessmentDoc, type Answ
 const all = (risk: number, control: number): Answers =>
   Object.fromEntries([...RISK_QUESTIONS.map((q) => [q.id, risk]), ...CONTROL_QUESTIONS.map((q) => [q.id, control])]);
 
-describe("firm risk assessment (§11.2)", () => {
+describe("Business Risk Assessment (§11.2)", () => {
   it("covers ML, TF and sanctions evasion and all Annex factor groups", () => {
     const r = assess(all(0, 2), true);
     expect(r.threats.map((t) => t.threat)).toEqual(["ML", "TF", "SE"]);

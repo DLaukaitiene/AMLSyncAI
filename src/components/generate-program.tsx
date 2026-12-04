@@ -8,7 +8,7 @@ export type SourceCheck = { key: string; label: string; href: string; linkText: 
 
 /**
  * Generate the AML Program: first asks the person to confirm that the three sources it is written from
- * (firm profile, risk assessment, Country Profile) are up to date, with a link to each [28 Nov 2026].
+ * (Company Profile, risk assessment, Country Profile) are up to date, with a link to each [28 Nov 2026].
  */
 export function GenerateProgram({ action, label, sources }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; label: string; sources: SourceCheck[] }) {
   const [open, setOpen] = useState(false);

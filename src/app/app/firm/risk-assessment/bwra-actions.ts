@@ -48,7 +48,7 @@ export async function setReadinessAction(id: string, readiness: "COMPLETE" | "PA
       const kept = old[q.key]?.source === "USER" ? old[q.key] : undefined; // the firm's own answers stay
       if (c?.sufficient) meta[q.key] = kept?.overrideReason ? { ...kept, calcValue: c.value, calcBasis: c.basis } : { source: "CALCULATED", value: c.value, calcValue: c.value, calcBasis: c.basis };
       else if (kept) meta[q.key] = kept;
-      else if (q.key === "p-cash") meta[q.key] = { source: "PREFILLED", suggested: firm.usesCash ? 1 : 0, suggestedWhy: "From your firm profile" };
+      else if (q.key === "p-cash") meta[q.key] = { source: "PREFILLED", suggested: firm.usesCash ? 1 : 0, suggestedWhy: "From your Company Profile" };
       else if (path === "B" && q.defaults?.[prof] !== undefined) meta[q.key] = { source: "PREFILLED", suggested: q.defaults[prof], suggestedWhy: `Suggested for ${PROFESSIONS[prof].label.toLowerCase()}s` };
     }
     for (const k of CONTROLS) {
