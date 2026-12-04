@@ -68,7 +68,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await submit(p, "Add office", "Office added with a PL Country Profile");
   await p.getByRole("link", { name: "Warsaw branch (PL)" }).click();
   await p.getByRole("heading", { name: /Poland · Warsaw branch \(host state\)/ }).waitFor();
-  await p.getByLabel("Cash cap (EUR)").fill("3000");
+  await p.getByLabel("Cash limit (EUR)").fill("3000");
   await submit(p, "Save and confirm", "Saved and confirmed (version 2)");
   const cashTest = async (office) => {
     await p.goto(BASE + "/app/matters/new");

@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { setupChecklist, belowNationalDefaults } from "@/lib/rules/country-profile";
-import { EU_CORE } from "@/lib/rules/eu-core";
+import { EU_FIELDS } from "@/lib/country-pack/data";
 import { can } from "@/lib/auth/permissions";
 import { ActionForm, CountryField, Field, Submit } from "@/components/form";
 import { addOfficeAction, saveProfileAction } from "./actions";
@@ -51,15 +51,17 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const saved = cur.saved;
   const confirmed = !!saved.confirmation && saved.confirmation.packVersion === packVersion;
   const report = (what: string) => `/app/support?subject=${encodeURIComponent(`Country pack error: ${what} (${country})`)}&text=${encodeURIComponent(`The ${what} shown for ${country} looks wrong. The correct one is: `)}`;
-  const cashSuggested = !!sug.cashCapEUR && p.cashCapEUR === EU_CORE.cash.capEUR && sug.cashCapEUR < p.cashCapEUR;
   const commonIds = new Set<string>(COMMON_EDD_CASES.map((c) => c.id));
   const otherCases = p.additionalEddCases.filter((c) => !commonIds.has(c.id));
   const fiuSite = p.fiu?.channel || sug.fiu?.channel;
   // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
+  // Locked only where AMLSync has the national value; EU-wide rows are minimums a country may tighten, so those stay editable.
+  const known = Object.fromEntries(["cashCap", "cashReport", "fiuRequestDays", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "fiuRequestDays" | "retentionYears" | "holidays", boolean>;
+  const packHolidays = cp.get<string[]>("holidays").current?.value;
   const lastSaved = p.holidays.length ? [...p.holidays].sort().at(-1)! : "";
   const laterSuggested = (sug.holidays ?? []).filter((d) => d > lastSaved);
-  const holidaysSuggested = laterSuggested.length > 0;
-  const holidaysValue = [...new Set([...p.holidays, ...laterSuggested])].sort();
+  const holidaysValue = known.holidays && packHolidays ? [...packHolidays].sort() : [...new Set([...p.holidays, ...laterSuggested])].sort();
+  const holidaysThisYear = holidaysValue.filter((d) => d.startsWith(today.slice(0, 4))).length;
   const has = { supervisor: p.supervisors.length > 0, fiu: p.fiu !== null, sanctions: p.sanctionsAuthority !== null, bo: p.boRegister !== null };
 
   return (
@@ -142,16 +144,26 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             </Authority>
           </Step>
 
-          {/* 4. Cash */}
-          <Step n={2} title="Cash rules" note={`The EU allows cash payments up to €${EU_CORE.cash.capEUR.toLocaleString("en")}. Many countries set a lower limit, and some require you to report large cash payments.`}>
-            <Field label="Cash cap (EUR)" name="cashCapEUR" type="number" defaultValue={cashSuggested ? sug.cashCapEUR : p.cashCapEUR} />
-            {cashSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Suggested: €{sug.cashCapEUR!.toLocaleString("en")} is the limit we know for your country. Check and save.</p>}
-            <p className="-mt-2 text-xs text-muted">The largest cash payment allowed in your residence country. Payments above it are flagged.</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} />
-              <Field label="Report within (working days)" name="cashReport.deadlineWorkingDays" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
-            </div>
-            <p className="-mt-2 text-xs text-muted">Cash payments this large must be reported to the FIU. Leave empty if your country has no such report.{p.nationalCashReport.enabled && p.cashCapEUR && p.nationalCashReport.thresholdEUR && p.cashCapEUR < p.nationalCashReport.thresholdEUR ? " Your cash limit is lower, so you shouldn't receive this much cash at all; the report applies if it happens anyway." : ""}</p>
+          {/* 4. Cash: locked where AMLSync knows the national value */}
+          <Step n={2} title="Cash rules">
+            {known.cashCap ? (
+              <Fact title="Cash limit" report={report("cash limit")}>€{p.cashCapEUR.toLocaleString("en")}<input type="hidden" name="cashCapEUR" value={p.cashCapEUR} /></Fact>
+            ) : (
+              <Field label="Cash limit (EUR)" name="cashCapEUR" type="number" defaultValue={p.cashCapEUR} hint="The largest cash payment allowed in your residence country. Payments above it are flagged." />
+            )}
+            {known.cashReport ? (
+              <Fact title="Cash payments to report" report={report("cash report")}>
+                {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR ? <>From €{p.nationalCashReport.thresholdEUR.toLocaleString("en")}, within {p.nationalCashReport.deadlineWorkingDays} working days</> : "None in your country"}
+                <input type="hidden" name="cashReport.thresholdEUR" value={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} />
+                <input type="hidden" name="cashReport.deadlineWorkingDays" value={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
+              </Fact>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} hint="Leave empty if your country has no such report." />
+                <Field label="Report within (working days)" name="cashReport.deadlineWorkingDays" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
+              </div>
+            )}
+            {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR && p.cashCapEUR < p.nationalCashReport.thresholdEUR && <p className="text-xs text-muted">The cash limit is lower, so you shouldn&apos;t receive this much cash at all; the report applies if it happens anyway.</p>}
           </Step>
 
           {/* 5. National risk assessment */}
@@ -175,39 +187,44 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {p.riskAssessmentWaiver && <input type="hidden" name="raWaiver" value="on" />}
           </Step>
 
-          {/* 6. Rarely changed: pre-filled with the EU defaults */}
-          <details className="rounded-xl border border-border p-4" data-testid="advanced" open={holidaysSuggested || undefined}>
-            <summary className="cursor-pointer font-semibold">Other national details <span className="font-normal text-muted">· pre-filled with the EU rules; change only if your country differs</span></summary>
-            <div className="mt-4 space-y-6">
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold">Deadlines and record keeping</h3>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="Answer FIU requests within (working days)" name="fiuRequestWorkingDays" type="number" defaultValue={p.fiuRequestWorkingDays} />
-                  <Field label="Large-transaction report within (working days)" name="thresholdReportDeadlineWorkingDays" type="number" defaultValue={p.thresholdReportDeadlineWorkingDays ?? ""} />
-                  <Field label="Keep records for (years)" name="retentionYears" type="number" defaultValue={p.retentionYears} />
-                </div>
-                <p className="text-xs text-muted">EU rules: answer the FIU within 5 working days and keep records for 5 years. Enter other values only if your country&apos;s law sets them; you can only make them stricter.</p>
-                {retention.upcoming && <p className="text-xs font-semibold text-violet-800 dark:text-violet-300" data-testid="retention-change">Record keeping in your country: {retention.current?.display} until {retention.current?.effectiveTo}, then {retention.upcoming.display} from {retention.upcoming.effectiveFrom}. The app switches automatically.</p>}
-                {/* Working days are Monday to Friday everywhere in the EU; kept as saved, not asked. */}
-                {WEEKDAYS.map((d, n) => p.workingWeekdays.includes(n + 1) && <input key={d} type="hidden" name={`wd.${n + 1}`} value="on" />)}
-                <Field label="Public holidays (YYYY-MM-DD, one per line)" name="holidays">
-                  <textarea name="holidays" rows={4} className={area} defaultValue={holidaysValue.join("\n")} aria-label="Public holidays" />
-                </Field>
-                {holidaysSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300" data-testid="holidays-suggested">Suggested: your country&apos;s public holidays up to {laterSuggested.at(-1)!.slice(0, 4)} are filled in. Check and save.</p>}
-                <p className="-mt-2 text-xs text-muted">Deadlines skip weekends and these holidays. Without holidays, deadlines can only come out shorter, never longer.</p>
-              </div>
-              {/* Decided by the country pack and the firm's sector, or kept as saved; not asked here [28 Nov 2026]. */}
-              {p.sroReportingRoute.enabled && <input type="hidden" name="sro.enabled" value="on" />}
-              <input type="hidden" name="sro.body" value={p.sroReportingRoute.body ?? ""} />
-              {p.privilegeNarrowing.enabled && <input type="hidden" name="privilege.enabled" value="on" />}
-              <input type="hidden" name="privilege.types" value={p.privilegeNarrowing.transactionTypes.join("\n")} />
-              {/* Not asked any more (nothing in the app uses them yet); kept as they were. */}
-              <input type="hidden" name="businessRegister.name" value={p.businessRegister?.name ?? ""} />
-              <input type="hidden" name="businessRegister.channel" value={p.businessRegister?.channel ?? ""} />
-              <input type="hidden" name="idDocumentTypes" value={p.idDocumentTypes.join("\n")} />
-              <input type="hidden" name="acceptedEidSchemes" value={p.acceptedEidSchemes.join("\n")} />
-            </div>
-          </details>
+          {/* 6. Deadlines and record keeping: locked where AMLSync knows the national value [4 Dec 2026] */}
+          <Step n={4} title="Deadlines and record keeping">
+            {known.fiuRequestDays ? (
+              <Fact title="Answer FIU requests within" report={report("FIU request deadline")}>{p.fiuRequestWorkingDays} working days<input type="hidden" name="fiuRequestWorkingDays" value={p.fiuRequestWorkingDays} /></Fact>
+            ) : (
+              <Field label="Answer FIU requests within (working days)" name="fiuRequestWorkingDays" type="number" defaultValue={p.fiuRequestWorkingDays} />
+            )}
+            {known.retentionYears ? (
+              <Fact title="Keep records for" report={report("record keeping period")}>
+                {p.retentionYears} years after the relationship ends{retention.upcoming ? <>, {String(retention.upcoming.value)} years from {fmtDay(retention.upcoming.effectiveFrom!)}</> : null}
+                <input type="hidden" name="retentionYears" value={p.retentionYears} />
+              </Fact>
+            ) : (
+              <Field label="Keep records for (years)" name="retentionYears" type="number" defaultValue={p.retentionYears} />
+            )}
+            {known.holidays ? (
+              <Fact title="Public holidays" report={report("public holidays")}>
+                {holidaysThisYear} days in {today.slice(0, 4)}
+                <details className="mt-1 text-xs"><summary className="cursor-pointer text-accent underline">View list</summary><ul className="mt-1 columns-2 sm:columns-3">{holidaysValue.map((d) => <li key={d}>{fmtDay(d)}</li>)}</ul></details>
+                <input type="hidden" name="holidays" value={holidaysValue.join("\n")} />
+              </Fact>
+            ) : (
+              <Field label="Public holidays (YYYY-MM-DD, one per line)" name="holidays">
+                <textarea name="holidays" rows={4} className={area} defaultValue={holidaysValue.join("\n")} aria-label="Public holidays" />
+              </Field>
+            )}
+            {/* Kept as saved, not asked. */}
+            <input type="hidden" name="thresholdReportDeadlineWorkingDays" value={p.thresholdReportDeadlineWorkingDays ?? ""} />
+            {WEEKDAYS.map((d, n) => p.workingWeekdays.includes(n + 1) && <input key={d} type="hidden" name={`wd.${n + 1}`} value="on" />)}
+            {p.sroReportingRoute.enabled && <input type="hidden" name="sro.enabled" value="on" />}
+            <input type="hidden" name="sro.body" value={p.sroReportingRoute.body ?? ""} />
+            {p.privilegeNarrowing.enabled && <input type="hidden" name="privilege.enabled" value="on" />}
+            <input type="hidden" name="privilege.types" value={p.privilegeNarrowing.transactionTypes.join("\n")} />
+            <input type="hidden" name="businessRegister.name" value={p.businessRegister?.name ?? ""} />
+            <input type="hidden" name="businessRegister.channel" value={p.businessRegister?.channel ?? ""} />
+            <input type="hidden" name="idDocumentTypes" value={p.idDocumentTypes.join("\n")} />
+            <input type="hidden" name="acceptedEidSchemes" value={p.acceptedEidSchemes.join("\n")} />
+          </Step>
 
         </fieldset>
         {edit && <Submit>Save and confirm</Submit>}
@@ -252,6 +269,20 @@ const PLAIN: Partial<Record<string, string>> = {
   sanctionsAuthority: "Sanctions authority",
   boRegister: "Register of company owners",
 };
+
+function Fact({ title, report, children }: { title: string; report: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1 rounded-lg bg-surface p-3">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-semibold">{title}</h3>
+        <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>
+      </div>
+      <div className="text-sm">{children}</div>
+    </div>
+  );
+}
+
+const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function Step({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) {
   return (
