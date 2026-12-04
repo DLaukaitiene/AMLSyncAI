@@ -100,7 +100,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <input type="hidden" name="officeId" value={office?.id ?? ""} />
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
-          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? `AMLSync keeps these for ${country}: nothing to fill in. If something looks wrong, report it and we'll correct it for every firm.` : `AMLSync keeps these for ${country} where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
+          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? undefined : `AMLSync keeps these for ${country} where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
             <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why={<><p>The public body or professional body that checks your firm follows the anti-money-laundering rules. Which one depends on your country and profession: for example a national authority, a bar association or a chamber of auditors.</p><p>It can inspect your firm, ask for your records, and fine you if checks are missing. You inform it of things such as a new Compliance Officer.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Supervisor: name" name="supervisor.name" defaultValue={p.supervisors[0]?.name} />
