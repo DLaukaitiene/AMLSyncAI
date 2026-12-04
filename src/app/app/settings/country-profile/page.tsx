@@ -11,8 +11,6 @@ import { Help } from "@/components/help";
 import { COMMON_EDD_CASES, nationalSuggestions } from "@/lib/rules/national-suggestions";
 import { contactOf, professionOf, resolvePack, PACK_VERSION } from "@/lib/country-pack";
 import { toIsoDate } from "@/lib/rules/dates";
-import { ActionButton } from "@/components/action-button";
-import { confirmProfileAction } from "./pack-actions";
 
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -212,13 +210,12 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </details>
 
         </fieldset>
-        {edit && <Submit>Save new version</Submit>}
+        {edit && <Submit>Save and confirm</Submit>}
       </ActionForm>
 
       {/* Confirm */}
       <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${confirmed ? "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950" : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950"}`} data-testid="profile-confirm">
-        <p>{confirmed ? <><strong>Confirmed ✓</strong> by {saved.confirmation!.byName} on {saved.confirmation!.at.slice(0, 10)}.</> : saved.confirmation ? <><strong>AMLSync updated these details</strong> since you confirmed them. Check them and confirm again.</> : <><strong>Check these details and confirm</strong> they fit your firm.</>}</p>
-        {edit && !confirmed && <ActionButton action={confirmProfileAction.bind(null, office?.id ?? null, packVersion)} variant="primary">Confirm</ActionButton>}
+        <p>{confirmed ? <><strong>Confirmed ✓</strong> by {saved.confirmation!.byName} on {saved.confirmation!.at.slice(0, 10)}.</> : saved.confirmation ? <><strong>AMLSync updated these details</strong> since you confirmed them. Check them and press Save and confirm.</> : <><strong>Check these details</strong> and press Save and confirm.</>}</p>
       </section>
 
       {/* 7. Less used */}

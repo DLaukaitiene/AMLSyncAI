@@ -69,14 +69,14 @@ const { submit } = require('./helpers.cjs');
   // 6. Country profile: relaxing rejected, tightening saved
   await p.goto(BASE+'/app/settings/country-profile');
   await p.getByLabel('Cash cap (EUR)').fill('15000');
-  await submit(p, 'Save new version', 'cannot exceed the EU cap'); log('cash cap 15,000 rejected');
+  await submit(p, 'Save and confirm', 'cannot exceed the EU cap'); log('cash cap 15,000 rejected');
   await p.getByLabel('Cash cap (EUR)').fill('5000');
   // FIU and other authorities come from AMLSync's country pack (read-only for Lithuania).
   if ((await p.getByTestId('pack-authority').count()) < 4) throw new Error('country pack authorities not shown');
   await p.getByTestId('advanced').evaluate((el) => { el.open = true; });
   await p.getByLabel('Public holidays').fill('2027-12-24\n2027-12-25');
-  await submit(p, 'Save new version', 'Saved as version 2');
-  log('country profile v2:', await p.getByText('Saved as version 2').first().innerText());
+  await submit(p, 'Save and confirm', 'Saved and confirmed (version 2)');
+  log('country profile v2:', await p.getByText('Saved and confirmed (version 2)').first().innerText());
   
 
   // 7. Invite: other domain refused, same domain ok

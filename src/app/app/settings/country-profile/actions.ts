@@ -11,6 +11,7 @@ import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { upsertTask } from "@/lib/server/cdd";
 import { addMonths, toIsoDate } from "@/lib/rules/dates";
 import { isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
+import { PACK_VERSION } from "@/lib/country-pack";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => (str(fd, k) === "" ? undefined : Number(str(fd, k)));
@@ -76,13 +77,17 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
     const today = toIsoDate(new Date());
     const signOffValid = !!prev.nraSignOff && prev.nraSignOff.dueOn >= today;
     let nraSignOff = prev.nraSignOff;
+    const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
     if (parsed.profile.nationalRiskAssessmentReviewed && !signOffValid) {
-      const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
       nraSignOff = { edition: prev.nraSignOff?.edition ?? "own", byName: user.name, at: new Date().toISOString(), dueOn: addMonths(today, 12) };
     }
     parsed.profile = { ...parsed.profile, overrides: prev.overrides, firmClosureDays: prev.firmClosureDays, confirmation: prev.confirmation, nraSignOff };
     const changes = diffProfiles(cur.profile, parsed.profile);
-    if (changes.length === 0) return { message: "No changes to save." };
+    // Saving is also confirming the details fit the firm: one step, not two.
+    const packVersion = PACK_VERSION[parsed.profile.memberState] ?? 1;
+    const wasConfirmed = prev.confirmation?.packVersion === packVersion;
+    if (changes.length === 0 && wasConfirmed) return { message: "No changes to save." };
+    parsed.profile = { ...parsed.profile, confirmation: { byName: user.name, at: new Date().toISOString(), packVersion } };
     if (nraSignOff && nraSignOff !== prev.nraSignOff) await upsertTask(tx, { firmId: s.firm.id, kind: "nra-review", objectType: "Firm", objectId: s.firm.id, dueOn: nraSignOff.dueOn });
 
     const version = cur.version + 1;
@@ -100,9 +105,9 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
       },
     });
     await tx.countryProfileVersion.update({ where: { id: row.id }, data: { approvalId: approval.id } });
-    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields: changes.map((c) => c.field) });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields: [...changes.map((c) => c.field), "confirmation"] });
     revalidatePath("/app", "layout");
-    return { message: `Saved as version ${version}. Changed: ${changes.map((c) => c.field).join(", ")}.` };
+    return { message: changes.length ? `Saved and confirmed (version ${version}). Changed: ${changes.map((c) => c.field).join(", ")}.` : `Confirmed (version ${version}).` };
   });
 }
 
