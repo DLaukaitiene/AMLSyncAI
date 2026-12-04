@@ -213,7 +213,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
         </fieldset>
         {edit && <Submit>Save new version</Submit>}
-        <p className="text-xs text-muted">Each save creates a new version, kept with the date and who saved it. Decisions made earlier keep the version that applied at the time. Details here can only add to or tighten the EU rules, never relax them. You&apos;re on version {cur.version} from {cur.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.</p>
       </ActionForm>
 
       {/* Confirm */}
