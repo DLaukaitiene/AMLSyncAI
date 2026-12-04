@@ -32,4 +32,6 @@ git checkout main && git pull && git merge --ff-only origin/staging && git push 
 - `DIDIT_API_KEY` (a `sk_test_…` sandbox key) and `DIDIT_WEBHOOK_SECRET`: identity checks in test mode.
   Webhook URL: `https://testapp2.amlsync.com/api/webhooks/didit`.
 - `SMTP_URL` and `EMAIL_TRANSPORT=smtp`: send real emails instead of using the test mailbox.
+- `SKIP_MFA=1`: no two-factor at sign-up, login, invitations or step-up. Only works when `APP_URL` is
+  testapp2.amlsync.com or localhost, so it has no effect on the live app even after merging.
 - `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`: AI drafting.
