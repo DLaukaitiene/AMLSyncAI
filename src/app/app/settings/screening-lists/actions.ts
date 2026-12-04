@@ -16,7 +16,7 @@ export async function uploadListAction(_: ActionState, fd: FormData): Promise<Ac
   const file = fd.get("file");
   const name = String(fd.get("name") ?? "").trim();
   const kind = fd.get("kind") === "PEP" ? "PEP" : "SANCTIONS";
-  if (!name) return { error: "Name the list.", fieldErrors: { name: ["e.g. LT national sanctions list"] } };
+  if (!name) return { error: "Name the list.", fieldErrors: { name: ["e.g. national sanctions list"] } };
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file." };
   if (file.size > MAX_BYTES) return { error: "The file is larger than 10 MB." };
   if (!/\.(csv|txt)$/i.test(file.name)) return { error: "Upload a .csv file." };

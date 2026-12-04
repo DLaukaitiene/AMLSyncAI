@@ -75,7 +75,7 @@ export default async function BillingPage() {
       <section className="space-y-2" id="invoice-details" data-testid="invoice-details">
         <h2 className="text-lg font-semibold">Invoice details</h2>
         {missing.length > 0 && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50">Before your first invoice, please give us: {missing.join(", ")}.</p>}
-        <p className="text-sm text-muted">{vat.rateBp === 0 ? (vat.note?.startsWith("Not subject") ? "Your business is outside the EU: no Lithuanian VAT is added." : "Your VAT number passed the EU VIES check: your invoices are reverse-charged (no Lithuanian VAT).") : "Lithuanian VAT (21 %) is added. EU businesses outside Lithuania whose VAT number passes the EU VIES check are reverse-charged; businesses outside the EU pay no Lithuanian VAT."}</p>
+        <p className="text-sm text-muted">{vat.rateBp === 0 ? (vat.note?.startsWith("Not subject") ? "Your business is outside the EU: no VAT is added." : "Your VAT number passed the EU VIES check: your invoices are reverse-charged (no VAT added).") : "VAT (21 %) is added. Businesses in other EU countries whose VAT number passes the EU VIES check are reverse-charged; businesses outside the EU pay no VAT."}</p>
         <ActionForm action={saveBillingDetails} className="grid gap-3 sm:grid-cols-2">
           <Field label="Full legal name *" name="billingName" defaultValue={firm.billingName ?? firm.name} required />
           <Field label="Company code *" name="billingCompanyCode" defaultValue={firm.billingCompanyCode ?? ""} required />

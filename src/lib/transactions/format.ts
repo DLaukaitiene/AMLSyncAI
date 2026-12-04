@@ -27,7 +27,7 @@ export const COLUMNS: Column[] = [
   { name: "amount", required: "yes", format: "number, dot as decimal separator, no thousands separator", example: "12500.00", en: "Amount in the payment's currency.", lt: "Suma mokėjimo valiuta; dešimtainis skirtukas – taškas, be tūkstančių skirtuko." },
   { name: "currency", required: "yes", format: "ISO 4217, 3 letters", example: "EUR", en: "Currency code, e.g. EUR, USD.", lt: "Valiutos kodas, pvz., EUR, USD." },
   { name: "fx_rate", required: "if not EUR", format: "number, EUR per 1 unit", example: "0.92", en: "How many euros one unit of the currency is worth. Empty for USD: the ECB rate for that date is used if the app has it.", lt: "Kiek eurų vertas vienas valiutos vienetas. Jei USD ir tuščia – naudojamas tos dienos ECB kursas, jei jis yra programoje." },
-  { name: "method", required: "yes", format: METHODS.join(" | "), example: "cash", en: `One of: ${METHODS.join(", ")}. Lithuanian words work too (grynieji, pavedimas, kortelė).`, lt: `Vienas iš: ${METHODS.join(", ")}. Tinka ir lietuviški žodžiai: grynieji (cash), pavedimas (bank-transfer), kortelė (card).` },
+  { name: "method", required: "yes", format: METHODS.join(" | "), example: "cash", en: `One of: ${METHODS.join(", ")}.`, lt: `Vienas iš: ${METHODS.join(", ")}. Tinka ir lietuviški žodžiai: grynieji (cash), pavedimas (bank-transfer), kortelė (card).` },
   { name: "direction", required: "no", format: "in | out", example: "in", en: "in = received, out = paid out.", lt: "in – gauta, out – išmokėta." },
   { name: "counterparty_name", required: "no", format: "text", example: "John Smith", en: "Who paid or was paid, if not the client.", lt: "Kas mokėjo ar kam mokėta, jei ne klientas." },
   { name: "from_country", required: "no", format: "ISO 3166-1 alpha-2", example: "LT", en: "Country the money came from (2 letters).", lt: "Šalis, iš kurios gauti pinigai (2 raidės)." },
@@ -92,7 +92,7 @@ export function validateRow(raw: Record<string, string>): { ok: true; row: Parse
   const dir = g("direction").toLowerCase();
   if (dir && dir !== "in" && dir !== "out") errors.push(`direction "${g("direction")}" must be in or out`);
   const fromCountry = g("from_country").toUpperCase();
-  if (fromCountry && !/^[A-Z]{2}$/.test(fromCountry)) errors.push(`from_country "${g("from_country")}" must be a 2-letter country code like LT`);
+  if (fromCountry && !/^[A-Z]{2}$/.test(fromCountry)) errors.push(`from_country "${g("from_country")}" must be a 2-letter country code like DE`);
   const third = yesNo(g("third_party_payer"), "third_party_payer", false);
   if (typeof third === "string") errors.push(third);
   const occasional = yesNo(g("occasional"), "occasional", true);

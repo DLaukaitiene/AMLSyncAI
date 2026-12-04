@@ -18,7 +18,7 @@ export async function saveBillingDetails(_: ActionState, fd: FormData): Promise<
   const vatId = clean(fd, "vatId", 20)?.replace(/\s/g, "").toUpperCase() ?? null;
   const email = clean(fd, "billingEmail", 200);
   const fieldErrors: Record<string, string[]> = {};
-  if (!/^[A-Z]{2}$/.test(country)) fieldErrors.billingCountry = ["Use the two-letter country code, e.g. LT."];
+  if (!/^[A-Z]{2}$/.test(country)) fieldErrors.billingCountry = ["Use the two-letter country code, e.g. DE."];
   if (vatId && !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(vatId)) fieldErrors.vatId = ["Enter the VAT number with its country prefix, e.g. LT123456789."];
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fieldErrors.billingEmail = ["Enter a valid email address."];
   const notVat = fd.get("vatNotRegistered") === "on";

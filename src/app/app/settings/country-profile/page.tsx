@@ -88,7 +88,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         ) : <p className="font-semibold">Everything required is filled in ✓</p>}
         {weaker.length > 0 && (
           <div data-testid="below-national">
-            <p className="mt-2 font-semibold">Check these against {country}&apos;s law</p>
+            <p className="mt-2 font-semibold">Check these against your country&apos;s law</p>
             <ul className="list-disc pl-5">{weaker.map((w) => <li key={w}>{w}</li>)}</ul>
           </div>
         )}
@@ -100,7 +100,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <input type="hidden" name="officeId" value={office?.id ?? ""} />
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
-          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? undefined : `AMLSync keeps these for ${country} where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
+          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? undefined : `AMLSync keeps these for your country where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
             <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why={<><p>The public body or professional body that checks your firm follows the anti-money-laundering rules. Which one depends on your country and profession: for example a national authority, a bar association or a chamber of auditors.</p><p>It can inspect your firm, ask for your records, and fine you if checks are missing. You inform it of things such as a new Compliance Officer.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Supervisor: name" name="supervisor.name" defaultValue={p.supervisors[0]?.name} />
@@ -147,10 +147,10 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           {/* 4. Cash */}
           <Step n={2} title="Cash rules" note={`The EU allows cash payments up to €${EU_CORE.cash.capEUR.toLocaleString("en")}. Many countries set a lower limit, and some require you to report large cash payments.`}>
             <Field label="Cash cap (EUR)" name="cashCapEUR" type="number" defaultValue={cashSuggested ? sug.cashCapEUR : p.cashCapEUR} />
-            {cashSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Suggested: €{sug.cashCapEUR!.toLocaleString("en")} is the limit we know for {country}. Check and save.</p>}
-            <p className="-mt-2 text-xs text-muted">The largest cash payment allowed in {country}. Payments above it are flagged.</p>
+            {cashSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Suggested: €{sug.cashCapEUR!.toLocaleString("en")} is the limit we know for your country. Check and save.</p>}
+            <p className="-mt-2 text-xs text-muted">The largest cash payment allowed in your residence country. Payments above it are flagged.</p>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="cashReport.enabled" defaultChecked={p.nationalCashReport.enabled} /> Large cash payments must be reported to the FIU in {country}
+              <input type="checkbox" name="cashReport.enabled" defaultChecked={p.nationalCashReport.enabled} /> Large cash payments must be reported to the FIU in your country
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.thresholdEUR ?? ""} />
@@ -181,7 +181,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
           {/* 6. Rarely changed: pre-filled with the EU defaults */}
           <details className="rounded-xl border border-border p-4" data-testid="advanced" open={holidaysSuggested || undefined}>
-            <summary className="cursor-pointer font-semibold">Other national details <span className="font-normal text-muted">· pre-filled with the EU rules; change only if {country} differs</span></summary>
+            <summary className="cursor-pointer font-semibold">Other national details <span className="font-normal text-muted">· pre-filled with the EU rules; change only if your country differs</span></summary>
             <div className="mt-4 space-y-6">
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold">Deadlines and record keeping</h3>
@@ -190,14 +190,14 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
                   <Field label="Large-transaction report within (working days)" name="thresholdReportDeadlineWorkingDays" type="number" defaultValue={p.thresholdReportDeadlineWorkingDays ?? ""} />
                   <Field label="Keep records for (years)" name="retentionYears" type="number" defaultValue={p.retentionYears} />
                 </div>
-                <p className="text-xs text-muted">EU rules: answer the FIU within 5 working days and keep records for 5 years. Enter other values only if {country}&apos;s law sets them; you can only make them stricter.</p>
-                {retention.upcoming && <p className="text-xs font-semibold text-violet-800 dark:text-violet-300" data-testid="retention-change">Record keeping in {country}: {retention.current?.display} until {retention.current?.effectiveTo}, then {retention.upcoming.display} from {retention.upcoming.effectiveFrom}. The app switches automatically.</p>}
+                <p className="text-xs text-muted">EU rules: answer the FIU within 5 working days and keep records for 5 years. Enter other values only if your country&apos;s law sets them; you can only make them stricter.</p>
+                {retention.upcoming && <p className="text-xs font-semibold text-violet-800 dark:text-violet-300" data-testid="retention-change">Record keeping in your country: {retention.current?.display} until {retention.current?.effectiveTo}, then {retention.upcoming.display} from {retention.upcoming.effectiveFrom}. The app switches automatically.</p>}
                 {/* Working days are Monday to Friday everywhere in the EU; kept as saved, not asked. */}
                 {WEEKDAYS.map((d, n) => p.workingWeekdays.includes(n + 1) && <input key={d} type="hidden" name={`wd.${n + 1}`} value="on" />)}
                 <Field label="Public holidays (YYYY-MM-DD, one per line)" name="holidays">
                   <textarea name="holidays" rows={4} className={area} defaultValue={holidaysValue.join("\n")} aria-label="Public holidays" />
                 </Field>
-                {holidaysSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300" data-testid="holidays-suggested">Suggested: {country}&apos;s public holidays up to {laterSuggested.at(-1)!.slice(0, 4)} are filled in. Check and save.</p>}
+                {holidaysSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300" data-testid="holidays-suggested">Suggested: your country&apos;s public holidays up to {laterSuggested.at(-1)!.slice(0, 4)} are filled in. Check and save.</p>}
                 <p className="-mt-2 text-xs text-muted">Deadlines skip weekends and these holidays. Without holidays, deadlines can only come out shorter, never longer.</p>
               </div>
               {/* Decided by the country pack and the firm's sector, or kept as saved; not asked here [28 Nov 2026]. */}

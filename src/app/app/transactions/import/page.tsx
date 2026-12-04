@@ -24,7 +24,7 @@ export default async function ImportTransactionsPage({ searchParams }: { searchP
       <section className="space-y-3 rounded-2xl border border-border p-4">
         <h2 className="font-semibold">1. Download the template</h2>
         <div className="flex flex-wrap gap-3 text-sm" data-testid="templates">
-          <a className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent" href="/api/transactions/template?format=xlsx">Download template (.xlsx, with instructions in Lithuanian)</a>
+          <a className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent" href="/api/transactions/template?format=xlsx">Download template (.xlsx, with instructions)</a>
           <a className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent" href="/api/transactions/template?format=csv">Download template (.csv)</a>
         </div>
         <details className="text-sm">
