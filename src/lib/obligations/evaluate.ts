@@ -4,6 +4,7 @@ import { OBLIGATIONS, type Obligation, type ObligationId } from "./catalog";
 export interface ObligationInput {
   onePerson: boolean;
   firmProfileComplete?: boolean; // sectors and number of staff given (Compliance Hub → Overview)
+  firmSectorsMissing?: boolean;
   staffUnknown?: boolean; // the firm hasn't said how many staff it has yet
   complianceOfficer: string | null; // name
   responsibleManager: string | null; // name
@@ -41,7 +42,7 @@ export interface ObligationInput {
 }
 
 export type ObligationState = "done" | "todo" | "pending" | "blocked" | "overdue" | "na";
-export interface ObligationStatus { id: ObligationId; state: ObligationState; detail: string }
+export interface ObligationStatus { id: ObligationId; state: ObligationState; detail: string; fix?: { href: string; label: string } }
 
 const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
 
@@ -100,7 +101,11 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
     const st = out[id];
     if (st.state !== "todo" && st.state !== "pending") continue;
     const waiting = deps.filter((d) => !isDone(d));
-    if (waiting.length) out[id] = { id, state: "blocked", detail: `First: ${list(waiting.map((d) => PREREQ_NAME[d]))}.` };
+    if (!waiting.length) continue;
+    // Say exactly what is missing from the firm's profile, and link to the first thing to do.
+    const profileGap = waiting.includes("firm-profile") ? [...(i.firmSectorsMissing ? ["your sector"] : []), ...(i.staffUnknown ? ["your number of staff"] : [])] : [];
+    const names = waiting.map((d) => (d === "firm-profile" ? (profileGap.length ? `add ${list(profileGap)} to your firm's profile` : "complete your firm's profile") : PREREQ_NAME[d]));
+    out[id] = { id, state: "blocked", detail: `First: ${list(names)}.`, fix: PREREQ_FIX[waiting[0]] };
   }
   return OBLIGATIONS.map((o) => out[o.id]);
 }
@@ -111,6 +116,10 @@ export const DEPENDS: Partial<Record<ObligationId, Prereq[]>> = {
   // Only the set-up chain waits. Work in front of you (suspicion reports, approvals, alerts) never waits.
   "risk-assessment": ["firm-profile"],
   policies: ["firm-profile", "risk-assessment", "national-rules"],
+};
+const PREREQ_FIX: Partial<Record<Prereq, { href: string; label: string }>> = {
+  "firm-profile": { href: "/app/firm", label: "Firm profile" }, "risk-assessment": { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
+  "national-rules": { href: "/app/settings/country-profile", label: "Country Profile" }, "compliance-officer": { href: "/app/firm/governance", label: "Roles and duties" },
 };
 const PREREQ_NAME: Record<Prereq, string> = {
   "firm-profile": "your firm's profile", "compliance-officer": "appointing the Compliance Officer and Compliance Manager", "risk-assessment": "the Business Risk Assessment",

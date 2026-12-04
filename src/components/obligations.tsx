@@ -80,7 +80,8 @@ export function ObligationItem({ o, status, children }: { o: Obligation; status:
       {children}
       {status.state !== "na" && (
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href={o.action.href} className="font-semibold text-accent hover:underline">{o.action.label} →</Link>
+          {status.state === "blocked" && status.fix && <Link href={status.fix.href} className="font-semibold text-accent hover:underline">{status.fix.label} →</Link>}
+          <Link href={o.action.href} className={status.state === "blocked" && status.fix ? "text-accent hover:underline" : "font-semibold text-accent hover:underline"}>{o.action.label} →</Link>
           {o.secondary && <Link href={o.secondary.href} className="text-accent hover:underline">{o.secondary.label} →</Link>}
         </p>
       )}
