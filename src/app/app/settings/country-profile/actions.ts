@@ -12,6 +12,7 @@ import { upsertTask } from "@/lib/server/cdd";
 import { addMonths, toIsoDate } from "@/lib/rules/dates";
 import { isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
 import { PACK_VERSION } from "@/lib/country-pack";
+import { nraFor, nraReviewCurrent } from "@/lib/country-pack/nra";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => (str(fd, k) === "" ? undefined : Number(str(fd, k)));
@@ -50,6 +51,7 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
       return rest.length ? { id: id.trim(), description: rest.join(":").trim() } : { id: `case-${i + 1}`, description: l };
     }),
     nationalRiskAssessmentReviewed: fd.get("nraReviewed") === "on",
+    nraNotes: str(fd, "nraNotes"),
     riskAssessmentWaiver: fd.get("raWaiver") === "on",
     retentionYears: num(fd, "retentionYears"),
     workingWeekdays: [1, 2, 3, 4, 5, 6, 7].filter((d) => fd.get(`wd.${d}`) === "on"),
@@ -75,11 +77,12 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
     // Keep what the firm recorded elsewhere on the page (sign-offs, confirmation, stricter rules).
     const prev = cur.saved;
     const today = toIsoDate(new Date());
-    const signOffValid = !!prev.nraSignOff && prev.nraSignOff.dueOn >= today;
+    const nra = nraFor(parsed.profile.memberState);
+    const signOffValid = !!prev.nraSignOff && prev.nraSignOff.dueOn >= today && nraReviewCurrent(parsed.profile.memberState, prev.nraSignOff);
     let nraSignOff = prev.nraSignOff;
     const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
     if (parsed.profile.nationalRiskAssessmentReviewed && !signOffValid) {
-      nraSignOff = { edition: prev.nraSignOff?.edition ?? "own", byName: user.name, at: new Date().toISOString(), dueOn: addMonths(today, 12) };
+      nraSignOff = { edition: nra?.id ?? "own", contentVersion: nra?.contentVersion, byName: user.name, at: new Date().toISOString(), dueOn: addMonths(today, 12) };
     }
     parsed.profile = { ...parsed.profile, overrides: prev.overrides, firmClosureDays: prev.firmClosureDays, confirmation: prev.confirmation, nraSignOff };
     const changes = diffProfiles(cur.profile, parsed.profile);

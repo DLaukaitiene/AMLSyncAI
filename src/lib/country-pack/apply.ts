@@ -1,4 +1,5 @@
 import type { CountryProfile } from "@/lib/rules/country-profile";
+import { nraReviewCurrent } from "./nra";
 import { COMMON_EDD_CASES } from "@/lib/rules/national-suggestions";
 import { contactOf, type Pack } from ".";
 
@@ -52,7 +53,7 @@ export function applyPack(p: CountryProfile, pack: Pack, today: string): Country
     workingWeekdays: [1, 2, 3, 4, 5],
     idDocumentTypes: pack.get<string[]>("idDocuments").current?.value ?? p.idDocumentTypes,
     acceptedEidSchemes: pack.get<string[]>("eidSchemes").current?.value ?? p.acceptedEidSchemes,
-    nationalRiskAssessmentReviewed: p.nationalRiskAssessmentReviewed && (!p.nraSignOff || p.nraSignOff.dueOn >= today),
+    nationalRiskAssessmentReviewed: p.nationalRiskAssessmentReviewed && (!p.nraSignOff || p.nraSignOff.dueOn >= today) && nraReviewCurrent(p.memberState, p.nraSignOff),
   };
   for (const o of p.overrides) {
     if (o.fieldKey === "fiuRequestDays") out.fiuRequestWorkingDays = Math.min(out.fiuRequestWorkingDays, o.value);

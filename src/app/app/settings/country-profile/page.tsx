@@ -3,12 +3,13 @@ import { withTenant } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { setupChecklist, belowNationalDefaults } from "@/lib/rules/country-profile";
 import { EU_FIELDS } from "@/lib/country-pack/data";
+import { nraCards, nraFor, ratingTone } from "@/lib/country-pack/nra";
 import { can } from "@/lib/auth/permissions";
 import { ActionForm, CountryField, Field, Submit } from "@/components/form";
 import { addOfficeAction, saveProfileAction } from "./actions";
 import Link from "next/link";
 import { Help } from "@/components/help";
-import { COMMON_EDD_CASES, nationalSuggestions } from "@/lib/rules/national-suggestions";
+import { nationalSuggestions } from "@/lib/rules/national-suggestions";
 import { contactOf, professionOf, resolvePack, PACK_VERSION } from "@/lib/country-pack";
 import { toIsoDate } from "@/lib/rules/dates";
 
@@ -28,7 +29,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
       offices,
       office,
       cur: await currentProfile(tx, s.firm.id, office?.id ?? null),
-      firm: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, profession: true } }),
+      firm: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, profession: true, sectorOther: true } }),
       versions: await tx.countryProfileVersion.findMany({ where: { officeId: office?.id ?? null }, orderBy: { version: "desc" }, take: 20, select: { version: true, createdAt: true, source: true } }),
     };
   });
@@ -51,9 +52,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const saved = cur.saved;
   const confirmed = !!saved.confirmation && saved.confirmation.packVersion === packVersion;
   const report = (what: string) => `/app/support?subject=${encodeURIComponent(`Country pack error: ${what} (${country})`)}&text=${encodeURIComponent(`The ${what} shown for ${country} looks wrong. The correct one is: `)}`;
-  const commonIds = new Set<string>(COMMON_EDD_CASES.map((c) => c.id));
-  const otherCases = p.additionalEddCases.filter((c) => !commonIds.has(c.id));
-  const fiuSite = p.fiu?.channel || sug.fiu?.channel;
+  const nra = nraFor(p.memberState);
+  const nraCardList = nra ? nraCards(nra, firm.sectors as string[], firm.sectorOther) : [];
   // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
   // Locked only where AMLSync has the national value; EU-wide rows are minimums a country may tighten, so those stay editable.
   const known = Object.fromEntries(["cashCap", "cashReport", "fiuRequestDays", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "fiuRequestDays" | "retentionYears" | "holidays", boolean>;
@@ -166,23 +166,43 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR && p.cashCapEUR < p.nationalCashReport.thresholdEUR && <p className="text-xs text-muted">The cash limit is lower, so you shouldn&apos;t receive this much cash at all; the report applies if it happens anyway.</p>}
           </Step>
 
-          {/* 5. National risk assessment */}
-          <Step n={3} title="Your country's risk assessment" note="Each EU country publishes a national risk assessment: the businesses, clients and countries it sees as risky for money laundering. You don't need to read all of it: check which of the situations below it names, once a year.">
-            <p className="text-sm">Where to find it: {fiuSite ? <>usually on your FIU&apos;s website (<a href={fiuSite.split(" ")[0]} target="_blank" rel="noreferrer" className="text-accent underline">{fiuSite.split(" ")[0].replace(/^https?:\/\//, "")}</a>) or your supervisor&apos;s website</> : "usually on your FIU's or your supervisor's website"}. Search for &ldquo;national risk assessment&rdquo; and read the summary.</p>
-            <fieldset className="space-y-2 text-sm">
-              <legend className="font-medium">Situations your country names as high risk</legend>
-              <p className="text-xs text-muted">These are named in many EU countries&apos; assessments. Tick the ones yours names: clients in them always get enhanced checks (extra questions about where their money comes from, and management approval).</p>
-              {COMMON_EDD_CASES.map((c) => (
-                <label key={c.id} className="flex items-start gap-2">
-                  <input type="checkbox" name="eddCase" value={`${c.id}: ${c.description}`} defaultChecked={p.additionalEddCases.some((x) => x.id === c.id)} className="mt-0.5" /> {c.description}
-                </label>
-              ))}
-            </fieldset>
-            <Field label="Other situations your country names (one per line)" name="additionalEddCases">
-              <textarea name="additionalEddCases" rows={2} className={area} defaultValue={otherCases.map((c) => c.description).join("\n")} aria-label="Additional EDD cases" />
+          {/* 5. National risk assessment: AMLSync's summary for the firm's sector; never another country's content [4 Dec 2026] */}
+          <Step n={3} title="Your country's risk assessment">
+            {nra ? (
+              <>
+                <p className="text-sm text-muted">Our summary of the national risk assessment for your sector. Review it once a year.</p>
+                <p className="text-xs text-muted">National Risk Assessment {nra.periodCovered} · {nra.publisher.replace(/ \(.*\)$/, "")} · published {fmtDay(nra.publishedOn)} · <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
+                {nraCardList.length === 0 && <p className="text-sm">Your sector isn&apos;t covered separately. Use the summary for the sectors you work closest to, or add your own notes below.</p>}
+                {nraCardList.map((c) => (
+                  <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{NRA_SECTOR[c.key] ?? c.key}</h3>
+                      {c.ml && <RatingBadge label="Money laundering" r={c.ml} />}
+                      {c.tf && c.tf.overall !== "not assessed" && <RatingBadge label="Terrorist financing" r={c.tf} />}
+                    </div>
+                    <p className="text-sm">{c.summary.en}</p>
+                    {c.products && <ul className="text-sm">{c.products.map((x) => <li key={x.name}>{x.name}: {x.ml.overall}</li>)}</ul>}
+                    {(c.scenarios || c.weaknessesNamed || c.nraRecommends) && (
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-accent">More detail</summary>
+                        <div className="mt-2 space-y-2">
+                          {c.scenarios && <NraList title="How criminals misuse this sector" items={c.scenarios} />}
+                          {c.weaknessesNamed && <NraList title="Weak spots found" items={c.weaknessesNamed} />}
+                          {c.nraRecommends && <NraList title="What it recommends" items={c.nraRecommends} />}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <p className="text-sm text-muted">We haven&apos;t summarised this country&apos;s national risk assessment yet. You&apos;ll find it on your FIU&apos;s or supervisor&apos;s website.</p>
+            )}
+            <Field label="Anything else you've seen in your own business (optional)" name="nraNotes">
+              <textarea name="nraNotes" rows={2} className={area} defaultValue={saved.nraNotes} aria-label="Your own observations" />
             </Field>
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>We have checked our country&apos;s national risk assessment <span className="block text-xs text-muted">Your Business Risk Assessment and AML Program take it into account. {saved.nraSignOff ? `Last checked by ${saved.nraSignOff.byName} on ${saved.nraSignOff.at.slice(0, 10)} · next check due ${saved.nraSignOff.dueOn}.` : "Check it once a year; the app reminds you."}</span></span>
+              <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>{nra ? "We've reviewed this summary and our Business Risk Assessment reflects it." : "We've checked our country's national risk assessment and our Business Risk Assessment reflects it."}{saved.nraSignOff && p.nationalRiskAssessmentReviewed && <span className="block text-xs text-muted">Reviewed by {saved.nraSignOff.byName} on {fmtDay(saved.nraSignOff.at.slice(0, 10))} · next review {fmtDay(saved.nraSignOff.dueOn)}</span>}{saved.nraSignOff && !p.nationalRiskAssessmentReviewed && nra && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">A new version of this summary is out: review it and tick again.</span>}</span>
             </label>
             {p.riskAssessmentWaiver && <input type="hidden" name="raWaiver" value="on" />}
           </Step>
@@ -269,6 +289,21 @@ const PLAIN: Partial<Record<string, string>> = {
   sanctionsAuthority: "Sanctions authority",
   boRegister: "Register of company owners",
 };
+
+const NRA_SECTOR: Record<string, string> = {
+  ACCOUNTANT: "Accountants, auditors and tax advisers", ESTATE_AGENT: "Real estate", TCSP: "Company formation and administration", LEGAL: "Lawyers",
+  NOTARY: "Notaries", HVG_TRADER: "Cash trade: cars, art and other valuables", PRECIOUS_METALS: "Precious stones and metals", ART_TRADER: "Art and antiques",
+  GAMBLING: "Gambling", CROWDFUNDING: "Crowdfunding and peer-to-peer lending", CREDIT_INTERMEDIARY: "Credit intermediaries", INVESTMENT_MIGRATION: "Investment migration", FOOTBALL: "Football", OTHER: "Your sector",
+};
+const TONE = { green: "bg-green-100 text-green-900 dark:bg-green-900 dark:text-green-100", yellow: "bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100", orange: "bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-100", red: "bg-red-100 text-red-900 dark:bg-red-900 dark:text-red-100", grey: "bg-surface text-muted" };
+
+function RatingBadge({ label, r }: { label: string; r: { overall: string; score?: number } }) {
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[ratingTone(r.score, r.overall)]}`}>{label}: {r.overall}</span>;
+}
+
+function NraList({ title, items }: { title: string; items: string[] }) {
+  return <div><p className="font-semibold">{title}</p><ul className="list-disc pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
+}
 
 function Fact({ title, report, children }: { title: string; report: string; children: React.ReactNode }) {
   return (
