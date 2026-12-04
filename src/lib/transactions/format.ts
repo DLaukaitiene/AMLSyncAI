@@ -22,7 +22,7 @@ export interface Column { name: string; required: "yes" | "no" | "if not EUR"; f
 export const COLUMNS: Column[] = [
   { name: "date", required: "yes", format: "YYYY-MM-DD", example: "2026-11-20", en: "Payment date.", lt: "Mokėjimo data (MMMM-MM-DD)." },
   { name: "client_code", required: "yes", format: "company code, or the client's ID in AMLSync", example: "306139764", en: "The client's company code, or the client ID shown on the client's page in AMLSync (8 characters).", lt: "Kliento įmonės kodas arba kliento ID, matomas kliento puslapyje AMLSync (8 simboliai)." },
-  { name: "client_name", required: "no", format: "text", example: "UAB Pavyzdys", en: "Only to help you check the file; not used to find the client.", lt: "Tik jūsų patikrinimui; klientas pagal jį neieškomas." },
+  { name: "client_name", required: "no", format: "text", example: "Example Ltd", en: "Only to help you check the file; not used to find the client.", lt: "Tik jūsų patikrinimui; klientas pagal jį neieškomas." },
   { name: "matter_ref", required: "no", format: "case name in AMLSync", example: "Sale Gedimino 1", en: "The case (deal) the payment belongs to. Empty: recorded under the client's general case.", lt: "Byla (sandoris), kuriai priklauso mokėjimas. Tuščia: įrašoma į bendrą kliento bylą." },
   { name: "amount", required: "yes", format: "number, dot as decimal separator, no thousands separator", example: "12500.00", en: "Amount in the payment's currency.", lt: "Suma mokėjimo valiuta; dešimtainis skirtukas – taškas, be tūkstančių skirtuko." },
   { name: "currency", required: "yes", format: "ISO 4217, 3 letters", example: "EUR", en: "Currency code, e.g. EUR, USD.", lt: "Valiutos kodas, pvz., EUR, USD." },

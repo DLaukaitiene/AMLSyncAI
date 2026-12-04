@@ -15,7 +15,7 @@ export default async function NewMatterPage() {
     <div className="max-w-2xl space-y-6">
       <h1 className="text-3xl">New case</h1>
       <ActionForm action={createMatterAction}>
-        <Field label="Title" name="title" required hint="e.g. Sale of Gedimino pr. 1-5, Vilnius" />
+        <Field label="Title" name="title" required hint="e.g. Sale of 12 Main Street, flat 5" />
         <SelectWithOther
           label="Type"
           name="type"
