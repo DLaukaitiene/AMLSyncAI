@@ -49,9 +49,9 @@ export const MODULES: ModuleDef[] = [
       { title: "Why it matters", body: `From 10 July 2027 the EU AML Regulation applies directly to ${c.firmName}. Breaches can lead to fines for the firm and its managers.` },
       { title: "Know your client", body: "Before working for a client, identify and verify them and the people who own or control them, understand the purpose of the work and screen everyone against sanctions lists." },
       { title: "Higher risk", body: "Politically exposed persons, high-risk countries, complex structures and unusual payments need enhanced checks and management approval." },
-      { title: "Cash", body: `Never accept cash above ${eur(c.cashCap)} in ${c.country}, including linked payments that add up past it.` },
+      { title: "Cash", body: `Never accept cash above ${eur(c.cashCap)} in your country, including linked payments that add up past it.` },
     ],
-    scenario: (c) => ({ q: `A buyer wants to pay ${eur(c.cashCap + 7000)} in cash. What do you do?`, a: `Refuse the cash: the limit in ${c.country} is ${eur(c.cashCap)}. Ask for a bank transfer, and tell the Compliance Officer if it seems suspicious.` }),
+    scenario: (c) => ({ q: `A buyer wants to pay ${eur(c.cashCap + 7000)} in cash. What do you do?`, a: `Refuse the cash: the limit in your country is ${eur(c.cashCap)}. Ask for a bank transfer, and tell the Compliance Officer if it seems suspicious.` }),
     quiz: quizBase },
   ...Object.entries(VARIANTS).map(([v, d]): ModuleDef => ({
     key: `suspicious:${v}`, title: `Spotting and reporting suspicious activity (${d.label})`, lengthMin: 20, version: 1,

@@ -149,13 +149,11 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             <Field label="Cash cap (EUR)" name="cashCapEUR" type="number" defaultValue={cashSuggested ? sug.cashCapEUR : p.cashCapEUR} />
             {cashSuggested && <p className="-mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Suggested: €{sug.cashCapEUR!.toLocaleString("en")} is the limit we know for your country. Check and save.</p>}
             <p className="-mt-2 text-xs text-muted">The largest cash payment allowed in your residence country. Payments above it are flagged.</p>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="cashReport.enabled" defaultChecked={p.nationalCashReport.enabled} /> Large cash payments must be reported to the FIU in your country
-            </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.thresholdEUR ?? ""} />
-              <Field label="Report within (working days)" name="cashReport.deadlineWorkingDays" type="number" defaultValue={p.nationalCashReport.deadlineWorkingDays ?? ""} />
+              <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} />
+              <Field label="Report within (working days)" name="cashReport.deadlineWorkingDays" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
             </div>
+            <p className="-mt-2 text-xs text-muted">Cash payments this large must be reported to the FIU. Leave empty if your country has no such report.{p.nationalCashReport.enabled && p.cashCapEUR && p.nationalCashReport.thresholdEUR && p.cashCapEUR < p.nationalCashReport.thresholdEUR ? " Your cash limit is lower, so you shouldn't receive this much cash at all; the report applies if it happens anyway." : ""}</p>
           </Step>
 
           {/* 5. National risk assessment */}

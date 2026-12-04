@@ -38,7 +38,7 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
     privilegeNarrowing: { enabled: fd.get("privilege.enabled") === "on", transactionTypes: lines(fd, "privilege.types") },
     cashCapEUR: num(fd, "cashCapEUR"),
     nationalCashReport: {
-      enabled: fd.get("cashReport.enabled") === "on",
+      enabled: num(fd, "cashReport.thresholdEUR") != null,
       thresholdEUR: num(fd, "cashReport.thresholdEUR"),
       deadlineWorkingDays: num(fd, "cashReport.deadlineWorkingDays"),
     },
