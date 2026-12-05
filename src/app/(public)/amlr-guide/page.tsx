@@ -83,7 +83,7 @@ export default function AmlrGuide() {
 
       <section className="space-y-6">
         <h2 className="text-3xl">Is your firm covered?</h2>
-        <p className="max-w-3xl text-muted">These non-financial businesses are &ldquo;obliged entities&rdquo; under AMLR. Banks, payment and crypto firms are covered too, but this guide is for everyone else.</p>
+        <p className="max-w-3xl text-muted">These businesses are the &ldquo;gatekeepers&rdquo;: firms the AML rules cover because money and deals pass through them. Banks, payment and crypto firms are covered too, but this guide is for everyone else.</p>
         <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface"><tr><th className="px-4 py-3">Who</th><th className="px-4 py-3">When the rules apply</th></tr></thead>

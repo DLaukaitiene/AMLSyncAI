@@ -6,7 +6,7 @@ import {
 import { TRIAL_DAYS } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
-  title: "AMLSync App · AML software for EU obliged entities",
+  title: "AMLSync App · AML software for gatekeepers",
   description: "Client onboarding, identity checks, beneficial owners, sanctions and PEP screening, risk scoring, suspicion reporting and a supervisor-ready file, built on the EU AML Regulation.",
 };
 
@@ -41,7 +41,7 @@ export default function Product() {
           Every AML duty, from first contact to <span className="text-brand">supervisor visit</span>
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-white/75">
-          Built on the EU AML Regulation for small and mid-sized firms without a compliance team. Your national rules are added in your firm&apos;s Country Profile.
+          Built for gatekeepers: small and mid-sized firms without a compliance team. Your national rules are added in your firm&apos;s Country Profile.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/signup" className="rounded-full bg-brand px-6 py-3 font-semibold text-brand-ink hover:brightness-105">Start {TRIAL_DAYS}-day free trial</Link>

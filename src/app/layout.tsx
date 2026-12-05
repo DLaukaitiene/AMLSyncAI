@@ -7,8 +7,8 @@ import { HelpAutoClose } from "@/components/help-auto-close";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "https://app.amlsync.com"),
-  title: "AMLSync App",
-  description: "AML compliance software for accountants, lawyers, estate agents and dealers under the EU AML Regulation (EU) 2024/1624: client checks, screening, transaction monitoring and FIU reporting.",
+  title: "AMLSync App · AML compliance for gatekeepers",
+  description: "AML compliance software for gatekeepers: accountants, lawyers, estate agents and dealers under the EU AML rules: client checks, screening, transaction monitoring and FIU reporting.",
   openGraph: { siteName: "AMLSync App", type: "website", locale: "en_GB" },
   robots: { index: true, follow: true },
 };

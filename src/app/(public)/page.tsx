@@ -16,12 +16,12 @@ export default function Home() {
   return (
     <div className="space-y-16">
       <section className="overflow-hidden rounded-3xl bg-navy px-6 py-14 text-white sm:px-12 sm:py-20">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-brand">EU AMLR · applies from {EU_CORE.applicationDate}</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-brand">AML compliance for gatekeepers · EU rules from {EU_CORE.applicationDate}</p>
         <h1 className="max-w-3xl text-4xl leading-tight text-white sm:text-5xl">
           Anti-money-laundering compliance, <span className="text-brand">without the paperwork</span>
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-white/75">
-          For accountants, real estate agents, lawyers, high-value goods traders and every other obliged entity under Regulation (EU) 2024/1624.
+          Built for gatekeepers: the accountants, real estate agents, lawyers, high-value goods traders and other firms the EU AML rules apply to.
           Onboard clients, check identities, screen, assess risk and keep the records your supervisor asks for.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

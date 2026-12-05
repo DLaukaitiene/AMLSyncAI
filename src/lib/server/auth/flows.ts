@@ -34,7 +34,7 @@ export const SECTORS: [string, string][] = [
   ["GAMBLING", "Gambling provider"],
   ["INVESTMENT_MIGRATION", "Investment migration operator"],
   ["FOOTBALL", "Football agent or professional football club"],
-  ["OTHER", "Other obliged entity"],
+  ["OTHER", "Other gatekeeper"],
 ];
 const SECTOR_VALUES = SECTORS.map(([v]) => v) as [string, ...string[]];
 
