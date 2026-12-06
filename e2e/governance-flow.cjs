@@ -70,10 +70,20 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.goto(BASE + "/app/firm/training");
   await submit(p, "Assign", "Training assigned");
   await q.goto(BASE + "/app/firm/training");
-  for (const t of ["AML essentials under the EU AML Regulation", "Spotting and reporting suspicious activity", "Sanctions and politically exposed persons (PEPs)"]) await q.getByText(t).first().waitFor();
-  await q.getByLabel("I completed this training and understood it").first().check();
-  await q.getByRole("button", { name: "Complete", exact: true }).first().click();
-  await q.getByText(/completed \d{4}/).first().waitFor();
+  for (const t of ["AML essentials", "Spotting and reporting suspicious activity", "Sanctions and politically exposed persons (PEPs)"]) await q.getByText(t).first().waitFor();
+  // Open the first module, go through to the knowledge check and answer every question.
+  const mod = q.getByTestId("training-module").first();
+  await mod.getByRole("button", { name: "Start", exact: true }).click();
+  await mod.getByRole("button", { name: "Knowledge check" }).first().click();
+  for (const fs of await mod.getByTestId("quiz-question").all()) {
+    for (const opt of await fs.getByRole("button").all()) {
+      if (await fs.getByText("Correct.").count()) break;
+      if (await opt.isEnabled()) await opt.click();
+    }
+  }
+  await mod.getByLabel("I completed this training and understood it").check();
+  await mod.getByRole("button", { name: "Complete", exact: true }).click();
+  await q.getByText(/completed \d{4}/i).first().waitFor();
   log("built-in training modules assigned; one completed with attestation");
 
   // Outsourcing without notice → draft supervisor notice

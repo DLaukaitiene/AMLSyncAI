@@ -152,7 +152,7 @@ export function Field({
   );
 }
 
-export function Submit({ children, variant = "primary" }: { children: ReactNode; variant?: "primary" | "secondary" | "danger" }) {
+export function Submit({ children, variant = "primary", disabled = false }: { children: ReactNode; variant?: "primary" | "secondary" | "danger"; disabled?: boolean }) {
   const pending = useContext(PendingCtx);
   const styles = {
     primary: "bg-brand text-brand-ink hover:brightness-105",
@@ -160,7 +160,7 @@ export function Submit({ children, variant = "primary" }: { children: ReactNode;
     danger: "bg-red-700 text-white hover:bg-red-800",
   }[variant];
   return (
-    <button type="submit" disabled={pending} className={`rounded-full px-5 py-2 text-sm font-semibold font-[family-name:var(--font-heading)] transition disabled:opacity-60 ${styles}`}>
+    <button type="submit" disabled={pending || disabled} className={`rounded-full px-5 py-2 text-sm font-semibold font-[family-name:var(--font-heading)] transition disabled:cursor-not-allowed disabled:opacity-60 ${styles}`}>
       {pending ? "Working…" : children}
     </button>
   );

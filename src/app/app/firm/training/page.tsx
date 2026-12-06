@@ -1,58 +1,157 @@
+import { AlertTriangle, CheckCircle2, Clock, GraduationCap, ListTodo } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
-import { modulesForFirm } from "@/lib/training/built-in";
+import { builtInByTitle, modulesForFirm } from "@/lib/training/built-in";
 import { ActionForm, Submit } from "@/components/form";
+import { EmptyState } from "@/components/empty-state";
+import { TrainingPlayer, type PlayerModule } from "@/components/training/training-player";
 import { assignTrainingAction, completeTrainingAction } from "../records-actions";
+
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+/** The module as lessons: built-in modules get their illustrated lessons; others show their stored text. */
+function playerModule(stored: { title: string; minutes: number; content: string }): PlayerModule {
+  const b = builtInByTitle(stored.title);
+  if (b) return { title: b.title, summary: b.summary, minutes: b.minutes, lessons: b.lessons, quiz: b.quiz };
+  return {
+    title: stored.title, minutes: stored.minutes, quiz: [],
+    lessons: [{ title: stored.title, blocks: stored.content.split(/\n{2,}/).filter(Boolean).map((body) => ({ type: "text" as const, body })) }],
+  };
+}
+
+function Stat({ icon: Icon, label, value, tone = "" }: { icon: typeof Clock; label: string; value: string | number; tone?: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
+      <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${tone || "bg-brand/15 text-accent"}`}><Icon aria-hidden className="h-5 w-5" /></span>
+      <div><p className="text-2xl font-bold leading-none tabular-nums">{value}</p><p className="mt-1 text-xs text-muted">{label}</p></div>
+    </div>
+  );
+}
 
 export default async function TrainingPage() {
   const s = await requireUser();
   const manage = can(s.user.roles, "approve.compliance");
   const data = await withTenant(s.firm.id, async (tx) => ({
-    mine: await tx.trainingAssignment.findMany({ where: { userId: s.user.id }, include: { module: true }, orderBy: { assignedAt: "desc" } }),
+    mine: await tx.trainingAssignment.findMany({ where: { userId: s.user.id }, include: { module: true }, orderBy: { dueOn: "asc" } }),
     all: manage ? await tx.trainingAssignment.findMany({ include: { module: { select: { title: true } } }, orderBy: { assignedAt: "desc" }, take: 300 }) : [],
-    users: await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, name: true } }),
+    users: await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     sectors: (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } })).sectors as string[],
   }));
+  const today = day(new Date());
+  const open = data.mine.filter((a) => !a.completedAt);
+  const done = data.mine.filter((a) => a.completedAt).sort((a, b) => +b.completedAt! - +a.completedAt!);
+  const overdue = open.filter((a) => day(a.dueOn) < today).length;
+  const minutesLeft = open.reduce((n, a) => n + (builtInByTitle(a.module.title)?.minutes ?? a.module.minutes), 0);
+
   const names = new Map(data.users.map((u) => [u.id, u.name]));
+  const team = [...new Set(data.all.map((a) => a.userId))].map((userId) => {
+    const rows = data.all.filter((a) => a.userId === userId);
+    return {
+      userId, name: names.get(userId) ?? "Former user", total: rows.length,
+      completed: rows.filter((a) => a.completedAt).length,
+      overdue: rows.filter((a) => !a.completedAt && day(a.dueOn) < today).length,
+      rows,
+    };
+  }).sort((a, b) => b.overdue - a.overdue || a.name.localeCompare(b.name));
+
   return (
-    <div className="max-w-3xl space-y-8">
-      <h1 className="text-2xl font-semibold">My Training</h1>
-      <p className="text-sm text-muted">Completion records are part of the supervisor file.</p>
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">My training</h2>
-        {data.mine.length === 0 && <p className="text-sm text-muted">Nothing assigned to you.</p>}
-        {data.mine.map((a) => (
-          <div key={a.id} className="space-y-2 rounded-xl border border-border p-4 text-sm">
-            <p><strong>{a.module.title}</strong> · {a.module.minutes} min · due {a.dueOn.toISOString().slice(0, 10)}{a.completedAt ? ` · completed ${a.completedAt.toISOString().slice(0, 10)}` : ""}</p>
-            {!a.completedAt && (
-              <>
-                <div className="space-y-2 whitespace-pre-wrap">{a.module.content}</div>
-                <ActionForm action={completeTrainingAction.bind(null, a.id)} className="space-y-2">
-                  <label className="flex items-center gap-2"><input type="checkbox" name="attest" /> I completed this training and understood it</label>
-                  <Submit>Complete</Submit>
-                </ActionForm>
-              </>
-            )}
-          </div>
-        ))}
+    <div className="max-w-4xl space-y-10">
+      <div>
+        <h1 className="text-3xl">My Training</h1>
+        <p className="mt-1 text-sm text-muted">Short illustrated lessons on spotting and stopping money laundering, each with a quick knowledge check. Completions are part of the supervisor file.</p>
+      </div>
+
+      <section className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Stat icon={ListTodo} label="To do" value={open.length} />
+          <Stat icon={AlertTriangle} label="Overdue" value={overdue} tone={overdue ? "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200" : ""} />
+          <Stat icon={CheckCircle2} label="Completed" value={done.length} tone="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200" />
+          <Stat icon={Clock} label="Minutes left" value={minutesLeft} />
+        </div>
+
+        {data.mine.length === 0 ? (
+          <EmptyState icon={GraduationCap} title="Nothing assigned to you" text="When the Compliance Officer assigns training, it appears here. Everyone completes it on joining and every year." />
+        ) : (
+          <>
+            {open.length > 0 && <h2 className="pt-2 text-lg">To do</h2>}
+            {open.map((a) => (
+              <TrainingPlayer key={a.id} id={a.id} module={playerModule(a.module)} dueOn={day(a.dueOn)} completedOn={null}
+                overdue={day(a.dueOn) < today} completeAction={completeTrainingAction.bind(null, a.id)} />
+            ))}
+            {done.length > 0 && <h2 className="pt-4 text-lg">Completed</h2>}
+            {done.map((a) => (
+              <TrainingPlayer key={a.id} id={a.id} module={playerModule(a.module)} dueOn={day(a.dueOn)} completedOn={day(a.completedAt!)} overdue={false} />
+            ))}
+          </>
+        )}
       </section>
+
       {manage && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Assign training</h2>
-          <p className="text-sm text-muted">Built-in modules in plain words. Everyone completes them on joining and every year; completion is recorded with a signed attestation.</p>
-          <ActionForm action={assignTrainingAction} className="space-y-3">
-            <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Modules</legend>
-              {modulesForFirm(data.sectors).map((m) => <label key={m.key} className="flex items-center gap-2"><input type="checkbox" name="module" value={m.key} defaultChecked /> {m.title} <span className="text-muted">({m.minutes} min)</span></label>)}
+        <section className="space-y-5 border-t border-border pt-8">
+          <div>
+            <h2 className="text-xl">Assign training</h2>
+            <p className="mt-1 text-sm text-muted">Everyone completes the modules on joining and every year. Each completion is recorded with the person&apos;s confirmation. Training is due 30 days after you assign it.</p>
+          </div>
+          <ActionForm action={assignTrainingAction} className="space-y-5 rounded-2xl border border-border p-5">
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold">Modules</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {modulesForFirm(data.sectors).map((m) => (
+                  <label key={m.key} className="flex cursor-pointer gap-3 rounded-xl border border-border p-3 text-sm hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-brand/5">
+                    <input type="checkbox" name="module" value={m.key} defaultChecked className="mt-1" />
+                    <span className="space-y-0.5">
+                      <span className="block font-medium">{m.title}</span>
+                      <span className="block text-xs text-muted">{m.minutes} min · {m.lessons.length} lessons · {m.quiz.length} questions{m.sectors ? " · for your sector" : ""}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
-            <p className="text-sm font-medium">People</p>
-            <div className="flex flex-wrap gap-4 text-sm">{data.users.map((u) => <label key={u.id} className="flex items-center gap-2"><input type="checkbox" name="userId" value={u.id} defaultChecked /> {u.name}</label>)}</div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold">People</legend>
+              <div className="flex flex-wrap gap-2">
+                {data.users.map((u) => (
+                  <label key={u.id} className="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-brand/5">
+                    <input type="checkbox" name="userId" value={u.id} defaultChecked /> {u.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <Submit variant="secondary">Assign</Submit>
           </ActionForm>
-          <ul className="divide-y divide-border rounded-xl border border-border text-sm">
-            {data.all.map((a) => <li key={a.id} className="flex justify-between px-4 py-2"><span>{names.get(a.userId) ?? "former user"} · {a.module.title}</span><span className="text-muted">{a.completedAt ? `completed ${a.completedAt.toISOString().slice(0, 10)}` : `due ${a.dueOn.toISOString().slice(0, 10)}`}</span></li>)}
-          </ul>
+
+          {team.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-lg">Team progress</h3>
+              <ul className="divide-y divide-border rounded-2xl border border-border">
+                {team.map((t) => (
+                  <li key={t.userId}>
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                        <span className="min-w-[8rem] flex-1 font-medium">{t.name}</span>
+                        <span className="flex w-48 items-center gap-2">
+                          <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round((t.completed / t.total) * 100)}%` }} /></span>
+                          <span className="w-12 text-right text-xs tabular-nums">{t.completed}/{t.total}</span>
+                        </span>
+                        <span className="w-20 text-right text-xs">{t.overdue ? <span className="font-semibold text-red-700 dark:text-red-300">{t.overdue} overdue</span> : t.completed === t.total ? <span className="text-green-700 dark:text-green-300">All done</span> : <span className="text-muted">On track</span>}</span>
+                      </summary>
+                      <ul className="space-y-1 bg-surface px-4 py-3 text-sm">
+                        {t.rows.map((a) => (
+                          <li key={a.id} className="flex justify-between gap-3">
+                            <span>{builtInByTitle(a.module.title)?.title ?? a.module.title}</span>
+                            <span className={a.completedAt ? "text-green-700 dark:text-green-300" : day(a.dueOn) < today ? "text-red-700 dark:text-red-300" : "text-muted"}>
+                              {a.completedAt ? `completed ${day(a.completedAt)}` : `due ${day(a.dueOn)}`}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
     </div>

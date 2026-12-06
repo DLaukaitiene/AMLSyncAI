@@ -135,11 +135,11 @@ export async function generateAnnualReport(tx: Tx, ctx: Ctx) {
 // Training (lite, Art. 12)
 // ---------------------------------------------------------------------------
 
-/** Finds or creates the firm's copy of each built-in module (by title). */
+/** Finds or creates the firm's copy of each built-in module (by its current or an earlier title). */
 export async function ensureBuiltInModules(tx: Tx, firmId: string, keys: string[]) {
   const out = [];
   for (const m of BUILT_IN_TRAINING.filter((x) => keys.includes(x.key))) {
-    const found = await tx.trainingModule.findFirst({ where: { title: m.title } });
+    const found = await tx.trainingModule.findFirst({ where: { title: { in: [m.title, ...(m.aliases ?? [])] } } });
     out.push(found ?? (await tx.trainingModule.create({ data: { firmId, title: m.title, minutes: m.minutes, content: m.content } })));
   }
   return out;
