@@ -56,7 +56,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const nraCardList = nra ? nraCards(nra, firm.sectors as string[], firm.sectorOther) : [];
   // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
   // Locked only where AMLSync has the national value; EU-wide rows are minimums a country may tighten, so those stay editable.
-  const known = Object.fromEntries(["cashCap", "cashReport", "fiuRequestDays", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "fiuRequestDays" | "retentionYears" | "holidays", boolean>;
+  const known = Object.fromEntries(["cashCap", "cashReport", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "retentionYears" | "holidays", boolean>;
+  const fiuDays = cp.get<number>("fiuRequestDays").current?.value ?? 5;
   const packHolidays = cp.get<string[]>("holidays").current?.value;
   const lastSaved = p.holidays.length ? [...p.holidays].sort().at(-1)! : "";
   const laterSuggested = (sug.holidays ?? []).filter((d) => d > lastSaved);
@@ -204,11 +205,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
           {/* 6. Deadlines and record keeping: locked where AMLSync knows the national value [4 Dec 2026] */}
           <Step n={4} title="Deadlines and record keeping" report={report("Deadlines and record keeping")}>
-            {known.fiuRequestDays ? (
-              <Fact title="Answer FIU requests within">{p.fiuRequestWorkingDays} working days<input type="hidden" name="fiuRequestWorkingDays" value={p.fiuRequestWorkingDays} /></Fact>
-            ) : (
-              <Field label="Answer FIU requests within (working days)" name="fiuRequestWorkingDays" type="number" defaultValue={p.fiuRequestWorkingDays} />
-            )}
+            {/* Fixed by law (national value, else the EU 5 working days). A shorter deadline set by the FIU is entered on each request. */}
+            <Fact title="Answer FIU requests within">{fiuDays} working days, or sooner if the FIU sets a shorter deadline in its request<input type="hidden" name="fiuRequestWorkingDays" value={fiuDays} /></Fact>
             {known.retentionYears ? (
               <Fact title="Keep records for">
                 {p.retentionYears} years after the relationship ends{retention.upcoming ? <>, {String(retention.upcoming.value)} years from {fmtDay(retention.upcoming.effectiveFrom!)}</> : null}
