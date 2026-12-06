@@ -48,9 +48,10 @@ export async function saveAction(token: string, _: ActionState, fd: FormData): P
     if (!pr.ok) return { error: "Check the people you listed.", fieldErrors: pr.fieldErrors };
     people = pr.people;
   }
-  const signature = String(fd.get("signature") ?? "").trim();
+  // People sign with their own name from the form; a company's representative types theirs (we don't otherwise know who signs).
+  const signature = ctx.party.kind === "NATURAL" ? `${(parsed.data as { firstNames: string }).firstNames} ${(parsed.data as { lastName: string }).lastName}`.trim() : String(fd.get("signature") ?? "").trim();
   if (fd.get("confirm") !== "on" || signature.length < 3) {
-    return { error: "Confirm the declaration and type your full name to sign.", fieldErrors: { signature: ["Type your full name."] } };
+    return ctx.party.kind === "NATURAL" ? { error: "Confirm the declaration: tick the box." } : { error: "Confirm the declaration and type your full name to sign.", fieldErrors: { signature: ["Type your full name."] } };
   }
   const { ip } = await requestMeta();
   const r = await submitPortal(token, parsed.data, { confirm: true, signature }, ip, people);
@@ -68,7 +69,8 @@ export async function uploadAction(token: string, _: ActionState, fd: FormData):
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a file." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Companies: whose ID or proof of address this is goes into the file name, so staff can match it to the person.
-  const whose = String(fd.get("whose") ?? "").trim().replace(/[^\p{L}\p{N} .'-]/gu, "").slice(0, 80);
+  const whoseRaw = fd.get("whose") === "__other" ? fd.get("whoseOther") : fd.get("whose");
+  const whose = String(whoseRaw ?? "").trim().replace(/[^\p{L}\p{N} .'-]/gu, "").slice(0, 80);
   const fileName = whose && (kind === "id" || kind === "proof-of-address") ? `${whose} – ${file.name}` : file.name;
   const r = await withTenant(ctx.link.firmId, (tx) =>
     storeDocument(tx, { firmId: ctx.link.firmId, partyId: ctx.party.id, kind, fileName, bytes, uploadedBy: `portal:${ctx.link.id}` }),
@@ -79,8 +81,10 @@ export async function uploadAction(token: string, _: ActionState, fd: FormData):
 }
 
 export async function noChangeAction(token: string, _: ActionState, fd: FormData): Promise<ActionState> {
-  const signature = String(fd.get("signature") ?? "").trim();
-  if (fd.get("confirm") !== "on" || signature.length < 3) return { error: "Tick the box and type your full name to confirm.", fieldErrors: { signature: ["Type your full name."] } };
+  const ctx = await portalContext(token);
+  if (!ctx) return { error: "Your session has ended. Reload the page and request a new code." };
+  const signature = ctx.party.kind === "NATURAL" ? ctx.party.displayName : String(fd.get("signature") ?? "").trim();
+  if (fd.get("confirm") !== "on" || signature.length < 3) return ctx.party.kind === "NATURAL" ? { error: "Tick the box to confirm." } : { error: "Tick the box and type your full name to confirm.", fieldErrors: { signature: ["Type your full name."] } };
   const { ip } = await requestMeta();
   const r = await confirmNoChange(token, signature, ip);
   if (!r.ok) return { error: r.error };

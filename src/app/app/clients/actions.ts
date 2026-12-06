@@ -598,6 +598,27 @@ export async function kybAddPersonAction(fileId: string, extractId: string, inde
   }
 }
 
+/** Which listed people can go into the ownership structure (same rule as the per-person button). */
+async function addablePeople(people: { addedPartyId?: string | null; ownershipPct?: number | null; entityType?: string; roles: string[] }[]): Promise<number[]> {
+  return people.flatMap((p, i) => (!p.addedPartyId && ((p.ownershipPct ?? 0) > 0 || (p.entityType === "person" && (p.roles.includes("ubo") || p.roles.includes("director"))) || p.roles.some((r) => ["trustee", "settlor", "protector", "beneficiary", "nominee"].includes(r))) ? [i] : []));
+}
+
+/** Adds every listed person at once, after the user confirms they checked them. */
+export async function kybAddAllAction(fileId: string, extractId: string, fd?: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  { const c = confirmFirst(fd, "Add everyone on this list to the ownership structure? Check each person against the register and their documents first. Each person is screened."); if (c) return c; }
+  const x = await withTenant(s.firm.id, (tx) => tx.registryExtract.findFirstOrThrow({ where: { id: extractId }, select: { data: true } }));
+  const idx = await addablePeople(((x.data as { people?: { addedPartyId?: string | null; ownershipPct?: number | null; entityType?: string; roles: string[] }[] }).people ?? []));
+  try {
+    for (const i of idx) await addPersonFromRegister({ firmId: s.firm.id, userId: s.user.id }, fileId, extractId, i);
+  } catch (e) {
+    revalidatePath(`/app/clients/${fileId}`);
+    return { error: (e as Error).message };
+  }
+  revalidatePath(`/app/clients/${fileId}`);
+  return { message: `${idx.length} added to the ownership structure and screened.` };
+}
+
 // ---------------------------------------------------------------------------
 // CDD scope: full / identification only (service outside AMLR scope)
 // ---------------------------------------------------------------------------

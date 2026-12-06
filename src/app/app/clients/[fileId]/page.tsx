@@ -15,7 +15,7 @@ import {
   removeLinkAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
   revokePortalLinkAction, sendPortalLinkAction, staffUploadAction, openDiscrepancyAction, markRefreshedAction,
   diditIdvAction, diditRefreshAction, diditScreenAction,
-  kybAddPersonAction, aiOwnershipDraftAction, useClientValueAction,
+  kybAddPersonAction, kybAddAllAction, aiOwnershipDraftAction, useClientValueAction,
   setScopeAction,
   declareLookThroughAction,
   reopenLookThroughAction,
@@ -146,6 +146,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   for (const x of cf.screening) if (!latestChecks.has(`${x.partyId}:${x.listName}`)) latestChecks.set(`${x.partyId}:${x.listName}`, x);
   const checklist = new Set((cf.file.eddChecklist as string[] | null) ?? []);
   const smo = cf.file.smoFallback as { officials: { name: string; position: string }[]; stepsTaken: string } | null;
+  // Directors from the latest register extract, so senior managing officials needn't be typed again.
+  const registerOfficers = (() => {
+    const x = cf.extracts.filter((e) => e.source !== "DECLARATION").sort((a, b) => +b.retrievedAt - +a.retrievedAt)[0];
+    const people = ((x?.data as { people?: { name: string; entityType?: string; roles?: string[]; designation?: string; active?: boolean }[] } | null)?.people ?? []);
+    return people.filter((p) => p.active !== false && p.entityType !== "company" && /officer|director|board|manager/i.test([...(p.roles ?? []), p.designation ?? ""].join(" ")))
+      .map((p) => `${p.name}, ${p.designation || "Director"}`).join("\n");
+  })();
   const idOnly = cf.file.scope === "identification-only";
   const st = cf.state;
   const steps = [
@@ -446,6 +453,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                           })}
                         </ul>
                       ) : null}
+                      {edit && (xd.people ?? []).filter((p) => !p.addedPartyId && ((p.ownershipPct ?? 0) > 0 || (p.entityType === "person" && (p.roles.includes("ubo") || p.roles.includes("director"))) || p.roles.some((r) => ["trustee", "settlor", "protector", "beneficiary", "nominee"].includes(r)))).length > 1 && (
+                        <ActionButton action={kybAddAllAction.bind(null, fileId, x.id)} variant="secondary">Add all</ActionButton>
+                      )}
                     </li>
                   );
                 })}
@@ -587,8 +597,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <ActionForm action={shareClientAction.bind(null, fileId)}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Their firm code" name="code" required hint="e.g. ABCD-EFGH" autoComplete="off" />
-                  <Field label="Legal basis" name="legalBasis" required>
-                    <select name="legalBasis" className={sel} aria-label="Legal basis">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Field label="Why you are sharing it" name="legalBasis" required>
+                    <select name="legalBasis" className={sel} aria-label="Why you are sharing it">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   </Field>
                 </div>
                 <Field label="Note to the other firm" name="note" hint="Optional, e.g. why you are sending it." />
@@ -715,7 +725,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <summary className="cursor-pointer text-sm font-medium">No beneficial owner found? Record senior managing officials</summary>
                   <ActionForm action={saveSmoAction.bind(null, fileId)} className="mt-3 space-y-4">
                     <Field label="Senior managing officials (one per line: name, position)" name="officials">
-                      <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n")} />
+                      <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n") || registerOfficers} />
                     </Field>
                     <Field label="Steps taken to identify a beneficial owner" name="stepsTaken">
                       <textarea name="stepsTaken" rows={3} className={area} aria-label="Steps taken" defaultValue={smo?.stepsTaken} />
