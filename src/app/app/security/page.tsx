@@ -4,6 +4,8 @@ import { ActionButton } from "@/components/action-button";
 import { supportDecisionAction } from "./actions";
 import { revokeSessionAction, signOutEverywhereAction } from "../team/actions";
 import { can } from "@/lib/auth/permissions";
+import { aiEnabled, aiProviderLabel } from "@/lib/server/ai";
+import { setAiDraftingAction } from "../firm/actions";
 
 export default async function SecurityLogPage() {
   // Everyone sees their own sessions here; the firm's security log and support access need securityLog.view.
@@ -15,6 +17,8 @@ export default async function SecurityLogPage() {
   const users = new Map((await adminDb.user.findMany({ where: { firmId: s.firm.id }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   const grants = log ? await adminDb.supportGrant.findMany({ where: { firmId: s.firm.id }, orderBy: { createdAt: "desc" }, take: 20 }) : [];
   const now = new Date();
+  const manageAi = can(s.user.roles, "approve.compliance") && aiEnabled();
+  const ai = manageAi ? (await adminDb.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { aiDrafting: true } })).aiDrafting : false;
   return (
     <div className="space-y-4">
       <h1 className="text-3xl">Security</h1>
@@ -33,6 +37,15 @@ export default async function SecurityLogPage() {
         </ul>
         <ActionButton action={signOutEverywhereAction}>Sign out my other sessions</ActionButton>
       </section>
+
+      {manageAi && (
+        <section className="space-y-2" data-testid="ai-drafting">
+          <h2 className="text-lg font-semibold">AI drafting</h2>
+          <p className="text-sm text-muted">Pressing &ldquo;Draft with AI&rdquo; sends the relevant part of a file to {aiProviderLabel()} to draft report text, policy sections or owners from documents. Nothing is sent unless someone presses it, and a person always reviews the draft.</p>
+          <p className="text-sm">AI drafting is <strong>{ai ? "on" : "off"}</strong> for your firm.</p>
+          <ActionButton action={setAiDraftingAction.bind(null, !ai)}>{ai ? "Switch AI drafting off" : "Switch AI drafting on"}</ActionButton>
+        </section>
+      )}
 
       {log && (<>
       <section className="space-y-2">

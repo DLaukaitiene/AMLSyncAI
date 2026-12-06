@@ -207,7 +207,7 @@ model Firm {
   plan          String   @default("starter") // solo | starter | custom (src/lib/billing/plans.ts)
   trialEndsOn   String?  // YYYY-MM-DD; no subscription fee before this date
   // Screening limits (adjusted by AMLSyncAI on request, within 1 business day)
-  aiDrafting       Boolean @default(false) // the firm switched on AI drafting (STR narratives, policy text)
+  aiDrafting       Boolean @default(true) // AI drafting allowed (on by default; switch off in Security) (STR narratives, policy text)
   responsibilities Json @default("{}") // AML duty → user ids (Team → Responsibilities)
   txCashThresholdEUR      Int @default(3000) // transaction monitoring: cash at or above this is flagged
   txHighValueThresholdEUR Int @default(50000) // any payment at or above this is flagged

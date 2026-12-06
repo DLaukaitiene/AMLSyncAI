@@ -133,6 +133,6 @@ export async function setAiDraftingAction(on: boolean): Promise<ActionState> {
     await tx.firm.update({ where: { id: s.firm.id }, data: { aiDrafting: on } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["aiDrafting"] });
   });
-  revalidatePath("/app");
+  revalidatePath("/app", "layout");
   return { message: on ? "AI drafting switched on." : "AI drafting switched off." };
 }

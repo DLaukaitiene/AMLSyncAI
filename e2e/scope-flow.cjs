@@ -80,8 +80,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   if (await p.getByText("Identify the beneficial owners or record the senior managing officials.").count()) throw new Error("✘ BO gate still open");
   log("listed holding closed with a reason; the remaining 20% closes automatically (can't reach 25%); beneficial owner Rūta Savininkė resolved");
   // AI ownership draft from an uploaded shareholder register (AI_PROVIDER=mock)
-  await p.goto(BASE + "/app/settings/firm");
-  await submit(p, "Switch AI drafting on", "AI drafting switched on.");
+  // AI drafting is on by default.
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Dokumentų UAB");

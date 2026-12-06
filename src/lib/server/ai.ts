@@ -98,7 +98,7 @@ export async function draftText(
   objectId: string,
   data: Record<string, unknown>,
 ): Promise<DraftResult> {
-  if (!(await aiForFirm(tx, ctx.firmId))) return { ok: false, error: "AI drafting is switched off for your firm. Switch it on in Compliance Settings → Firm Settings." };
+  if (!(await aiForFirm(tx, ctx.firmId))) return { ok: false, error: "AI drafting is switched off for your firm. Switch it on in Settings → Security." };
   if (purpose === "str-narrative") {
     const u = await aiUsageThisMonth(tx, ctx.firmId);
     if (u.str >= u.strCap) return { ok: false, error: `Your plan includes ${u.strCap} AI report drafts a month and they are used up. Write this one yourself, or contact contact@amlsync.com for more.` };
@@ -170,7 +170,7 @@ export type OwnershipDraftResult = { ok: true; extractId: string; people: number
  * is added to the structure until a person clicks "Add to ownership" per person.
  */
 export async function draftOwnershipFromDocument(tx: Tx, ctx: { firmId: string; userId: string }, partyId: string, documentId: string): Promise<OwnershipDraftResult> {
-  if (!(await aiForFirm(tx, ctx.firmId))) return { ok: false, error: "AI drafting is switched off for your firm. Switch it on in Compliance Settings → Firm Settings." };
+  if (!(await aiForFirm(tx, ctx.firmId))) return { ok: false, error: "AI drafting is switched off for your firm. Switch it on in Settings → Security." };
   const doc = await tx.document.findUnique({ where: { id: documentId } });
   if (!doc || doc.partyId !== partyId) return { ok: false, error: "Choose one of this client's documents." };
   if (doc.malwareScan === "quarantined") return { ok: false, error: "This file was quarantined by the virus check." };

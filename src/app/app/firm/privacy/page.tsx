@@ -1,4 +1,6 @@
 import { requireUser } from "@/lib/server/session";
+import Link from "next/link";
+import { aiEnabled, aiProviderLabel } from "@/lib/server/ai";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import type { GeneratedDoc } from "@/lib/docs/model";
@@ -14,7 +16,8 @@ const KINDS = { "privacy-notice": "Privacy notice for clients", dpia: "Data prot
 
 export default async function PrivacyPage() {
   const s = await requireUser();
-  const { docs, users, lead } = await withTenant(s.firm.id, async (tx) => ({
+  const { docs, users, lead, aiOn } = await withTenant(s.firm.id, async (tx) => ({
+    aiOn: (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { aiDrafting: true } })).aiDrafting,
     docs: await tx.policyDocument.findMany({ where: { kind: { in: Object.keys(KINDS) }, status: { in: ["DRAFT", "IN_FORCE"] } }, orderBy: { version: "desc" } }),
     users: await tx.user.findMany({ where: { deactivatedAt: null, external: false }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     lead: dutySetting(((await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { responsibilities: true } })).responsibilities as Record<string, unknown> | null)?.[DATA_PROTECTION_KEY]).to?.[0] ?? "",
@@ -36,6 +39,11 @@ export default async function PrivacyPage() {
           </ActionForm>
         ) : <p>{users.find((u) => u.id === lead)?.name ?? "Nobody yet"}</p>}
       </section>
+      <p className="rounded-2xl border border-border p-4 text-sm" data-testid="ai-data-line">
+        {aiEnabled()
+          ? <><strong>AI drafting: {aiOn ? "on" : "off"}</strong> · {aiProviderLabel()} · only when someone presses &ldquo;Draft with AI&rdquo;; a person always reviews the draft. <Link href="/app/security" className="text-accent underline">Change in Security</Link></>
+          : <><strong>AI drafting: not in use.</strong> No client data is sent to an AI service.</>}
+      </p>
       {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => (
         <section key={k} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
