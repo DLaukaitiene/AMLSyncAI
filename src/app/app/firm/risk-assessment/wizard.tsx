@@ -88,13 +88,13 @@ export function BwraWizard(props: {
         <div className={`grid gap-3 ${summary.clients === 0 ? "md:grid-cols-2" : "md:grid-cols-3"}`} role="radiogroup" aria-label={t("bwra.s0.title")}>
           {(summary.clients === 0
             ? ([
-                ["NONE", t("bwra.s0.new"), `You'll answer all ${fullCount} questions yourself. Rough estimates are fine.`],
-                ["NONE_LATER", t("bwra.s0.notYet"), "Add them first to answer fewer questions, or carry on and answer them all yourself."],
+                ["NONE", t("bwra.s0.new"), `Answer all ${fullCount} questions yourself.`],
+                ["NONE_LATER", t("bwra.s0.notYet"), `Answer all ${fullCount} yourself, or import them first.`],
               ] as const)
             : ([
-                ["COMPLETE", t("bwra.s0.yes"), `We fill in most answers from your data. You answer about ${fromDataCount} questions.`],
-                ["PARTIAL", t("bwra.s0.some"), "Tell us roughly how many, and we'll fill in what we can."],
-                ["NONE", t("bwra.s0.no"), `You'll answer all ${fullCount} questions yourself. Rough estimates are fine.`],
+                ["COMPLETE", t("bwra.s0.yes"), `We fill in most answers. You answer about ${fromDataCount}.`],
+                ["PARTIAL", t("bwra.s0.some"), "We fill in what we can."],
+                ["NONE", t("bwra.s0.no"), `Answer all ${fullCount} questions yourself.`],
               ] as const)).map(([k, l, sub]) => (
             <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)}
               className={`flex gap-3 rounded-2xl border p-4 text-left transition hover:shadow-[var(--shadow)] disabled:cursor-not-allowed ${choice === k ? "border-accent bg-accent/5 ring-2 ring-accent" : "border-border hover:border-accent"}`}>
@@ -107,13 +107,12 @@ export function BwraWizard(props: {
           <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
             <label className="block space-y-1"><span className="font-medium">{t("bwra.s0.share")}</span>
               <input type="range" min={10} max={100} step={10} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} className="w-full" aria-valuetext={`${coverage}%`} /></label>
-            <p>About <strong>{coverage}%</strong>{coverage >= 70 ? " · We will fill in what we can from your data; you can adjust it." : <span className="text-amber-700 dark:text-amber-300"> · With less than 70%, we will ask you every question: answering from your own knowledge gives a truer picture.</span>}</p>
+            <p>About <strong>{coverage}%</strong>{coverage >= 70 ? " · we fill in what we can." : <span className="text-amber-700 dark:text-amber-300"> · under 70%, you answer every question.</span>}</p>
           </div>
         )}
         <div className="flex flex-wrap gap-3">
           {choice === "COMPLETE" && <button type="button" onClick={() => go("COMPLETE", "A")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue: fill in from our data</button>}
           {choice === "PARTIAL" && <button type="button" onClick={() => go("PARTIAL", coverage >= 70 ? "A" : "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">{coverage >= 70 ? "Continue: fill in from our data" : "Continue"}</button>}
-          {choice === "NONE_LATER" && <p className="w-full text-sm">Add them first and you&apos;ll answer fewer questions: <Link href="/app/remediation" className="text-accent underline">Import clients (CSV)</Link> · <Link href="/app/transactions/import" className="text-accent underline">Add transactions</Link>. Or carry on now and answer from your own knowledge.</p>}
           {(choice === "NONE" || choice === "NONE_LATER") && <button type="button" onClick={() => go("NONE", "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue</button>}
         </div>
         <p className="text-sm text-muted">{t("bwra.s0.hint")} <a href="/app/remediation" target="_blank" rel="noreferrer" className="text-accent underline">Import clients (CSV)</a> · <a href="/app/transactions/import" target="_blank" rel="noreferrer" className="text-accent underline">Add transactions</a></p>
