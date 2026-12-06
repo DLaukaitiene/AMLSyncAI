@@ -13,7 +13,7 @@ export default async function FirmDocumentsPage() {
   const manage = can(s.user.roles, "approve.compliance");
   const folders = FIRM_FOLDERS.filter((f) => !f.restricted || manage);
   const data = await withTenant(s.firm.id, async (tx) => ({
-    docs: await tx.document.findMany({ where: { partyId: null, kind: { in: folders.map((f) => f.kind) } }, orderBy: { uploadedAt: "desc" } }),
+    docs: await tx.document.findMany({ where: { partyId: null, kind: { in: [...folders.map((f) => f.kind as string), "firm:approvals"] } }, orderBy: { uploadedAt: "desc" } }),
     names: new Map((await tx.user.findMany({ select: { id: true, name: true } })).map((u) => [u.id, u.name])),
   }));
   return (
@@ -32,7 +32,7 @@ export default async function FirmDocumentsPage() {
       )}
       <div className="grid gap-4 md:grid-cols-2">
         {folders.map((f) => {
-          const docs = data.docs.filter((d) => d.kind === f.kind);
+          const docs = data.docs.filter((d) => d.kind === f.kind || (f.kind === "firm:other" && d.kind === "firm:approvals"));
           return (
             <section key={f.kind} className="space-y-2 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="firm-folder">
               <h2 className="flex items-center gap-2 font-semibold"><FolderOpen aria-hidden className="h-5 w-5 text-accent" />{f.label} <span className="text-sm font-normal text-muted">({docs.length})</span></h2>

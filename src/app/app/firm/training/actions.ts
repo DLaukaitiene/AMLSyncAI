@@ -87,7 +87,7 @@ export async function mapExternalAction(externalId: string, _: ActionState, fd: 
     await tx.externalTraining.update({ where: { id: externalId }, data: { mappedModuleKey: key || null, mappedById: key ? s.user.id : null, mappingReason: key ? reason : null } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "ExternalTraining", objectId: externalId, fields: ["mappedModuleKey"] });
   });
-  done(); revalidatePath("/app/team/training-register");
+  done(); revalidatePath("/app/team/training");
   return { message: key ? "Counts as the refresher for that module." : "Mapping removed." };
 }
 

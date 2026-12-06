@@ -1,3 +1,4 @@
+import { ExternalTrainingSection } from "../training-register/section";
 import Link from "next/link";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -86,7 +87,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
                         <Submit variant="secondary">Add</Submit>
                       </ActionForm>
                     </details>}
-                    <Link href="/app/team/training-register" className="block text-accent underline">Record external training</Link>
+                    <a href="#external" className="block text-accent underline">Record external training</a>
                   </td>
                 </tr>
               );
@@ -105,6 +106,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
           <a href="/api/registers/training" className="text-accent underline">Training register (CSV)</a>
         </p>
       </div>
+      <ExternalTrainingSection />
     </div>
   );
 }

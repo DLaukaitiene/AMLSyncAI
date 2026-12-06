@@ -28,7 +28,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/app/identity-verification", label: "Identity Checks", icon: "idv" },
         { href: "/app/remediation", label: "Import Clients", icon: "upload", show: can(r, "client.edit") },
         { href: "/app/clients/shared", label: "Shared Files", icon: "upload" },
-        { href: "/app/tools/ownership-calculator", label: "Ownership Calculator", icon: "list" },
       ],
     },
     { href: "/app/monitoring-alerts", label: "Alerts", icon: "alerts", show: can(r, "client.view") },

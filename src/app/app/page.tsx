@@ -119,7 +119,7 @@ export default async function Dashboard() {
     ...(data.overdue ? [{ key: "deadlines", tone: "red" as const, href: "/app/calendar", text: <><strong>{data.overdue} deadline(s)</strong> passed</> }] : []),
     ...(oi.clientsStale ? [{ key: "stale", tone: "red" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsStale} client file(s)</strong> in progress for more than 30 days</> }] : []),
     ...(seeStaff && oi.whistleblowingLate ? [{ key: "wb-late", tone: "red" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingLate} whistleblowing report(s)</strong> not acknowledged within 7 days</> }] : []),
-    ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training-register", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
+    ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
     // Amber: waiting for someone, or due soon.
     ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
     ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform your supervisor: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
@@ -132,7 +132,7 @@ export default async function Dashboard() {
     ...(canAppoint && oi.policyDraft && !oi.policyInForce ? [{ key: "policy-draft", tone: "amber" as const, href: "/app/firm/policies", text: <>AML Program draft waiting for management approval</> }] : []),
     ...(oi.reviewsDue30 ? [{ key: "reviews-soon", tone: "amber" as const, href: "/app/clients?status=refresh", text: <><strong>{oi.reviewsDue30} client review(s)</strong> due in the next 30 days</> }] : []),
     ...(data.due30 ? [{ key: "deadlines-soon", tone: "amber" as const, href: "/app/calendar", text: <><strong>{data.due30} deadline(s)</strong> in the next 30 days</> }] : []),
-    ...(seeStaff && oi.staffWithoutTraining ? [{ key: "untrained", tone: "amber" as const, href: "/app/team/training-register", text: <><strong>{oi.staffWithoutTraining} colleague(s)</strong> without AML training in the last 12 months</> }] : []),
+    ...(seeStaff && oi.staffWithoutTraining ? [{ key: "untrained", tone: "amber" as const, href: "/app/team/training", text: <><strong>{oi.staffWithoutTraining} colleague(s)</strong> without AML training in the last 12 months</> }] : []),
     ...(seeStaff && oi.integrityDue ? [{ key: "integrity", tone: "amber" as const, href: "/app/firm/integrity", text: <><strong>{oi.integrityDue} integrity declaration(s)</strong> due</> }] : []),
     ...(can(r, "records.purge") && oi.retentionDue ? [{ key: "retention", tone: "amber" as const, href: "/app/records", text: <><strong>{oi.retentionDue} client file(s)</strong> past the 5-year retention period: review for deletion</> }] : []),
   ];
