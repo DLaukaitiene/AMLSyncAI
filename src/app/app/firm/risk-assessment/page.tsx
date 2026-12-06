@@ -13,7 +13,10 @@ import { checkAction, saveAnswerAction, setReadinessAction, unchangedSinceLastAc
 import { BwraWizard, type Change } from "./wizard";
 import { CONTROLS, QUESTIONS, toScoringAnswers, type Meta } from "@/lib/firm/bwra";
 import { professionOf } from "@/lib/country-pack/professions";
+import { bwraChanges } from "@/lib/server/bwra-drift";
+import type { BwraSources } from "@/lib/firm/bwra-drift";
 
+const srcLine = (x: BwraSources | null) => x ? ` · EU high-risk country list of ${day(new Date(x.highRiskListDate))}${x.nra ? ` · national risk assessment ${x.nra.periodCovered ?? ""}`.trimEnd() : ""}` : "";
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Business Risk Assessment [redesigned 28 Nov 2026]: data check first, then answers from data or best knowledge. */
@@ -48,6 +51,7 @@ export default async function RiskAssessmentPage() {
       summary: await dataSummary(tx),
       calcs: draft ? await calculate(tx) : {},
       profile: (await currentProfile(tx, s.firm.id)).profile,
+      drift: current ? await bwraChanges(tx, s.firm.id) : null,
     };
   });
   const profession = professionOf(data.firm);
@@ -76,8 +80,16 @@ export default async function RiskAssessmentPage() {
       {data.current && data.currentDoc && (
         <section className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
-          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}</p>
+          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}{srcLine(data.current.sources as BwraSources | null)}</p>
           <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={data.currentDoc} /></div></details>
+        </section>
+      )}
+
+      {data.drift && data.drift.items.length > 0 && (
+        <section className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="bwra-changed">
+          <p className="font-semibold">Changed since version {data.drift.version} was approved:</p>
+          <ul className="list-disc space-y-0.5 pl-5">{data.drift.items.map((x) => <li key={x.text}>{x.href ? <a href={x.href} className="underline">{x.text}</a> : x.text}</li>)}</ul>
+          <p>{d ? "Your new version below uses today's data." : edit ? "Start a review and approve a new version." : "The Owner or Compliance Officer needs to review it."}</p>
         </section>
       )}
 

@@ -1,5 +1,6 @@
 import { CONTROLS as BWRA_CONTROLS, QUESTIONS as BWRA_QUESTIONS, type Meta } from "@/lib/firm/bwra";
 import "server-only";
+import { currentSources } from "./bwra-drift";
 import type { Prisma } from "@prisma/client";
 import type { Tx } from "./db";
 import { audit } from "./audit";
@@ -82,7 +83,8 @@ export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promi
     data: { firmId: ctx.firmId, objectType: "FirmRiskAssessment", objectId: id, decision: "APPROVED", userId: ctx.userId, role: "OWNER", euCoreVersion: ra.euCoreVersion, countryProfileVersion: ra.countryProfileVersion },
   });
   await tx.firmRiskAssessment.updateMany({ where: { status: "IN_FORCE" }, data: { status: "SUPERSEDED" } });
-  await tx.firmRiskAssessment.update({ where: { id }, data: { status: "IN_FORCE", approvalId: approval.id } });
+  await tx.firmRiskAssessment.update({ where: { id }, data: { status: "IN_FORCE", approvalId: approval.id, sources: (await currentSources(tx, ctx.firmId)) as object } });
+  await tx.task.updateMany({ where: { kind: "country-risk-review", status: "OPEN" }, data: { status: "DONE" } });
   await tx.task.updateMany({ where: { kind: { in: ["risk-assessment-review", "risk-assessment"] }, status: "OPEN" }, data: { status: "DONE" } });
   await upsertTask(tx, { firmId: ctx.firmId, kind: "risk-assessment-review", objectType: "FirmRiskAssessment", objectId: id, dueOn: addYears(toIsoDate(new Date()), 1), article: "Art. 10" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "approve", objectType: "FirmRiskAssessment", objectId: id, fields: ["status"] });

@@ -9,6 +9,9 @@
  */
 export const HIGH_RISK_LIST_VERSION = "2026-01-29 (Delegated Regulations (EU) 2026/46 and 2026/83) [check EUR-Lex for later amendments]";
 
+/** Date of the list in force, for screens (no legal references there). */
+export const HIGH_RISK_LIST_DATE = "2026-01-29";
+
 export const EU_HIGH_RISK_THIRD_COUNTRIES: ReadonlySet<string> = new Set([
   "AF", // Afghanistan
   "DZ", // Algeria

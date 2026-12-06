@@ -1,0 +1,1 @@
+ALTER TABLE "FirmRiskAssessment" ADD COLUMN IF NOT EXISTS "sources" JSONB;

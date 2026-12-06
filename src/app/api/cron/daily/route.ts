@@ -19,6 +19,7 @@ import { sendDueSummaries } from "@/lib/server/summary-email";
 import { retryProviderPurges } from "@/lib/server/retention";
 import { syncAppointmentTasks } from "@/lib/server/governance";
 import { cleanUpPreparedPacks } from "@/lib/server/inspection-pack-job";
+import { syncBwraReview } from "@/lib/server/bwra-drift";
 
 export const maxDuration = 300;
 
@@ -71,6 +72,14 @@ export async function GET(req: Request) {
   await run("appointments", async () => {
     for (const f of firms) await withTenant(f.id, (tx) => syncAppointmentTasks(tx, f.id));
     return { firms: firms.length };
+  });
+  await run("bwraReview", async () => {
+    let flagged = 0, forward = 0;
+    for (const f of firms) {
+      const r = await withTenant(f.id, (tx) => syncBwraReview(tx, f.id), { timeoutMs: 120_000 }).catch(() => null);
+      if (r) { flagged += r.clientsFlagged; if (r.broughtForward) forward++; }
+    }
+    return { clientsFlagged: flagged, reviewsBroughtForward: forward };
   });
   await run("portalReminders", () => sendPortalReminders());
   await run("providerPurgeRetry", () => retryProviderPurges());
