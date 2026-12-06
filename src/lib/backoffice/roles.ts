@@ -38,6 +38,7 @@ const MATRIX = {
   "abuse.view": ["OWNER", "OPERATIONS", "SECURITY", "AUDITOR"],
   "vendors.view": ["OWNER", "OPERATIONS", "FINANCE", "SECURITY", "AUDITOR"],
   "content.view": ["OWNER", "CONTENT_EDITOR", "CONTENT_REVIEWER", "AUDITOR"],
+  "content.edit": ["OWNER", "CONTENT_EDITOR"], // upload national risk assessment content
   "ai.view": ["OWNER", "OPERATIONS", "SECURITY", "AUDITOR"],
   "support.access": ["OWNER", "SUPPORT"],
   "features.triage": ["OWNER", "OPERATIONS", "SUPPORT", "SALES"],

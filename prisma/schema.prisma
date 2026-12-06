@@ -1688,3 +1688,18 @@ model InspectionExport {
 
   @@index([firmId])
 }
+
+/// National risk assessment content per country, uploaded by AMLSync in the Backoffice (Rules content).
+/// The newest row for a country is in force; the summaries bundled in src/content/nra are the fallback.
+model NraEdition {
+  id             String   @id @default(uuid()) @db.Uuid
+  editionId      String   // e.g. "LT-2019-2022"
+  memberState    String   @db.Char(2)
+  contentVersion Int
+  content        Json
+  uploadedBy     String
+  createdAt      DateTime @default(now())
+
+  @@unique([editionId, contentVersion])
+  @@index([memberState, createdAt])
+}

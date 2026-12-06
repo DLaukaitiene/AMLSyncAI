@@ -5,6 +5,10 @@ import { EU_CORE, EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { countryProfileSchema, setupChecklist } from "@/lib/rules/country-profile";
 import { PROFESSIONS, resolvePack, type Profession } from "@/lib/country-pack";
 import { toIsoDate } from "@/lib/rules/dates";
+import { ActionForm, Field, Submit } from "@/components/form";
+import { nraFor } from "@/lib/country-pack/nra";
+import { ensureNraLoaded } from "@/lib/server/nra-store";
+import { uploadNraAction } from "./actions";
 
 const EU = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"];
 /** Parameters marked [verify] in src/lib/rules/eu-core.ts (§3A.4 provisional parameters). */
@@ -20,7 +24,9 @@ function flatten(o: Record<string, unknown>, prefix = ""): [string, string][] {
  * filled parameters, never firm data), and official list freshness.
  */
 export default async function ContentPage() {
-  await requireAdmin("content.view");
+  const admin = await requireAdmin("content.view");
+  await ensureNraLoaded(true);
+  const nraRows = await adminDb.nraEdition.findMany({ orderBy: { createdAt: "desc" }, take: 50, select: { id: true, editionId: true, memberState: true, contentVersion: true, uploadedBy: true, createdAt: true } });
   const [profiles, lists] = await Promise.all([
     adminDb.countryProfileVersion.findMany({ orderBy: { version: "desc" }, distinct: ["firmId", "officeId"], select: { memberState: true, data: true } }),
     adminDb.screeningList.findMany({ where: { firmId: null }, orderBy: { loadedAt: "desc" }, select: { name: true, version: true, loadedAt: true, active: true, _count: { select: { entries: true } } } }),
@@ -54,6 +60,18 @@ export default async function ContentPage() {
   const errorReports = await adminDb.countryPackErrorReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <Page title="Rules content" intro={`EU Core ${EU_CORE_VERSION}. Rule changes are made in src/lib/rules/ through a reviewed pull request (four eyes) with tests, then released with release notes. Firms fill in Country Profiles themselves; AMLSync-maintained Country Packs are not built yet.`}>
+      <Section title="National risk assessments" note="Sector summaries firms see in Country Profile, Step 3. The newest upload per country is in force; countries without an upload use the content bundled with the app. A new contentVersion asks firms there to review it again.">
+        <Table testId="nra-editions" head={["State", "In force", "Content version", "Source"]} rows={EU.map((st) => { const n = nraFor(st); return n ? [st, n.id, String(n.contentVersion), nraRows.some((r) => r.memberState === st) ? "Uploaded" : "Bundled"] : null; }).filter((r): r is string[] => !!r)} />
+        {nraRows.length > 0 && <Table head={["Uploaded", "Edition", "Version", "By"]} rows={nraRows.map((r) => [fmtDateTime(r.createdAt), `${r.memberState} · ${r.editionId}`, String(r.contentVersion), r.uploadedBy])} />}
+        {admin.can("content.edit") && (
+          <ActionForm action={uploadNraAction} className="mt-3 space-y-3">
+            <Field label="JSON file (same format as src/content/nra/LT-2019-2022.json)" name="file">
+              <input type="file" name="file" accept=".json,application/json" aria-label="JSON file" className="text-sm" />
+            </Field>
+            <Submit variant="secondary">Upload edition</Submit>
+          </ActionForm>
+        )}
+      </Section>
       <Section title="Country Profile coverage" note="Per member state: firm profiles in use and how many required parameters are still empty. A state is ready to sell when AMLSync has a legally reviewed Country Pack for it [decide].">
         <Table testId="coverage" head={["State", "Profiles in use", "Required parameters missing", "National risk assessment reviewed", "State"]} rows={EU.map((st) => {
           const s = byState.get(st);

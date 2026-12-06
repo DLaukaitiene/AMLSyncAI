@@ -1,7 +1,7 @@
 /**
  * National risk assessment (NRA) summaries maintained by AMLSync [4 Dec 2026].
- * Content is bundled with the app (no runtime fetch) and scoped strictly by the office's member state:
- * never fall back to another country's content. Add a country by adding its JSON here.
+ * Content comes from the NraEdition table (uploaded in the Backoffice), with the JSON bundled here as the
+ * fallback, and is scoped strictly by the office's member state: never another country's content.
  */
 import LT from "@/content/nra/LT-2019-2022.json";
 
@@ -17,10 +17,27 @@ export interface NraCard {
 }
 export interface Nra { id: string; memberState: string; publisher: string; publishedOn: string; periodCovered: string; sourceUrl: string; contentVersion: number; sectorCards: Record<string, Omit<NraCard, "key">> }
 
-const ALL: Nra[] = [LT as unknown as Nra];
+const BUNDLED: Nra[] = [LT as unknown as Nra];
+/** Editions loaded from the database (newest per country); set by src/lib/server/nra-store.ts. */
+let stored: Nra[] = [];
+export function setStoredNra(list: Nra[]) { stored = list; }
 
 export function nraFor(memberState: string): Nra | null {
-  return ALL.find((n) => n.memberState === memberState) ?? null;
+  return stored.find((n) => n.memberState === memberState) ?? BUNDLED.find((n) => n.memberState === memberState) ?? null;
+}
+
+/** Checks an uploaded edition before it is stored; returns the problems in plain words. */
+export function checkNraUpload(x: unknown): { ok: true; nra: Nra } | { ok: false; problems: string[] } {
+  const n = x as Partial<Nra> | null;
+  const problems: string[] = [];
+  if (!n || typeof n !== "object") return { ok: false, problems: ["Not a JSON object."] };
+  if (typeof n.id !== "string" || n.id.length < 3) problems.push("id: the edition name, e.g. LT-2019-2022.");
+  if (typeof n.memberState !== "string" || !/^[A-Z]{2}$/.test(n.memberState)) problems.push("memberState: 2 capital letters, e.g. LT.");
+  if (!Number.isInteger(n.contentVersion) || (n.contentVersion as number) < 1) problems.push("contentVersion: a whole number, 1 or more.");
+  for (const k of ["publisher", "publishedOn", "periodCovered", "sourceUrl"] as const) if (typeof n[k] !== "string" || !n[k]) problems.push(`${k}: required text.`);
+  if (!n.sectorCards || typeof n.sectorCards !== "object" || !Object.keys(n.sectorCards).length) problems.push("sectorCards: at least one sector.");
+  else for (const [k, c] of Object.entries(n.sectorCards)) if (!c || typeof (c as NraCard).summary?.en !== "string") problems.push(`sectorCards.${k}: needs summary.en.`);
+  return problems.length ? { ok: false, problems } : { ok: true, nra: n as Nra };
 }
 
 /** Cards for the firm's sectors, plus related cards (HVG → precious metals, art → HVG, lawyers → notaries only if the firm says so). */

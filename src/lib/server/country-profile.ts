@@ -4,6 +4,7 @@ import { countryProfileSchema, type CountryProfile } from "@/lib/rules/country-p
 import { professionOf, resolvePack } from "@/lib/country-pack";
 import { applyPack } from "@/lib/country-pack/apply";
 import { toIsoDate } from "@/lib/rules/dates";
+import { ensureNraLoaded } from "./nra-store";
 
 /** Latest home-state Country Profile version for the firm (spec §3A). */
 export async function currentProfile(tx: Tx, firmId: string, officeId: string | null = null): Promise<{ version: number; profile: CountryProfile; saved: CountryProfile; createdAt: Date; source: string | null }> {
@@ -12,6 +13,7 @@ export async function currentProfile(tx: Tx, firmId: string, officeId: string | 
     orderBy: { version: "desc" },
   });
   if (!v) throw new Error("Firm has no Country Profile");
+  await ensureNraLoaded();
   const firm = await tx.firm.findUnique({ where: { id: firmId }, select: { sectors: true, profession: true } });
   const saved = countryProfileSchema.parse(v.data);
   const today = toIsoDate(new Date());
