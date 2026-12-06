@@ -16,17 +16,17 @@ export default function Home() {
   return (
     <div className="space-y-16">
       <section className="overflow-hidden rounded-3xl bg-navy px-6 py-14 text-white sm:px-12 sm:py-20">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-brand">EU AMLR · applies from {EU_CORE.applicationDate}</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-brand">AML compliance for gatekeepers · EU rules from {EU_CORE.applicationDate}</p>
         <h1 className="max-w-3xl text-4xl leading-tight text-white sm:text-5xl">
           Anti-money-laundering compliance, <span className="text-brand">without the paperwork</span>
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-white/75">
-          For accountants, real estate agents, lawyers, high-value goods traders and every other obliged entity under Regulation (EU) 2024/1624.
+          Built for gatekeepers: the accountants, real estate agents, lawyers, high-value goods traders and other firms the EU AML rules apply to.
           Onboard clients, check identities, screen, assess risk and keep the records your supervisor asks for.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/signup" className="rounded-full bg-brand px-6 py-3 font-semibold text-brand-ink hover:brightness-105">Start {TRIAL_DAYS}-day free trial</Link>
-          <Link href="/pricing" className="rounded-full border-2 border-white/35 px-6 py-3 font-semibold text-white hover:border-white">See pricing</Link>
+          <Link href="/contact?topic=demo" className="rounded-full border-2 border-white/35 px-6 py-3 font-semibold text-white hover:border-white">Book a demo</Link>
         </div>
         <p className="mt-4 text-sm text-white/55">From €{(PLANS.solo.monthlyCents! / 100).toFixed(0)} per month. No card needed.</p>
       </section>

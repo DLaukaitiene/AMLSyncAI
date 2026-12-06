@@ -1,9 +1,11 @@
+import { CONTROLS as BWRA_CONTROLS, QUESTIONS as BWRA_QUESTIONS, type Meta } from "@/lib/firm/bwra";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import type { Tx } from "./db";
 import { audit } from "./audit";
 import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
+import { flagProgramIfChanged } from "./program-changes";
 import { assess, riskAssessmentDoc, type Answers } from "@/lib/firm/risk-assessment";
 import { buildPolicy, buildProcedures } from "@/lib/firm/policy-builder";
 import { dpiaDoc, privacyNoticeDoc } from "@/lib/firm/privacy";
@@ -15,7 +17,7 @@ import { addYears, toIsoDate } from "@/lib/rules/dates";
 type Ctx = { firmId: string; userId: string };
 
 // ---------------------------------------------------------------------------
-// Firm risk assessment
+// Business Risk Assessment
 // ---------------------------------------------------------------------------
 
 export async function draftRiskAssessment(tx: Tx, ctx: Ctx) {
@@ -46,7 +48,7 @@ export async function riskAssessmentAsDoc(tx: Tx, firmId: string, id: string): P
   const { profile } = await currentProfile(tx, firmId);
   const answers = ra.answers as Answers;
   const approval = ra.approvalId ? await tx.approval.findUnique({ where: { id: ra.approvalId }, include: { user: true } }) : null;
-  return riskAssessmentDoc(
+  const doc = riskAssessmentDoc(
     { name: firm.name, sectors: firm.sectors, memberState: firm.homeState },
     answers,
     assess(answers, profile.nationalRiskAssessmentReviewed, profile.additionalEddCases.map((c) => c.description)),
@@ -56,12 +58,24 @@ export async function riskAssessmentAsDoc(tx: Tx, firmId: string, id: string): P
       approvedBy: approval ? `${approval.user.name} on ${toIsoDate(approval.createdAt)}` : undefined,
     },
   );
+  // Audit record: data basis and where each answer came from (calculated, estimated, changed with a reason).
+  const meta = (ra.answerMeta ?? {}) as unknown as Meta;
+  const basis = ra.path === "A" && ra.dataSnapshotAt
+    ? `Based on AMLSync data · ${(ra.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · as of ${toIsoDate(ra.dataSnapshotAt)}${ra.readiness === "PARTIAL" && ra.coveragePct ? ` · firm estimates ${ra.coveragePct}% of its clients are in AMLSync` : ""}`
+    : ra.path === "B" ? "Based on the firm's estimates (best knowledge)" : null;
+  if (basis) doc.meta.push(basis);
+  if (Object.keys(meta).length) {
+    const src: Record<string, string> = { CALCULATED: "Calculated from data", PREFILLED: "Suggested, confirmed", USER: "Firm's answer", NOT_APPLICABLE: "Not applicable to the firm's profession" };
+    doc.sections.push({ id: "sources", heading: "Answer sources", blocks: [{ table: { head: ["Question", "Source", "Basis or reason"], rows: [...BWRA_QUESTIONS.map((q) => [q.label, q.key, meta[q.key]] as const), ...BWRA_CONTROLS.map((c) => [c.label, c.key, meta[c.key]] as const)].filter(([, , m]) => m).map(([label, , m]) => [label, m!.overrideReason ? "Calculated, changed by the firm" : src[m!.source] ?? m!.source, m!.overrideReason ? `${m!.overrideReason} (${m!.answeredBy ?? ""}; calculated: ${m!.calcBasis ?? ""})` : m!.calcBasis ?? (m!.answeredBy ? `${m!.answeredBy}, ${m!.answeredAt?.slice(0, 10) ?? ""}` : "")]) } }] });
+  }
+  return doc;
 }
 
 /** Management approval (Art. 10): makes the assessment final and schedules the yearly review. */
 export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promise<{ ok: boolean; error?: string }> {
   const ra = await tx.firmRiskAssessment.findUniqueOrThrow({ where: { id } });
-  if (ra.status !== "DRAFT") return { ok: false, error: "Only a draft can be approved." };
+  if (ra.status !== "PENDING_APPROVAL" && ra.status !== "DRAFT") return { ok: false, error: "Only a draft can be approved." };
+  if (ra.path && !ra.checkedAt) return { ok: false, error: "The Compliance Officer checks it first." };
   const result = ra.result as { unanswered?: string[] };
   if (!result.unanswered || result.unanswered.length) return { ok: false, error: "Answer every question before approval." };
   const approval = await tx.approval.create({
@@ -72,11 +86,12 @@ export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promi
   await tx.task.updateMany({ where: { kind: { in: ["risk-assessment-review", "risk-assessment"] }, status: "OPEN" }, data: { status: "DONE" } });
   await upsertTask(tx, { firmId: ctx.firmId, kind: "risk-assessment-review", objectType: "FirmRiskAssessment", objectId: id, dueOn: addYears(toIsoDate(new Date()), 1), article: "Art. 10" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "approve", objectType: "FirmRiskAssessment", objectId: id, fields: ["status"] });
+  await flagProgramIfChanged(tx, ctx.firmId);
   return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
-// Policies and procedures
+// AML Program
 // ---------------------------------------------------------------------------
 
 export async function generatePolicies(tx: Tx, ctx: Ctx) {
@@ -92,7 +107,7 @@ export async function generatePolicies(tx: Tx, ctx: Ctx) {
   };
   const raResult = ra?.result as { overallResidual?: string; actions?: string[] } | undefined;
   const input = {
-    firm: { name: firm.name, sectors: firm.sectors, memberState: firm.homeState, onePersonFirm: users.length <= 1 },
+    firm: { name: firm.name, sectors: firm.sectors, memberState: firm.homeState, onePersonFirm: firm.size === 1 },
     officers: { complianceManager: officer("compliance-manager", "OWNER"), complianceOfficer: officer("compliance-officer", "COMPLIANCE_OFFICER") },
     riskLevel: raResult?.overallResidual,
     riskActions: raResult?.actions,
@@ -122,7 +137,7 @@ export async function editPolicySection(tx: Tx, ctx: Ctx, id: string, sectionId:
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "PolicyDocument", objectId: id, fields: [sectionId] });
 }
 
-/** Policy: management approval. Procedures: compliance manager (Owner role). Staff must re-acknowledge. */
+/** Policy: management approval. Procedures: Compliance Manager (Owner role). Staff must re-acknowledge. */
 export async function approvePolicy(tx: Tx, ctx: Ctx, id: string) {
   const d = await tx.policyDocument.findUniqueOrThrow({ where: { id } });
   if (d.status !== "DRAFT") throw new Error("Only a draft can be approved.");
@@ -130,12 +145,15 @@ export async function approvePolicy(tx: Tx, ctx: Ctx, id: string) {
   const approval = await tx.approval.create({
     data: { firmId: ctx.firmId, objectType: `PolicyDocument:${d.kind}`, objectId: id, decision: "APPROVED", userId: ctx.userId, role: "OWNER", euCoreVersion: d.euCoreVersion, countryProfileVersion: version },
   });
+  const replaced = await tx.policyDocument.findMany({ where: { kind: d.kind, status: "IN_FORCE" }, select: { id: true } });
   await tx.policyDocument.updateMany({ where: { kind: d.kind, status: "IN_FORCE" }, data: { status: "SUPERSEDED" } });
   const approver = await tx.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
   const today = toIsoDate(new Date());
   const doc = d.content as unknown as GeneratedDoc;
   const content = { ...doc, meta: [...doc.meta.filter((m) => !m.startsWith("Approved by")), `Approved by ${approver?.name ?? "management"} on ${today}` + (d.kind === "annual-report" ? "" : ` · Next review by ${addYears(today, 1)}`)] };
   await tx.policyDocument.update({ where: { id }, data: { status: "IN_FORCE", approvalId: approval.id, content: content as unknown as Prisma.InputJsonValue } });
+  // The review task of the version this one replaces is done.
+  if (replaced.length) await tx.task.updateMany({ where: { kind: { in: ["policy-review", "annual-report"] }, objectId: { in: replaced.map((r) => r.id) }, status: "OPEN" }, data: { status: "DONE" } });
   await upsertTask(tx, {
     firmId: ctx.firmId, kind: d.kind === "annual-report" ? "annual-report" : "policy-review", objectType: "PolicyDocument", objectId: id,
     dueOn: addYears(toIsoDate(new Date()), 1), article: d.kind === "annual-report" ? "Art. 11" : "Art. 9",

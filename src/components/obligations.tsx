@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { BookOpen, CircleCheck, CircleAlert, CircleDot, CircleHelp, CircleMinus, Clock3 } from "lucide-react";
+import { BookOpen, CircleCheck, CircleAlert, CircleDot, CircleMinus, Clock3 } from "lucide-react";
 import { obligation, type Obligation, type ObligationId } from "@/lib/obligations/catalog";
 import type { ObligationState, ObligationStatus } from "@/lib/obligations/evaluate";
-import { LawRef } from "@/components/law-ref";
 
 const STATE: Record<ObligationState, { label: string; cls: string; icon: typeof CircleCheck }> = {
   done: { label: "In order", cls: "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-200", icon: CircleCheck },
   todo: { label: "To do", cls: "bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-yellow-200", icon: CircleDot },
-  pending: { label: "Pending", cls: "bg-orange-100 text-orange-900 dark:bg-orange-900/40 dark:text-orange-200", icon: Clock3 },
+  pending: { label: "Awaiting approval", cls: "bg-orange-100 text-orange-900 dark:bg-orange-900/40 dark:text-orange-200", icon: Clock3 },
+  blocked: { label: "Dependency", cls: "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200", icon: Clock3 },
   overdue: { label: "Act now", cls: "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200", icon: CircleAlert },
   na: { label: "Not needed", cls: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", icon: CircleMinus },
 };
@@ -28,7 +28,7 @@ export function ObligationCard({ o, status, note, children }: { o: Obligation; s
       </div>
       <p className="text-sm text-muted">{o.what}</p>
       {note && <p className="text-xs text-muted">{note}</p>}
-      <p className={`text-sm font-medium ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : ""}`}>{status.detail}</p>
+      <p className={`whitespace-pre-line text-sm font-medium ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : ""}`}>{status.detail}</p>
       {children}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {status.state !== "na" && <Link href={o.action.href} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${status.state === "done" ? "border border-border hover:border-accent" : "bg-brand text-brand-ink hover:brightness-105"}`}>{o.action.label}</Link>}
@@ -46,7 +46,7 @@ export function ObligationRow({ o, status, children }: { o: Obligation; status: 
       <span className="sm:w-24"><StateBadge state={status.state} /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{o.title}</span>
-        <span className={`block text-sm ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : "text-muted"}`}>{status.detail}</span>
+        <span className={`block whitespace-pre-line text-sm ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : "text-muted"}`}>{status.detail}</span>
         {children}
       </span>
       <span className="flex flex-wrap items-center gap-2">
@@ -60,7 +60,8 @@ export function ObligationRow({ o, status, children }: { o: Obligation; status: 
 const MARK: Record<ObligationState, { label: string; cls: string; icon: typeof CircleCheck }> = {
   done: { label: "Done", cls: "text-green-700 dark:text-green-400", icon: CircleCheck },
   todo: { label: "To do", cls: "text-yellow-700 dark:text-yellow-300", icon: CircleDot },
-  pending: { label: "Pending", cls: "text-orange-700 dark:text-orange-300", icon: Clock3 },
+  pending: { label: "Awaiting approval", cls: "text-orange-700 dark:text-orange-300", icon: Clock3 },
+  blocked: { label: "Dependency", cls: "text-red-700 dark:text-red-300", icon: Clock3 },
   overdue: { label: "Act now", cls: "text-red-700 dark:text-red-300", icon: CircleAlert },
   na: { label: "Not needed", cls: "text-slate-500 dark:text-slate-400", icon: CircleMinus },
 };
@@ -71,24 +72,16 @@ export function ObligationItem({ o, status, children }: { o: Obligation; status:
   return (
     <li className="py-3" data-testid={`obligation-${o.id}`} data-state={status.state}>
       <div className="flex items-start justify-between gap-3">
-        <details className="group min-w-0">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold marker:hidden">
-            {o.title}
-            <CircleHelp aria-label="What does this mean?" className="h-4 w-4 shrink-0 text-accent" />
-          </summary>
-          <div className="mt-1 space-y-1 rounded-lg bg-surface p-3 text-sm text-muted">
-            <p>{o.what}</p>
-            <p><span className="font-medium text-foreground">When: </span>{o.when}</p>
-            <Link href={`/app/obligations#${o.id}`} className="text-accent underline">How to do it, step by step</Link> <LawRef basis={o.article} />
-          </div>
-        </details>
-        <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${m.cls}`}><m.icon aria-hidden className="h-5 w-5" /><span>{m.label}</span></span>
+        {/* No (?) here: the link below leads to the page that explains and does it [28 Nov 2026]. */}
+        <span className="min-w-0 font-semibold">{o.title}</span>
+        <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${m.cls}`}><m.icon aria-hidden className="h-5 w-5 shrink-0" /><span className="whitespace-pre-line leading-tight">{m.label}</span></span>
       </div>
-      <p className={`mt-1 text-sm ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : "text-muted"}`}>{status.detail}</p>
+      <p className={`mt-1 whitespace-pre-line text-sm ${status.state === "overdue" ? "text-red-800 dark:text-red-300" : "text-muted"}`}>{status.detail}</p>
       {children}
       {status.state !== "na" && (
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href={o.action.href} className="font-semibold text-accent hover:underline">{o.action.label} →</Link>
+          {status.state === "blocked" && status.fix && <Link href={status.fix.href} className="font-semibold text-accent hover:underline">{status.fix.label} →</Link>}
+          <Link href={o.action.href} className={status.state === "blocked" && status.fix ? "text-accent hover:underline" : "font-semibold text-accent hover:underline"}>{o.action.label} →</Link>
           {o.secondary && <Link href={o.secondary.href} className="text-accent hover:underline">{o.secondary.label} →</Link>}
         </p>
       )}
@@ -109,18 +102,14 @@ export function ObligationBox({ title, open, children }: { title: string; open: 
   );
 }
 
-/** "Your duty" callout at the top of a page: the obligation behind it, in one or two sentences. */
+/** "Your duty" line at the top of a working page: the duty in one sentence, details behind (?). */
 export function DutyNote({ id, extra }: { id: ObligationId; extra?: React.ReactNode }) {
   const o = obligation(id);
   return (
-    <aside className="flex gap-3 rounded-2xl border border-accent/40 bg-brand/10 p-4 text-sm" aria-label="Your duty" data-testid="duty-note">
-      <BookOpen aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-      <div className="space-y-1">
-        <p><strong>Your duty: </strong>{o.duty}</p>
-        <p className="text-muted"><strong className="font-medium text-foreground">When: </strong>{o.when}</p>
-        {extra}
-        <p><Link href={`/app/obligations#${o.id}`} className="text-accent underline">How to do it, step by step</Link> <LawRef basis={o.article} /></p>
-      </div>
+    <aside className="flex items-center gap-2 rounded-xl border border-accent/30 bg-brand/10 px-3 py-2 text-sm" aria-label={o.dutyLabel ?? "Your duty"} data-testid="duty-note">
+      <BookOpen aria-hidden className="h-4 w-4 shrink-0 text-accent" />
+      <p className="min-w-0"><strong>{o.dutyLabel ?? "Your duty"}: </strong>{o.duty}</p>
+      {extra}
     </aside>
   );
 }

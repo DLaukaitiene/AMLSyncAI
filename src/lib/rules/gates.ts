@@ -153,7 +153,7 @@ export function openMatterItems(m: MatterState): GateItem[] {
     }
     for (const i of openCddItems(f)) items.push({ ...i, id: `${f.partyId}:${i.id}`, message: `${f.role}: ${i.message}` });
   }
-  if (m.transactionHold) items.push({ id: "hold", message: "Transaction on hold pending FIU (3 working days).", article: "Art. 71", absolute: true });
+  if (m.transactionHold) items.push({ id: "hold", message: "Transaction on hold: don't carry it out until it's reported; then wait 3 working days for the FIU's instruction.", article: "Art. 71", absolute: true });
   if (m.sanctionsBlocked) items.push({ id: "sanctions-block", message: "Case blocked by a sanctions hit.", article: "Reg. 269/2014", absolute: true });
   return items;
 }

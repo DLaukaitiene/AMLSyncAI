@@ -5,17 +5,21 @@ import { adminDb } from "@/lib/server/db";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/server/tickets";
 import { createTicketAction } from "./actions";
+import { PageTitle, Help } from "@/components/help";
 
-export default async function SupportPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function SupportPage({ searchParams }: { searchParams: Promise<{ q?: string; subject?: string; text?: string }> }) {
   const s = await requireUser();
-  const q = (await searchParams).q?.trim().slice(0, 100) ?? "";
+  const sp = await searchParams;
+  const q = sp.q?.trim().slice(0, 100) ?? "";
+  // Pre-filled from links such as "Report an error" on the Country Profile.
+  const preSubject = sp.subject?.slice(0, 150) ?? "";
+  const preText = sp.text?.slice(0, 1000) ?? "";
   const found = q ? searchHelp(q) : [];
   const tickets = await adminDb.ticket.findMany({ where: { firmId: s.firm.id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, number: true, subject: true, status: true, createdAt: true, userId: true } });
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Help Centre</h1>
-        <p className="text-sm text-muted">Guides for every part of the app, and a direct line to the AMLSync team.</p>
+        <PageTitle className="text-3xl" help={<>Guides for every part of the app, and a direct line to the AMLSync team.</>}>Help Centre</PageTitle>
       </div>
       <form role="search" aria-label="Search help articles" className="flex gap-2">
         <input name="q" defaultValue={q} placeholder="Search help, e.g. screening, invoice, trust" aria-label="Search help articles" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
@@ -40,7 +44,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       )}
       <div className="space-y-1" id="request">
         <h2 className="text-lg font-semibold">Contact support</h2>
-        <p className="text-sm text-muted">Ask the AMLSync team. We answer blocking problems within 1 hour and other questions within 1 business day. Describe the problem without client names, ID numbers or case details: AMLSync never needs your clients&apos; data to help.</p>
+        <div className="flex items-start gap-2 text-sm text-muted"><p>Ask the AMLSync team. Don&apos;t include client names or ID numbers.</p><Help>We answer blocking problems within 1 hour and other questions within 1 business day. AMLSync never needs your clients&apos; data to help, so leave out names, ID numbers and case details.</Help></div>
       </div>
       <section className="space-y-2">
         <h2 className="font-semibold">Your firm&apos;s requests</h2>
@@ -52,9 +56,9 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <section className="space-y-2">
         <h2 className="font-semibold">New request</h2>
         <ActionForm action={createTicketAction}>
-          <Field label="Subject" name="subject" required />
+          <Field label="Subject" name="subject" required defaultValue={preSubject} />
           <Field label="Topic" name="category"><select name="category" aria-label="Topic" className="w-full rounded border border-border bg-background px-3 py-2 text-sm">{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}</select></Field>
-          <Field label="What happened?" name="text"><textarea name="text" aria-label="What happened?" rows={5} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" /></Field>
+          <Field label="What happened?" name="text"><textarea name="text" aria-label="What happened?" rows={5} defaultValue={preText} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="blocking" /> This stops us from onboarding clients or meeting a deadline</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmNoClientData" /> I confirm the text contains no client data</label>
           <Submit>Send to AMLSync</Submit>

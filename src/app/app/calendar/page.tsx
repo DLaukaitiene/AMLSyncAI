@@ -7,7 +7,6 @@ import { bucket, type CalendarBucket } from "@/lib/rules/deadlines";
 import { toIsoDate } from "@/lib/rules/dates";
 import { can } from "@/lib/auth/permissions";
 import { TASK_KIND as KIND, taskHref } from "@/lib/tasks/labels";
-import { LawRef } from "@/components/law-ref";
 
 
 const TITLES: Record<CalendarBucket, string> = { overdue: "Overdue", "due-30-days": "Due in the next 30 days", later: "Later", done: "Done" };
@@ -37,7 +36,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Compliance Calendar</h1>
+        <h1 className="text-3xl">Compliance Calendar</h1>
         <Link href={show === "done" ? "/app/calendar" : "/app/calendar?show=done"} className="text-sm text-accent underline">{show === "done" ? "Show open" : "Show done"}</Link>
       </div>
       <p className="text-sm text-muted">Every deadline uses your Country Profile&apos;s working days and holidays.</p>
@@ -49,7 +48,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             {groups.get(b)!.map((t) => (
               <li key={t.id} className="flex justify-between px-4 py-2">
                 <Link href={href(t)} className="text-accent underline">{KIND[t.kind] ?? t.kind}</Link>
-                <span className="text-muted">{toIsoDate(t.dueOn)}</span> <LawRef basis={t.article} />
+                <span className="text-muted">{toIsoDate(t.dueOn)}</span>
               </li>
             ))}
           </ul>

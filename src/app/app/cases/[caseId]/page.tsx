@@ -8,11 +8,9 @@ import { decryptField } from "@/lib/server/crypto";
 import { CASE_LABELS, readContent } from "@/lib/server/cases";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
-import { StepUpLink } from "@/components/step-up";
 import { ReportBlock } from "@/components/report-block";
 import { toIsoDate } from "@/lib/rules/dates";
 import { answerFiuAction, decideAction, fiuInstructionAction, noteAction, resolveDiscrepancyAction, sanctionsNoticeAction } from "../actions";
-import { LawRef } from "@/components/law-ref";
 
 const PROFESSIONS = ["ACCOUNTANT", "LEGAL"];
 
@@ -42,8 +40,8 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
   return (
     <div className="max-w-4xl space-y-6">
       <div className="space-y-1">
-        <p className="text-sm text-muted">Investigation · {c.status}{c.decision ? ` · decision: ${c.decision}` : ""}</p>
-        <h1 className="text-2xl font-semibold">{CASE_LABELS[c.type]}</h1>
+        <p className="text-sm text-muted">Suspicion · {c.status}{c.decision ? ` · decision: ${c.decision}` : ""}</p>
+        <h1 className="text-3xl">{CASE_LABELS[c.type]}</h1>
         <p className="text-sm">Opened {c.createdAt.toISOString().slice(0, 10)}{c.dueOn ? ` · due ${toIsoDate(c.dueOn)}` : ""}</p>
       </div>
 
@@ -87,30 +85,35 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
       {c.type === "INTERNAL_SUSPICION" && c.status === "open" && (
         <section className="space-y-3 rounded-xl border border-border p-4">
-          <h2 className="font-semibold">Decision <LawRef basis="Art. 69" why="Report to the FIU promptly when you know or suspect money laundering or terrorist financing." /></h2>
+          <h2 className="font-semibold">Decision</h2>
           <ActionForm action={decideAction.bind(null, caseId)} className="space-y-3">
             <fieldset className="space-y-1 text-sm">
-              <label className="flex items-center gap-2"><input type="radio" name="decision" value="report" /> Report to the FIU</label>
+              <label className="flex items-center gap-2"><input type="radio" name="decision" value="report" /> Report to the FIU{profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` (through the ${profile.sroReportingRoute.body}, which forwards it)` : ""}</label>
               <label className="flex items-center gap-2"><input type="radio" name="decision" value="no-report" /> Don&apos;t report (no grounds for suspicion)</label>
               {firm.sectors.some((x) => PROFESSIONS.includes(x)) && (
                 <label className="flex items-center gap-2">
-                  <input type="radio" name="decision" value="privilege" /> Don&apos;t report: privilege exemption applies (ascertaining the legal position or defending the client) <LawRef basis="Art. 70(2)" />{profile.privilegeNarrowing.enabled ? " — check the narrowed cases in your Country Profile" : ""}
+                  <input type="radio" name="decision" value="privilege" /> Don&apos;t report: professional confidentiality applies
                 </label>
+              )}
+              {firm.sectors.some((x) => PROFESSIONS.includes(x)) && (
+                <p className="ml-6 text-xs text-muted" data-testid="privilege-info">
+                  Lawyers, and tax advisers or accountants giving legal advice, don&apos;t have to report what they learn while working out a client&apos;s legal position or defending them in court. It doesn&apos;t apply if you know the client is asking for advice in order to launder money.
+                  {profile.privilegeNarrowing.enabled && profile.privilegeNarrowing.transactionTypes.length ? ` In your country it doesn't cover: ${profile.privilegeNarrowing.transactionTypes.join(", ")}.` : ""}
+                </p>
               )}
             </fieldset>
             {c.matterIds.length > 0 && (
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked /> Hold the related transaction (3 working days unless the FIU instructs otherwise) <LawRef basis="Art. 71" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked /> Hold the related transaction</label>
             )}
             <Field label="Reasons" name="reasons" required hint="Kept for the supervisor, whatever the decision." />
             <Submit>Record decision</Submit>
-            <StepUpLink />
           </ActionForm>
         </section>
       )}
 
       {c.holdEndsOn && (
         <section className="space-y-2 rounded-xl border border-border p-4 text-sm">
-          <h2 className="font-semibold">Transaction hold <LawRef basis="Art. 71" /></h2>
+          <h2 className="font-semibold">Transaction hold</h2>
           <p>
             {c.fiuInstruction === "stop" ? "The FIU instructed you not to proceed. The case stays blocked." :
               c.fiuInstruction === "proceed" ? "The FIU allowed the transaction to proceed." :

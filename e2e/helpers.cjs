@@ -15,9 +15,10 @@ async function signupFirm(browser, { code, company, email, sector, state = "LT" 
   await p.goto(BASE + "/signup");
   await p.getByLabel("Invitation code *", { exact: true }).fill(code);
   await p.getByLabel("Company name *", { exact: true }).fill(company);
-  await p.getByLabel("Country where your firm is established").fill(state);
+  await p.getByLabel("EU country where your firm is established").fill(state);
   await p.locator("select[name=sector]").selectOption(sector);
   if (sector === "OTHER") await p.locator("input[name=sectorOther]").fill("Compliance software provider");
+  await p.getByLabel("Number of staff (including you) *", { exact: true }).fill("1");
   await p.getByLabel("Your name *", { exact: true }).fill("Owner of " + company);
   await p.getByLabel("Company email *", { exact: true }).fill(email);
   await p.getByLabel("Password *", { exact: true }).fill("correct horse battery staple");
@@ -43,6 +44,10 @@ async function signupFirm(browser, { code, company, email, sector, state = "LT" 
 /** Submits the form containing `buttonName` and waits for its status/alert message. */
 async function submit(p, buttonName, expect) {
   await p.getByRole("button", { name: buttonName, exact: true }).first().click();
+  // Actions with consequences show a warning first: confirm it (the app no longer asks to re-authenticate).
+  const box = p.getByTestId("confirm-box").first();
+  const shown = await box.waitFor({ timeout: 4000 }).then(() => true, () => false);
+  if (shown) await box.getByRole("button", { name: "Confirm" }).click();
   if (!expect) return;
   try {
     await p.getByText(expect).first().waitFor({ timeout: 15000 });
@@ -52,10 +57,17 @@ async function submit(p, buttonName, expect) {
   }
 }
 
+/** AML Program: open the generate panel, confirm the three sources are up to date, generate. */
+async function generateProgram(p, expect) {
+  await p.getByTestId("generate-program").click();
+  for (const l of ["Company Profile", "Business Risk Assessment", "Country Profile"]) await p.getByRole("checkbox", { name: new RegExp(l) }).check();
+  await submit(p, "Generate", expect);
+}
+
 /** Opens a <details> section by its summary text. Clicking the summary would close a section that is already open. */
 async function openSection(p, summaryText) {
   const d = p.locator("details", { has: p.getByText(summaryText, { exact: true }) });
   if (await d.count()) await d.first().evaluate((el) => { el.open = true; });
 }
 
-module.exports = { BASE, totp, lastMail, log, openSection, signupFirm, submit };
+module.exports = { BASE, totp, lastMail, log, openSection, signupFirm, submit, generateProgram };

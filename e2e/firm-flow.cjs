@@ -2,7 +2,7 @@
 // Firm risk assessment and Policy Builder end-to-end (spec §4.1, §4.8, §11.2, §11.3).   CODE=… node e2e/firm-flow.cjs
 const { chromium } = require("playwright");
 const fs = require("fs");
-const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cjs");
 
 (async () => {
   const b = await chromium.launch();
@@ -10,42 +10,46 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Apskaita ir mokesčiai UAB", email: "owner@apskaita.lt", sector: "ACCOUNTANT" });
   p.on("pageerror", (e) => errors.push(e.message));
 
-  // Firm profile: adding a sector triggers a risk-assessment review
-  await p.goto(BASE + "/app/firm");
-  await p.getByLabel("Trader in high-value goods").check();
-  await submit(p, "Save firm profile", "review the risk assessment before you start");
+  // Company Profile: adding a sector triggers a risk-assessment review
+  await p.goto(BASE + "/app/settings/firm");
+  await p.getByLabel("Sector").selectOption("HVG_TRADER");
+  await submit(p, "Save Company Profile", "review your Business Risk Assessment");
   await p.goto(BASE + "/app/calendar");
-  await p.getByText("Review the business-wide risk assessment").waitFor();
+  await p.getByText("Review the Business Risk Assessment").waitFor();
   log("new sector → risk-assessment review task");
 
-  // Risk assessment
-  await p.goto(BASE + "/app/firm");
-  if ((await p.getByTestId("hub-risk-assessment").getAttribute("data-state")) !== "todo") throw new Error("risk assessment should start as To do");
-  await p.getByTestId("hub-risk-assessment").getByText("To do").waitFor();
+  // Risk assessment: Data check first; a new firm answers every question from its own knowledge
   await p.goto(BASE + "/app/firm/risk-assessment");
-  await submit(p, "Start the risk assessment", null);
-  await p.getByRole("heading", { name: /Draft version 1/ }).waitFor();
-  for (const name of await p.locator("input[type=radio]").evaluateAll((els) => [...new Set(els.map((e) => e.name))])) {
-    const opts = p.locator(`input[type=radio][name="${name}"]`);
-    // risk questions: second option; controls: last option (fully in place)
-    if (name.startsWith("k-")) await opts.last().check(); else await opts.nth(1).check();
+  await p.getByText("Step 1 of 6 · Data check").waitFor();
+  await p.getByRole("radio", { name: /new firm/ }).click();
+  await p.getByRole("button", { name: "Continue" }).click();
+  await p.getByText(/Step 2 of 6 ·/).waitFor();
+  const answerCards = async () => {
+    for (const card of await p.locator("[data-testid^=q-]").all()) {
+      const id = await card.getAttribute("data-testid");
+      if (id === "q-geo") await card.getByRole("button", { name: "Links to Russia or Belarus" }).click(); // one very high factor
+      else if (id.startsWith("q-k-")) await card.getByRole("radio", { name: "Yes" }).click();
+      else await card.getByRole("radio").nth(1).click();
+      await p.getByText("All answers saved").waitFor();
+    }
+  };
+  for (let step = 0; step < 4; step++) {
+    await answerCards();
+    await p.getByRole("button", { name: "Next" }).click();
   }
-  await p.locator('input[name="g-ru-by"]').nth(3).check(); // one very high factor
-  await submit(p, "Save and calculate", "Ready for management approval");
-  await p.getByRole("heading", { name: "Result (draft)" }).waitFor();
-  const result = await p.locator("article").first().innerText();
-  if (!/Sanctions evasion/.test(result) || !/Action plan/.test(result)) throw new Error("result: " + result.slice(0, 400));
-  log("result:", result.match(/Overall residual risk\s*\S+/)?.[0]);
+  await p.getByTestId("bwra-review").waitFor();
+  await answerCards(); // controls are filled in by AMLSync; only the independent review is asked here
+  await p.getByTestId("risk-meter").first().waitFor();
+  await submit(p, "Mark as checked", "Compliance Manager can now approve");
+  await submit(p, "Approve", /In force: version 1/);
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Download PDF" }).first().click()]);
   const pdf = fs.readFileSync(await dl.path());
   if (pdf.subarray(0, 5).toString() !== "%PDF-" || pdf.length < 5000) throw new Error("bad PDF");
-  log("PDF downloaded:", pdf.length, "bytes");
-  await submit(p, "Approve (management)", /In force: version 1/);
-  log("approved by management; in force");
+  log("risk assessment answered card by card, checked, approved; PDF", pdf.length, "bytes");
 
   // Policies
   await p.goto(BASE + "/app/firm/policies");
-  await submit(p, "Generate new version", /Draft: AML\/CTF policy v1/);
+  await generateProgram(p, /Draft: AML\/CTF policy v1/);
   const draft = await p.locator("section", { hasText: "Draft: AML/CTF policy v1" }).innerText();
   for (const h of ["Risk assessment", "Customer due diligence", "Targeted financial sanctions", "Reporting of suspicions", "Outsourcing and reliance", "Record retention", "Compliance monitoring", "Employee integrity", "Internal communication", "Training"]) {
     if (!draft.includes(h)) throw new Error("policy missing " + h);
@@ -58,8 +62,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await sec.getByRole("button", { name: "Save section" }).last().click();
   await p.getByText("plus a sector module for HVG sales staff").first().waitFor();
   log("section edited");
-  await p.goto(BASE + "/app/firm");
-  await submit(p, "Switch AI drafting on", "AI drafting switched on.");
+  // AI drafting is on by default.
   await p.goto(BASE + "/app/firm/policies");
   await sec.getByText("Edit sections").click();
   await sec.getByRole("button", { name: "Improve with AI" }).first().click();
@@ -73,14 +76,6 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
     await p.getByRole("heading", { name: `In force: ${title} v1` }).waitFor();
   }
   log("policy and procedures approved and in force");
-  await p.goto(BASE + "/app/firm");
-  const hub = async (k) => p.getByTestId(`hub-${k}`).getAttribute("data-state");
-  if ((await hub("risk-assessment")) !== "done" || (await hub("policies")) !== "done") throw new Error("hub statuses after approval: " + (await hub("risk-assessment")) + "/" + (await hub("policies")));
-  await p.getByTestId("hub-risk-assessment").getByText(/Next review (in \d+ days|due today|due tomorrow)/).waitFor();
-  await p.getByTestId("hub-policies").getByText(/Next review (in \d+ days|due today|due tomorrow)/).waitFor();
-  if (/Art\. ?\d/.test(await p.locator("main").innerText())) throw new Error("article numbers still shown on the Compliance Hub");
-  log("Compliance Hub: done, with the next yearly review date; no article numbers");
-  await p.goto(BASE + "/app/firm/policies");
   await p.locator("section", { hasText: "In force: AML/CTF policy v1" }).getByRole("button", { name: /I have read and will follow this policy/ }).click();
   await p.locator("section", { hasText: "In force: AML/CTF policy v1" }).getByText("You acknowledged this version.").waitFor();
   log("acknowledged by the user");
@@ -91,7 +86,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   log("policy PDF:", pdf2.length, "bytes");
 
   // New version: regenerating creates v2 draft while v1 stays in force
-  await submit(p, "Generate new version", /Draft: AML\/CTF policy v2/);
+  await generateProgram(p, /Draft: AML\/CTF policy v2/);
   log("new version v2 drafted; v1 stays in force until approved");
 
   console.log("page errors:", errors);

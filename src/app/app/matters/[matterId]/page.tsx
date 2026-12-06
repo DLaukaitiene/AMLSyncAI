@@ -5,12 +5,10 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { openMatterItems, requiredRoles } from "@/lib/rules/gates";
 import { ActionForm, CountryField, Field, SelectWithOther, Submit } from "@/components/form";
-import { StepUpLink } from "@/components/step-up";
 import { PartyFields } from "@/components/party-fields";
 import { addPartyAction, addTransactionAction, completeMatterAction, matterState } from "../actions";
 import { raiseSuspicionAction } from "../../cases/actions";
 import { RaiseSuspicion } from "@/components/raise-suspicion";
-import { LawRef } from "@/components/law-ref";
 
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 const STATUS: Record<string, string> = { OPEN: "CDD in progress", COMPLETE: "Accepted", SDD: "Accepted (SDD)", EDD: "Accepted (EDD)", REFUSED: "Refused", TERMINATED: "Terminated" };
@@ -38,7 +36,7 @@ export default async function MatterPage({ params }: { params: Promise<{ matterI
     <div className="space-y-6">
       <div>
         <p className="text-sm text-muted">Case · {m.type === "OTHER" ? String((m.details as { typeOther?: string }).typeOther ?? "other") : m.type.toLowerCase().replace("_", " ")} · {m.status.toLowerCase().replace("_", " ")}</p>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <h1 className="text-3xl">{m.title}</h1>
         <p className="text-sm text-muted">{Object.entries(det).filter(([k]) => k !== "transferApprovedAt").map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
         {m.status === "ON_HOLD" && <p className="text-sm text-red-700 dark:text-red-300">On hold: a sanctions match or a pending suspicion report blocks this case.</p>}
       </div>
@@ -114,7 +112,7 @@ export default async function MatterPage({ params }: { params: Promise<{ matterI
         <section className="space-y-3 rounded-xl border border-border p-4">
           <h2 className="font-semibold">{items.length ? "Open before completion" : "Ready"}</h2>
           {items.length > 0 && (
-            <ul className="list-disc pl-5 text-sm">{items.map((i) => <li key={i.id}>{i.message} <LawRef basis={i.article} /></li>)}</ul>
+            <ul className="list-disc pl-5 text-sm">{items.map((i) => <li key={i.id}>{i.message}</li>)}</ul>
           )}
           {can(s.user.roles, "client.accept") && (
             <div className="flex flex-wrap gap-6">
@@ -123,13 +121,11 @@ export default async function MatterPage({ params }: { params: Promise<{ matterI
                   <p className="text-sm text-muted">Estate agents: both parties must be verified after the offer is accepted and before funds or property move.</p>
                   {can(s.user.roles, "gate.override") && items.length > 0 && <Field label="Override reason (Compliance Officer)" name="overrideReason" />}
                   <Submit variant="secondary">Allow funds / property transfer</Submit>
-                  <StepUpLink />
                 </ActionForm>
               )}
               <ActionForm action={completeMatterAction.bind(null, matterId, "complete")} className="space-y-2">
                 {can(s.user.roles, "gate.override") && items.length > 0 && <Field label="Override reason (Compliance Officer)" name="overrideReason" />}
                 <Submit>Mark case completed</Submit>
-                <StepUpLink />
               </ActionForm>
             </div>
           )}

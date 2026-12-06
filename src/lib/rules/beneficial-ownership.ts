@@ -164,9 +164,9 @@ export function calculateBeneficialOwnership(
     const ctrl = controlByPerson.get(pid) ?? [];
     const reasons: string[] = [];
     if (effectivePct + EPS >= thresholdPct) {
-      reasons.push(`Owns ${effectivePct}% (threshold ${thresholdPct}%)`);
+      reasons.push(`Owns ${effectivePct}% (threshold ${thresholdPct}%), AMLR Art. 52`);
     }
-    for (const c of ctrl) reasons.push(`Control by other means (${c.type}): ${c.description}`);
+    for (const c of ctrl) reasons.push(`Control by other means (${c.type}): ${c.description}, AMLR Art. 53`);
     return {
       personId: pid,
       name: byId.get(pid)!.name,

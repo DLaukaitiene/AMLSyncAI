@@ -62,6 +62,16 @@ export const countryProfileSchema = z.object({
 
   workingWeekdays: z.array(z.number().int().min(1).max(7)).min(1).default([1, 2, 3, 4, 5]),
   holidays: z.array(isoDate).default([]),
+
+  /** Firm-level rules stricter than the Country Pack (never more relaxed), each with a reason [28 Nov 2026]. */
+  overrides: z.array(z.object({ fieldKey: z.string(), value: z.number(), reason: z.string().min(3), createdBy: z.string(), createdAt: z.string() })).default([]),
+  /** Who confirmed the firm reviewed the national risk assessment, for which edition, and when the next review is due. */
+  nraSignOff: z.object({ edition: z.string(), contentVersion: z.number().int().optional(), byName: z.string(), at: z.string(), dueOn: isoDate }).nullable().default(null),
+  /** The firm's own observations next to the national risk assessment (not an EDD trigger). */
+  /** The firm's own closure days, for its calendar only (never used for legal deadlines). */
+  firmClosureDays: z.array(isoDate).default([]),
+  /** The firm confirmed it checked these details (for this Country Pack version). */
+  confirmation: z.object({ byName: z.string(), at: z.string(), packVersion: z.number() }).nullable().default(null),
 });
 
 export type CountryProfileInput = z.input<typeof countryProfileSchema>;
@@ -80,26 +90,26 @@ export function findEuCoreRelaxations(p: CountryProfile): ProfileViolation[] {
   if (p.cashCapEUR > EU_CORE.cash.capEUR) {
     v.push({
       field: "cashCapEUR",
-      message: `The cash cap cannot exceed the EU cap of €${EU_CORE.cash.capEUR.toLocaleString("en")}. Member states may only set a lower cap.`,
+      message: `The cash cap cannot exceed the EU cap of €${EU_CORE.cash.capEUR.toLocaleString("en")} (AMLR Art. 80(1)). Member states may only set a lower cap.`,
     });
   }
   if (p.retentionYears < EU_CORE.records.retentionYears) {
     v.push({
       field: "retentionYears",
-      message: `Records must be kept for at least ${EU_CORE.records.retentionYears} years. National law may only require longer retention.`,
+      message: `Records must be kept for at least ${EU_CORE.records.retentionYears} years (AMLR Art. 77). National law may only require longer retention.`,
     });
   }
   if (p.fiuRequestWorkingDays > EU_CORE.reporting.fiuRequestWorkingDays) {
     v.push({
       field: "fiuRequestWorkingDays",
-      message: `FIU requests must be answered within ${EU_CORE.reporting.fiuRequestWorkingDays} working days. The FIU may only set a shorter deadline.`,
+      message: `FIU requests must be answered within ${EU_CORE.reporting.fiuRequestWorkingDays} working days (AMLR Art. 69). The FIU may only set a shorter deadline.`,
     });
   }
   for (const cat of p.higherRiskEntityCategories) {
     if (cat.boThresholdPct > EU_CORE.beneficialOwnership.thresholdPct) {
       v.push({
         field: "higherRiskEntityCategories",
-        message: `A beneficial-ownership threshold for "${cat.legalForm}" cannot be above ${EU_CORE.beneficialOwnership.thresholdPct}%.`,
+        message: `A beneficial-ownership threshold for "${cat.legalForm}" cannot be above ${EU_CORE.beneficialOwnership.thresholdPct}% (AMLR Art. 52).`,
       });
     }
   }
@@ -140,7 +150,7 @@ export function defaultCountryProfile(memberState: string): CountryProfile {
   return countryProfileSchema.parse({ ...(NATIONAL_DEFAULTS[memberState] ?? {}), memberState });
 }
 
-/** Where a firm's profile is less strict than the national starting values (shown on the Country Profile page). */
+/** Where a Company Profile is less strict than the national starting values (shown on the Country Profile page). */
 export function belowNationalDefaults(p: CountryProfile): string[] {
   const d = NATIONAL_DEFAULTS[p.memberState];
   if (!d) return [];

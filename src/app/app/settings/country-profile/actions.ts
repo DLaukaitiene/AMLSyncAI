@@ -2,13 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
-import { requireUser, hasRecentMfa } from "@/lib/server/session";
+import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { audit } from "@/lib/server/audit";
+import { flagProgramIfChanged } from "@/lib/server/program-changes";
 import { defaultCountryProfile, diffProfiles, parseCountryProfile, type CountryProfileInput } from "@/lib/rules/country-profile";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
+import { upsertTask } from "@/lib/server/cdd";
+import { addMonths, toIsoDate } from "@/lib/rules/dates";
 import { isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
+import { PACK_VERSION } from "@/lib/country-pack";
+import { nraFor, nraReviewCurrent } from "@/lib/country-pack/nra";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => (str(fd, k) === "" ? undefined : Number(str(fd, k)));
@@ -36,13 +41,13 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
     privilegeNarrowing: { enabled: fd.get("privilege.enabled") === "on", transactionTypes: lines(fd, "privilege.types") },
     cashCapEUR: num(fd, "cashCapEUR"),
     nationalCashReport: {
-      enabled: fd.get("cashReport.enabled") === "on",
+      enabled: num(fd, "cashReport.thresholdEUR") != null,
       thresholdEUR: num(fd, "cashReport.thresholdEUR"),
       deadlineWorkingDays: num(fd, "cashReport.deadlineWorkingDays"),
     },
     thresholdReportDeadlineWorkingDays: num(fd, "thresholdReportDeadlineWorkingDays") ?? null,
     fiuRequestWorkingDays: num(fd, "fiuRequestWorkingDays"),
-    additionalEddCases: lines(fd, "additionalEddCases").map((l, i) => {
+    additionalEddCases: [...fd.getAll("eddCase").map(String), ...lines(fd, "additionalEddCases")].map((l, i) => {
       const [id, ...rest] = l.split(":");
       return rest.length ? { id: id.trim(), description: rest.join(":").trim() } : { id: `case-${i + 1}`, description: l };
     }),
@@ -58,7 +63,7 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
 
 export async function saveProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("countryProfile.edit");
-  if (!hasRecentMfa(s)) return { error: "For security, confirm it's you first.", data: { stepUp: "/app/settings/country-profile" } };
+  { const c = confirmFirst(fd, "This changes your Country Profile: deadlines, thresholds and reporting rules for the whole firm follow the new values from now on."); if (c) return c; }
 
   const officeId = String(fd.get("officeId") ?? "") || null;
   return withTenant(s.firm.id, async (tx) => {
@@ -69,8 +74,24 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
       for (const v of parsed.violations) (fieldErrors[v.field] ??= []).push(v.message);
       return { error: parsed.violations[0].message, fieldErrors };
     }
+    // Keep what the firm recorded elsewhere on the page (sign-offs, confirmation, stricter rules).
+    const prev = cur.saved;
+    const today = toIsoDate(new Date());
+    const nra = nraFor(parsed.profile.memberState);
+    const signOffValid = !!prev.nraSignOff && prev.nraSignOff.dueOn >= today && nraReviewCurrent(parsed.profile.memberState, prev.nraSignOff);
+    let nraSignOff = prev.nraSignOff;
+    const user = await tx.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { name: true } });
+    if (parsed.profile.nationalRiskAssessmentReviewed && !signOffValid) {
+      nraSignOff = { edition: nra?.id ?? "own", contentVersion: nra?.contentVersion, byName: user.name, at: new Date().toISOString(), dueOn: addMonths(today, 12) };
+    }
+    parsed.profile = { ...parsed.profile, overrides: prev.overrides, firmClosureDays: prev.firmClosureDays, confirmation: prev.confirmation, nraSignOff };
     const changes = diffProfiles(cur.profile, parsed.profile);
-    if (changes.length === 0) return { message: "No changes to save." };
+    // Saving is also confirming the details fit the firm: one step, not two.
+    const packVersion = PACK_VERSION[parsed.profile.memberState] ?? 1;
+    const wasConfirmed = prev.confirmation?.packVersion === packVersion;
+    if (changes.length === 0 && wasConfirmed) return { message: "No changes to save." };
+    parsed.profile = { ...parsed.profile, confirmation: { byName: user.name, at: new Date().toISOString(), packVersion } };
+    if (nraSignOff && nraSignOff !== prev.nraSignOff) await upsertTask(tx, { firmId: s.firm.id, kind: "nra-review", objectType: "Firm", objectId: s.firm.id, dueOn: nraSignOff.dueOn });
 
     const version = cur.version + 1;
     const row = await tx.countryProfileVersion.create({
@@ -87,16 +108,17 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
       },
     });
     await tx.countryProfileVersion.update({ where: { id: row.id }, data: { approvalId: approval.id } });
-    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields: changes.map((c) => c.field) });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields: [...changes.map((c) => c.field), "confirmation"] });
+    if (changes.length) await flagProgramIfChanged(tx, s.firm.id);
     revalidatePath("/app", "layout");
-    return { message: `Saved as version ${version}. Changed: ${changes.map((c) => c.field).join(", ")}.` };
+    return { message: changes.length ? `Saved and confirmed (version ${version}). Changed: ${changes.map((c) => c.field).join(", ")}.` : `Confirmed (version ${version}).` };
   });
 }
 
 /** An office or branch in another member state gets its own (host-state) Country Profile (§3A.3 rule 2). */
 export async function addOfficeAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("countryProfile.edit");
-  if (!hasRecentMfa(s)) return { error: "For security, confirm it's you first.", data: { stepUp: "/app/settings/country-profile" } };
+  { const c = confirmFirst(fd, "This adds an office with its own Country Profile for the whole firm."); if (c) return c; }
   const name = String(fd.get("name") ?? "").trim();
   const memberState = normalizeCountry(String(fd.get("memberState") ?? "")) ?? "";
   if (name.length < 2) return { error: "Name the office.", fieldErrors: { name: ["Required."] } };
@@ -110,5 +132,6 @@ export async function addOfficeAction(_: ActionState, fd: FormData): Promise<Act
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "CountryProfile", objectId: row.id, fields: ["version"] });
   });
   revalidatePath("/app/settings/country-profile");
+  revalidatePath("/app/settings/firm");
   return { message: `Office added with a ${memberState} Country Profile at EU defaults. Fill it in for that member state.` };
 }

@@ -36,24 +36,13 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByRole("button", { name: "Accept client", exact: true }).waitFor();
   log("switched to full due diligence: the file reopens until full CDD is done");
 
-  await p.goto(BASE + "/app/firm");
-  await p.locator("select[name=defaultCddScope]").selectOption("identification-only");
-  await submit(p, "Save default", "New clients start as identification only");
-  await p.goto(BASE + "/app/clients/new");
-  await p.getByLabel("First names (all) *").fill("Ona"); await p.getByLabel("Surname *").fill("Naujoji");
-  await p.getByRole("button", { name: "Create client" }).click();
-  await p.getByRole("heading", { name: "Ona Naujoji" }).waitFor();
-  await p.getByText(/Firm default: our services to new clients are outside AMLR scope/).first().waitFor();
-  log("firm default: new clients start as identification only");
+  // New client files always start with full due diligence (no firm-wide default) [6 Dec 2026].
   // Ownership tracing per branch
-  await p.locator("select[name=defaultCddScope]").count(); // (firm default stays identification-only; switch this client to full)
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Šakos UAB");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šakos UAB" }).waitFor();
-  await p.getByRole("button", { name: "Switch to full due diligence", exact: true }).click();
-  await p.getByText("Full due diligence (AMLR).").first().waitFor();
   const addOwner = async (fill) => {
     await p.getByText("Add a shareholder or controller").click();
     const f = p.locator("details", { hasText: "Add a shareholder or controller" });
@@ -80,8 +69,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   if (await p.getByText("Identify the beneficial owners or record the senior managing officials.").count()) throw new Error("✘ BO gate still open");
   log("listed holding closed with a reason; the remaining 20% closes automatically (can't reach 25%); beneficial owner Rūta Savininkė resolved");
   // AI ownership draft from an uploaded shareholder register (AI_PROVIDER=mock)
-  await p.goto(BASE + "/app/firm");
-  await submit(p, "Switch AI drafting on", "AI drafting switched on.");
+  // AI drafting is on by default.
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Dokumentų UAB");
