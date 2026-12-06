@@ -130,6 +130,6 @@ export async function addOfficeAction(_: ActionState, fd: FormData): Promise<Act
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "CountryProfile", objectId: row.id, fields: ["version"] });
   });
   revalidatePath("/app/settings/country-profile");
-  revalidatePath("/app/settings/firm");
+  revalidatePath("/app/settings/company-profile");
   return { message: `Office added with a ${memberState} Country Profile at EU defaults. Fill it in for that member state.` };
 }

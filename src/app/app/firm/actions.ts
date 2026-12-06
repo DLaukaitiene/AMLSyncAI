@@ -20,21 +20,27 @@ import type { Prisma } from "@prisma/client";
 /** Company Profile: sector and number of staff. A new sector triggers a risk-assessment review. */
 export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
+  const name = String(fd.get("name") ?? "").trim().slice(0, 200);
+  if (name.length < 2) return { error: "Enter the company name.", fieldErrors: { name: ["Enter the company name."] } };
   // One sector per firm [6 Dec 2026].
   const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)).slice(0, 1) as Sector[];
   if (!sectors.length) return { error: "Choose your sector." };
+  const sectorOther = sectors[0] === "OTHER" ? String(fd.get("sectorsOther") ?? "").trim().slice(0, 200) : "";
+  if (sectors[0] === "OTHER" && !sectorOther) return { error: "Describe your activity.", fieldErrors: { sectorsOther: ["Describe your activity."] } };
   const size = Number(fd.get("size") || 0) || null;
+  if (size !== null && !(Number.isInteger(size) && size >= 1)) return { error: "Number of staff: a whole number, at least 1 (you).", fieldErrors: { size: ["At least 1"] } };
   return withTenant(s.firm.id, async (tx) => {
     const before = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id } });
-    const data = { sectors, size };
+    const data = { name, sectors, sectorOther: sectorOther || null, size };
+    const fields = changedFields({ name: before.name, sectors: before.sectors, sectorOther: before.sectorOther, size: before.size }, data);
+    if (!fields.length) return { message: "Saved. Nothing changed." };
     await tx.firm.update({ where: { id: s.firm.id }, data });
-    const fields = changedFields({ sectors: before.sectors, size: before.size }, data);
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields });
     const added = sectors.some((x) => !before.sectors.includes(x));
     if (added && before.sectors.length) {
       await upsertTask(tx, { firmId: s.firm.id, kind: "risk-assessment-review", objectType: "Firm", objectId: s.firm.id, dueOn: toIsoDate(new Date()), article: "Art. 10" });
     }
-    revalidatePath("/app");
+    revalidatePath("/app", "layout");
     return { message: added && before.sectors.length ? "Saved. Your sector changed: review your Business Risk Assessment." : "Saved." };
   });
 }

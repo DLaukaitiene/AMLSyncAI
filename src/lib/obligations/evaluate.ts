@@ -3,7 +3,7 @@ import { OBLIGATIONS, type Obligation, type ObligationId } from "./catalog";
 /** What the dashboard knows about the firm, gathered on the server. */
 export interface ObligationInput {
   onePerson: boolean;
-  firmProfileComplete?: boolean; // sectors and number of staff given (the Company Profile in Firm Settings)
+  firmProfileComplete?: boolean; // sectors and number of staff given (the Company Profile in Settings)
   firmSectorsMissing?: boolean;
   staffUnknown?: boolean; // the firm hasn't said how many staff it has yet
   complianceOfficer: string | null; // name
@@ -85,11 +85,11 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
       : i.staffWithoutTraining ? s("training", "todo", `${n(i.staffWithoutTraining, "person", "people")} without AML training in the last 12 months.`)
       : s("training", "done", "Everyone trained in the last 12 months."),
     "staff-integrity": i.onePerson ? s("staff-integrity", "na", "Not needed for a one-person firm.")
-      : i.staffUnknown ? s("staff-integrity", "todo", "Add your number of staff in Firm Settings first. If it's just you, this isn't needed.")
+      : i.staffUnknown ? s("staff-integrity", "todo", "Add your number of staff in Settings → Company Profile first. If it's just you, this isn't needed.")
       : i.integrityDue || i.staffScreeningOpen ? s("staff-integrity", "todo", [i.integrityDue ? `${n(i.integrityDue, "declaration")} due` : "", i.staffScreeningOpen ? "staff screening to run or review" : ""].filter(Boolean).join(" · ") + ".")
       : s("staff-integrity", "done", "Declarations current and staff screened."),
     whistleblowing: i.onePerson ? s("whistleblowing", "na", "Not needed for a one-person firm.")
-      : i.staffUnknown ? s("whistleblowing", "todo", "Add your number of staff in Firm Settings first. If it's just you, this isn't needed.")
+      : i.staffUnknown ? s("whistleblowing", "todo", "Add your number of staff in Settings → Company Profile first. If it's just you, this isn't needed.")
       : i.whistleblowingLate ? s("whistleblowing", "overdue", `${n(i.whistleblowingLate, "report")} not acknowledged within 7 days.`)
       : i.whistleblowingUnacknowledged ? s("whistleblowing", "todo", `${n(i.whistleblowingUnacknowledged, "report")} to acknowledge.`)
       : s("whistleblowing", "done", "The confidential channel is open to staff."),
@@ -118,7 +118,7 @@ export const DEPENDS: Partial<Record<ObligationId, Prereq[]>> = {
   policies: ["firm-profile", "risk-assessment", "national-rules"],
 };
 const PREREQ_FIX: Partial<Record<Prereq, { href: string; label: string }>> = {
-  "firm-profile": { href: "/app/settings/firm#company-profile", label: "Company Profile" }, "risk-assessment": { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
+  "firm-profile": { href: "/app/settings/company-profile", label: "Company Profile" }, "risk-assessment": { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
   "national-rules": { href: "/app/settings/country-profile", label: "Country Profile" }, "compliance-officer": { href: "/app/firm/governance", label: "Roles and duties" },
 };
 const PREREQ_NAME: Record<Prereq, string> = {

@@ -28,7 +28,7 @@ export default async function PoliciesPage() {
     let missing = 0;
     try { missing = setupChecklist((await currentProfile(tx, s.firm.id)).profile).filter((c) => c.status === "required-missing").length; } catch { missing = 1; }
     return [
-      { key: "firm", label: "Company Profile", href: "/app/settings/firm#company-profile", linkText: "Firm Settings → Company Profile", warn: !firm.sectors.length || firm.size == null,
+      { key: "firm", label: "Company Profile", href: "/app/settings/company-profile", linkText: "Settings → Company Profile", warn: !firm.sectors.length || firm.size == null,
         detail: `Sectors: ${firm.sectors.length ? firm.sectors.length : "none"} · services: ${firm.services.length || "none"} · staff: ${firm.size ?? "not given"}` },
       { key: "ra", label: "Business Risk Assessment", href: "/app/firm/risk-assessment", linkText: "Business Risk Assessment", warn: !ra,
         detail: ra ? `Version ${ra.version} in force` : "Not approved yet: the AML Program will use default answers" },
