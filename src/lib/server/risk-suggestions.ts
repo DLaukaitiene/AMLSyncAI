@@ -16,12 +16,8 @@ const pct = (n: number, total: number) => `${n} of ${total} client${total === 1 
  */
 export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record<string, Suggestion>> {
   const out: Record<string, Suggestion> = {};
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { usesCash: true, crossBorderPct: true } });
-  if (firm.crossBorderPct != null) {
-    const p = firm.crossBorderPct;
-    out["g-crossborder"] = { value: p < 10 ? 0 : p <= 30 ? 1 : p <= 60 ? 2 : 3, why: `Your Company Profile says ${p}% of your business is cross-border.` };
-  }
-  if (!firm.usesCash) out["p-cash"] = { value: 0, why: "Your Company Profile says you don't accept cash." };
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { homeState: true, usesCash: true } });
+  if (!firm.usesCash) out["p-cash"] = { value: 0, why: "Your transaction monitoring settings say you don't accept cash." };
 
   const files = await tx.cddFile.findMany({
     where: { role: "CLIENT", status: { notIn: ["REFUSED", "TERMINATED"] } },
@@ -41,6 +37,10 @@ export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record
   if (known.length) {
     const outside = known.filter((p) => !EU_CODES.includes(home(p)!)).length;
     out["c-nonresident"] = { value: share(outside, known.length), why: `${outside} of ${known.length} clients with a known country live or are registered outside the EU.` };
+    // Cross-border business, worked out from clients instead of asked in the Company Profile [6 Dec 2026].
+    const abroad = known.filter((p) => home(p) !== firm.homeState.toUpperCase()).length;
+    const pctAbroad = Math.round((abroad / known.length) * 100);
+    out["g-crossborder"] = { value: pctAbroad < 10 ? 0 : pctAbroad <= 30 ? 1 : pctAbroad <= 60 ? 2 : 3, why: `${abroad} of ${known.length} clients with a known country live or are registered in another country.` };
   }
   const companies = clients.filter((p) => p.kind !== "NATURAL");
   const layered = companies.filter((p) => p.ownedBy.some((l) => l.owner.kind !== "NATURAL")).length;

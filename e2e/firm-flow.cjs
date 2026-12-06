@@ -12,8 +12,8 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
 
   // Company Profile: adding a sector triggers a risk-assessment review
   await p.goto(BASE + "/app"); await p.getByTestId("firm-profile-details").locator("summary").click();
-  await p.getByLabel("Trader in high-value goods").check();
-  await submit(p, "Save Company Profile", "review the risk assessment before you start");
+  await p.getByLabel("Sector").selectOption("HVG_TRADER");
+  await submit(p, "Save Company Profile", "review your Business Risk Assessment");
   await p.goto(BASE + "/app/calendar");
   await p.getByText("Review the Business Risk Assessment").waitFor();
   log("new sector → risk-assessment review task");

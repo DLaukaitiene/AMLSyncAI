@@ -255,7 +255,7 @@ export default async function Dashboard() {
                       ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-yellow-700 dark:text-yellow-300"><CircleDot aria-hidden className="h-5 w-5" />To do</span>
                       : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400"><CircleCheck aria-hidden className="h-5 w-5" />Done</span>}
                   </div>
-                  <p className="mt-1 text-sm text-muted">{profileMissing.length ? `Add ${profileMissing.join(" and ")}. Your risk assessment and AML Program are built from it.` : `${SECTORS.find(([v]) => v === data.firmProfile.sectors[0])?.[1] ?? data.firmProfile.sectors[0]} · ${data.firmProfile.size} staff${data.firmProfile.usesCash ? " · accepts cash" : ""}`}</p>
+                  <p className="mt-1 text-sm text-muted">{profileMissing.length ? `Add ${profileMissing.join(" and ")}. Your risk assessment and AML Program are built from it.` : `${SECTORS.find(([v]) => v === data.firmProfile.sectors[0])?.[1] ?? data.firmProfile.sectors[0]} · ${data.firmProfile.size} staff`}</p>
                   <details className="mt-1" data-testid="firm-profile-details" open={profileMissing.length > 0}>
                     <summary className="cursor-pointer text-sm font-semibold text-accent">{profileMissing.length ? "Fill in" : "View or change"}</summary>
                     <div className="mt-3"><FirmProfileForm firm={data.firmProfile} edit={can(r, "approve.compliance")} /></div>
