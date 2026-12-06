@@ -15,7 +15,7 @@ export interface NraCard {
   products?: { name: string; ml: { overall: string; score: number } }[];
   relatedCard?: string;
 }
-export interface Nra { id: string; memberState: string; publisher: string; publishedOn: string; periodCovered: string; nextEdition?: string; sourceUrl: string; contentVersion: number; sectorCards: Record<string, Omit<NraCard, "key">> }
+export interface Nra { id: string; memberState: string; publisher: string; publishedOn: string; periodCovered: string; sourceUrl: string; contentVersion: number; sectorCards: Record<string, Omit<NraCard, "key">> }
 
 const ALL: Nra[] = [LT as unknown as Nra];
 
