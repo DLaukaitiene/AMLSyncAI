@@ -223,7 +223,19 @@ export function BwraWizard(props: {
             {Object.entries(meta).some(([, m]) => m.overrideReason) && (
               <div className="text-sm"><p className="font-semibold">Changed calculated answers</p><ul className="list-disc pl-5 text-xs">{Object.entries(meta).filter(([, m]) => m.overrideReason).map(([k, m]) => <li key={k}>{QUESTIONS.find((q) => q.key === k)?.label ?? k}: {m.overrideReason} ({m.answeredBy})</li>)}</ul></div>
             )}
-            {open.length > 0 ? <p className="text-sm text-amber-700 dark:text-amber-300">{open.length} question{open.length === 1 ? "" : "s"} still to answer.</p> : (
+            {open.length > 0 ? (
+              <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="bwra-open">
+                <p className="font-semibold">Still to answer before you can finish:</p>
+                <ul className="list-disc pl-5">
+                  {open.map((k) => {
+                    const q = QUESTIONS.find((x) => x.key === k);
+                    const at = q ? STEPS.indexOf(q.area as (typeof STEPS)[number]) : STEPS.indexOf("review");
+                    const where = q ? AREAS.find((a) => a.id === q.area)?.label : "on this page";
+                    return <li key={k}>{q?.label ?? CONTROL_QUESTIONS.find((c) => c.id === k)?.text ?? k} {at === step ? <span className="text-xs">(above)</span> : <button type="button" onClick={() => setStep(at)} className="text-xs underline">Go to {where}</button>}</li>;
+                  })}
+                </ul>
+              </div>
+            ) : (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3 text-sm">
                 <span>1. Compliance Officer checks{run.checkedAt ? ` ✓ (${run.checkedBy}, ${run.checkedAt})` : ""}</span>
                 {run.status === "DRAFT" && canEdit && <ActionButton action={props.check} variant="primary">Mark as checked</ActionButton>}
