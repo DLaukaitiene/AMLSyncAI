@@ -3,18 +3,17 @@
 import { useId, useState, type ReactNode } from "react";
 import { CountryField, Field } from "./form";
 import { FLAG_GROUPS, RISK_FLAGS, type FlagGroup, type RiskFlag } from "@/lib/cdd/risk-flags";
-import { LawRef } from "@/components/law-ref";
 
 /** CDD data set fields for a natural person or legal entity (spec §4.2). */
 /** "What are you adding?" options on Add Client (ClearAML's wording). */
-/** Common legal forms (EU / Lithuania); users can type any other. */
+/** Common legal forms across the EU; users can type any other. */
 const LEGAL_FORMS = [
-  "Private limited company (UAB / Ltd / GmbH)",
-  "Public limited company (AB / plc / AG)",
-  "Small partnership (MB)",
+  "Private limited company (Ltd / GmbH / SARL / BV / Sp. z o.o. / SL / SRL / UAB / OÜ / SIA)",
+  "Public limited company (plc / AG / SA / NV / AB / AS)",
+  "Small partnership (e.g. MB)",
   "General partnership",
   "Limited partnership",
-  "Sole proprietorship (IĮ)",
+  "Sole proprietorship",
   "Public institution (VšĮ)",
   "Association",
   "Foundation / charity",
@@ -76,7 +75,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
               <Field label="Phone" name={n("phone")} />
             </>
           )}
-          {chooser && <Field label="Purpose and intended nature of the relationship" name="purpose" hint="For example: personal income tax returns." />}
+          {chooser && <Field label="Purpose and intended nature of the relationship" name="purpose" hint="e.g. personal income tax returns." />}
           {!compact && <Field label="Occupation" name={n("occupation")} />}
         </div>
       ) : (
@@ -86,11 +85,11 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           <Field label="Legal form" name={n("legalForm")} options={LEGAL_FORMS} hint="Pick from the list or type another legal form." />
           <Field label="Registration number" name={n("registrationNumber")} />
           {!compact && <Field label="Registered office address" name={n("registeredOffice")} hint="Official address in the business register." />}
-          <CountryField label="Registered office country" name={n("countryOfCreation")} hint="Type the country name, e.g. Lithuania. Usually the country the company was set up in." />
+          <CountryField label="Registered office country" name={n("countryOfCreation")} hint="Type the country name. Usually the country the company was set up in." />
           {!compact && (
             <>
               <Field label="Principal place of business address" name={n("principalPlaceOfBusiness")} hint="Where the company actually operates, if different from the registered office." />
-              <CountryField label="Principal place of business country" name={n("principalPlaceOfBusinessCountry")} hint="Type the country name, e.g. Lithuania." />
+              <CountryField label="Principal place of business country" name={n("principalPlaceOfBusinessCountry")} hint="Type the country name." />
             </>
           )}
           {chooser && <Field label="Tax ID" name="taxId" hint="Company tax or VAT number. Stored encrypted." autoComplete="off" />}
@@ -165,7 +164,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-semibold">Politically exposed persons</legend>
             <CheckWithHelp name={n("isPep")} label="Politically exposed person (now or in the last 12 months)" badge="Requires EDD" onChange={setIsPep}>
-              Someone who holds, or held in the last 12 months, a prominent public function: for example a head of state or government, minister, member of parliament, judge of a supreme or constitutional court, central bank board member, ambassador, senior military officer, or board member of a state-owned company. Senior management approval and enhanced due diligence are required. <LawRef basis="Art. 42, 46" />
+              Someone who holds, or held in the last 12 months, a prominent public function: for example a head of state or government, minister, member of parliament, judge of a supreme or constitutional court, central bank board member, ambassador, senior military officer, or board member of a state-owned company. Senior management approval and enhanced due diligence are required. <span className="whitespace-nowrap"></span>
             </CheckWithHelp>
             {isPep && (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -174,7 +173,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
               </div>
             )}
             <CheckWithHelp name={n("isPepFamilyOrAssociate")} label="Family member or close associate of a PEP" badge="Requires EDD">
-              A PEP&apos;s spouse or partner, children and their spouses or partners, parents and, for the most senior functions, siblings; or a person known to have close business relations with a PEP, such as joint ownership of a company. <LawRef basis="Art. 2, 44" />
+              A PEP&apos;s spouse or partner, children and their spouses or partners, parents and, for the most senior functions, siblings; or a person known to have close business relations with a PEP, such as joint ownership of a company. <span className="whitespace-nowrap"></span>
             </CheckWithHelp>
           </fieldset>
         )}
@@ -189,7 +188,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
                 label={f.label}
                 badge={f.block ? "Blocks acceptance" : f.forcesHigh ? "Requires EDD" : undefined}
               >
-                {f.help} <LawRef basis={f.article} />
+                {f.help}
               </CheckWithHelp>
             ))}
           </fieldset>

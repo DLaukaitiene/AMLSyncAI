@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { hasRecentMfa, requireUser } from "@/lib/server/session";
+import { requireUser, confirmFirst } from "@/lib/server/session";
 import { audit, securityEvent } from "@/lib/server/audit";
 import { notify } from "@/lib/server/email";
 import { currentProfile } from "@/lib/server/country-profile";
@@ -18,7 +18,7 @@ export async function saveBillingDetails(_: ActionState, fd: FormData): Promise<
   const vatId = clean(fd, "vatId", 20)?.replace(/\s/g, "").toUpperCase() ?? null;
   const email = clean(fd, "billingEmail", 200);
   const fieldErrors: Record<string, string[]> = {};
-  if (!/^[A-Z]{2}$/.test(country)) fieldErrors.billingCountry = ["Use the two-letter country code, e.g. LT."];
+  if (!/^[A-Z]{2}$/.test(country)) fieldErrors.billingCountry = ["Use the two-letter country code, e.g. DE."];
   if (vatId && !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(vatId)) fieldErrors.vatId = ["Enter the VAT number with its country prefix, e.g. LT123456789."];
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fieldErrors.billingEmail = ["Enter a valid email address."];
   const notVat = fd.get("vatNotRegistered") === "on";
@@ -44,13 +44,12 @@ export async function saveBillingDetails(_: ActionState, fd: FormData): Promise<
 }
 
 /**
- * Ends the subscription (Owner, fresh two-factor check, typed confirmation).
+ * Ends the subscription (Owner, after a Confirm step).
  * Records stay read-only for the retention period, then are deleted.
  */
 export async function cancelSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
-  if (!hasRecentMfa(s)) return { error: "For security, confirm it's you first.", data: { stepUp: "/app/billing" } };
-  if (String(fd.get("confirm") ?? "").trim() !== "CANCEL") return { error: "Type CANCEL to confirm.", fieldErrors: { confirm: ["Type CANCEL"] } };
+  { const c = confirmFirst(fd, "This cancels your subscription. Your records become a read-only archive until the end of the retention period."); if (c) return c; }
   const today = new Date().toISOString().slice(0, 10);
   const archiveUntil = await withTenant(s.firm.id, async (tx) => {
     const { profile } = await currentProfile(tx, s.firm.id);

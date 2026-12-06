@@ -14,6 +14,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
     return clientSupervisorFile(tx, s.firm.id, fileId, watermarkFor(s));
   });
   if (!out) return new NextResponse("Not found", { status: 404 });
-  await afterExport(s, "a client supervisor file");
+  await afterExport(s, "a client file");
   return new NextResponse(new Uint8Array(out.zip), { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${out.name}"`, "Cache-Control": "private, no-store" } });
 }

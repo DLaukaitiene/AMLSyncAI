@@ -26,13 +26,13 @@ export function annualReportDoc(s: AnnualStats, version: number, date: string): 
   const findings: string[] = [];
   if (s.overdueRefreshes) findings.push(`${s.overdueRefreshes} client file(s) are overdue for CDD refresh.`);
   if (s.training.assigned && s.training.completed < s.training.assigned) findings.push(`Training completion is ${pct(s.training.completed, s.training.assigned)}.`);
-  if (!s.riskAssessment.version) findings.push("There is no approved business-wide risk assessment.");
+  if (!s.riskAssessment.version) findings.push("There is no approved Business Risk Assessment.");
   if (!s.policy.version) findings.push("There is no approved AML/CTF policy.");
   if (s.policy.unacknowledged) findings.push(`${s.policy.unacknowledged} staff member(s) haven't acknowledged the policy in force.`);
   return {
     title: "Annual compliance report",
     subtitle: `${s.firm.name} · ${s.period.from} to ${s.period.to}`,
-    meta: [`Version ${version} · ${date}`, "To the management body (AMLR Art. 11)", `Compliance manager: ${s.officers.manager} · Compliance officer: ${s.officers.officer}`],
+    meta: [`Version ${version} · ${date}`, "To the management body (AMLR Art. 11)", `Compliance Manager: ${s.officers.manager} · Compliance Officer: ${s.officers.officer}`],
     sections: [
       { id: "summary", heading: "1. Summary", blocks: [findings.length ? { list: findings } : { p: "No significant weaknesses were identified in the period." }] },
       {

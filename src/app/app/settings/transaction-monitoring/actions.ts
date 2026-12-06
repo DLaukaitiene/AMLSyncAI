@@ -15,10 +15,8 @@ export async function monitoringSettingsAction(_: ActionState, fd: FormData): Pr
   const data: Record<string, unknown> = { usesCash, txHighValueThresholdEUR: high, txRulesOff: RULE_IDS.filter((id) => fd.get(`rule_${id}`) !== "on") };
   if (fd.has("cash")) {
     const cash = Math.round(Number(fd.get("cash")));
-    const legal = Math.round(Number(fd.get("legal")));
-    if (!(cash >= 100 && cash <= 10_000)) return { error: "Cash identification amount: between €100 and €10,000.", fieldErrors: { cash: ["€100–€10,000"] } };
-    if (!(legal >= 100 && legal <= 10_000)) return { error: "Legal cash limit: between €100 and €10,000 (the EU cap).", fieldErrors: { legal: ["€100–€10,000"] } };
-    Object.assign(data, { txCashThresholdEUR: cash, txCashLegalLimitEUR: legal, ...(fd.get("checkedNow") === "on" ? { txCashLimitCheckedAt: new Date() } : {}) });
+    if (!(cash >= 100 && cash <= 3_000)) return { error: "Cash identification amount: between €100 and €3,000 (the EU rule).", fieldErrors: { cash: ["€100–€3,000"] } };
+    Object.assign(data, { txCashThresholdEUR: cash });
   }
   await withTenant(s.firm.id, async (tx) => {
     await tx.firm.update({ where: { id: s.firm.id }, data });

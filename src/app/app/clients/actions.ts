@@ -4,12 +4,12 @@ import { can } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
-import { requireUser, hasRecentMfa } from "@/lib/server/session";
+import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { encryptField } from "@/lib/server/crypto";
 import { formToObject, zodErrors } from "@/lib/server/form";
-import { acceptClient, endRelationship, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
+import { acceptClient, closeIdentityTasks, endRelationship, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
 import { currentProfile } from "@/lib/server/country-profile";
 import { displayName, legalEntitySchema, naturalPersonSchema } from "@/lib/cdd/party";
 import { EDD_CHECKLIST } from "@/lib/rules/risk-scoring";
@@ -28,7 +28,6 @@ import { sendEmail } from "@/lib/server/email";
 import { draftOwnershipFromDocument } from "@/lib/server/ai";
 import { DOCUMENT_KINDS, storeDocument } from "@/lib/server/storage";
 
-const STEP_UP = (path: string): ActionState => ({ error: "For security, confirm it's you first.", data: { stepUp: path } });
 
 function readParty(fd: FormData, prefix = "") {
   const o = formToObject(fd);
@@ -89,9 +88,9 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
         taxIdEnc: taxId ? encryptField(s.firm.id, taxId) : null,
       },
     });
-    const firmDefault = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { defaultCddScope: true } })).defaultCddScope;
+    // New client files always start with full due diligence; identification only is chosen per file [6 Dec 2026].
     const file = await tx.cddFile.create({
-      data: { firmId: s.firm.id, partyId: party.id, role: "CLIENT", purpose: purpose || null, ...(firmDefault === "identification-only" ? { scope: "identification-only", scopeReason: "firm-default", scopeSetById: s.user.id, scopeSetAt: new Date() } : {}) },
+      data: { firmId: s.firm.id, partyId: party.id, role: "CLIENT", purpose: purpose || null },
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "Party", objectId: party.id, fields: Object.keys(parsed.data) });
     await runScreening(tx, s.firm.id, [party.id]);
@@ -168,6 +167,7 @@ export async function recordVerificationAction(fileId: string, _: ActionState, f
     if (documentNumber) {
       await tx.party.update({ where: { id: file.partyId }, data: { nationalIdEnc: encryptField(s.firm.id, documentNumber) } });
     }
+    await closeIdentityTasks(tx, file.partyId);
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "IdentityVerification", objectId: v.id, fields: ["method"] });
     await refresh(tx, s.firm.id, fileId);
   });
@@ -323,7 +323,7 @@ export async function eddChecklistAction(fileId: string, _: ActionState, fd: For
 /** Senior management approval (Owner = member of the management body) for EDD or a PEP relationship. */
 export async function seniorApprovalAction(fileId: string, kind: "edd" | "pep", _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
-  if (!hasRecentMfa(s)) return STEP_UP(`/app/clients/${fileId}`);
+  { const c = confirmFirst(fd, "This gives senior management approval for this client. Your name and the time are recorded."); if (c) return c; }
   const reason = String(fd.get("reason") ?? "").trim();
   if (reason.length < 10) return { error: "Record the reasons for approving.", fieldErrors: { reason: ["At least 10 characters."] } };
   await withTenant(s.firm.id, async (tx) => {
@@ -355,7 +355,7 @@ export async function riskOverrideAction(fileId: string, _: ActionState, fd: For
 
 export async function acceptAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.accept");
-  if (!hasRecentMfa(s)) return STEP_UP(`/app/clients/${fileId}`);
+  { const c = confirmFirst(fd, "This accepts the client: you can start work for them. Your decision is recorded for the supervisor."); if (c) return c; }
   const overrideReason = String(fd.get("overrideReason") ?? "").trim();
   const override = overrideReason ? { byRole: s.user.roles.includes("COMPLIANCE_OFFICER") ? "compliance-officer" : "staff", reason: overrideReason } : undefined;
   const r = await withTenant(s.firm.id, (tx) =>
@@ -368,7 +368,7 @@ export async function acceptAction(fileId: string, _: ActionState, fd: FormData)
 
 export async function endAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.accept");
-  if (!hasRecentMfa(s)) return STEP_UP(`/app/clients/${fileId}`);
+  { const c = confirmFirst(fd, "This ends the relationship with the client. The file is closed and kept for the retention period."); if (c) return c; }
   const kind = fd.get("kind") === "TERMINATED" ? "TERMINATED" : "REFUSED";
   const reason = String(fd.get("reason") ?? "").trim();
   const suspicion = String(fd.get("suspicion") ?? "");
@@ -599,6 +599,27 @@ export async function kybAddPersonAction(fileId: string, extractId: string, inde
   }
 }
 
+/** Which listed people can go into the ownership structure (same rule as the per-person button). */
+async function addablePeople(people: { addedPartyId?: string | null; ownershipPct?: number | null; entityType?: string; roles: string[] }[]): Promise<number[]> {
+  return people.flatMap((p, i) => (!p.addedPartyId && ((p.ownershipPct ?? 0) > 0 || (p.entityType === "person" && (p.roles.includes("ubo") || p.roles.includes("director"))) || p.roles.some((r) => ["trustee", "settlor", "protector", "beneficiary", "nominee"].includes(r))) ? [i] : []));
+}
+
+/** Adds every listed person at once, after the user confirms they checked them. */
+export async function kybAddAllAction(fileId: string, extractId: string, fd?: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  { const c = confirmFirst(fd, "Add everyone on this list to the ownership structure? Check each person against the register and their documents first. Each person is screened."); if (c) return c; }
+  const x = await withTenant(s.firm.id, (tx) => tx.registryExtract.findFirstOrThrow({ where: { id: extractId }, select: { data: true } }));
+  const idx = await addablePeople(((x.data as { people?: { addedPartyId?: string | null; ownershipPct?: number | null; entityType?: string; roles: string[] }[] }).people ?? []));
+  try {
+    for (const i of idx) await addPersonFromRegister({ firmId: s.firm.id, userId: s.user.id }, fileId, extractId, i);
+  } catch (e) {
+    revalidatePath(`/app/clients/${fileId}`);
+    return { error: (e as Error).message };
+  }
+  revalidatePath(`/app/clients/${fileId}`);
+  return { message: `${idx.length} added to the ownership structure and screened.` };
+}
+
 // ---------------------------------------------------------------------------
 // CDD scope: full / identification only (service outside AMLR scope)
 // ---------------------------------------------------------------------------
@@ -631,16 +652,6 @@ export async function setScopeAction(fileId: string, _: ActionState, fd: FormDat
   return { message: scope === "full" ? (reopened ? "Full due diligence applies: the file is open again until it is complete." : "Full due diligence applies to this client.") : "Recorded as identification only. Identification and sanctions screening still apply." };
 }
 
-export async function setDefaultScopeAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireUser("gate.override");
-  const scope = String(fd.get("defaultCddScope") ?? "full") === "identification-only" ? "identification-only" : "full";
-  await withTenant(s.firm.id, async (tx) => {
-    await tx.firm.update({ where: { id: s.firm.id }, data: { defaultCddScope: scope } });
-    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["defaultCddScope"] });
-  });
-  revalidatePath("/app/firm");
-  return { message: scope === "full" ? "New clients get full due diligence." : "New clients start as identification only (outside AMLR scope). Switch a client to full due diligence when an AMLR service starts." };
-}
 
 // ---------------------------------------------------------------------------
 // Ownership tracing per branch: "no further look-through" declarations

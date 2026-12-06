@@ -22,9 +22,9 @@ export const SHARE_DAYS = 30;
 export const SHARE_BASES: Record<string, string> = {
   // [revised 23 Nov 2026 after the legal pre-review] AML data rests on a legal obligation, not consent: the client's
   // instruction is the trigger, not the legal basis. Reliance needs Art. 48 conditions and an Art. 49 written agreement.
-  consent: "The client instructed us to pass their file to this firm (e.g. they are moving to it). Legal basis: legitimate interest / contract, not consent",
-  reliance: "Reliance, with a written reliance agreement: the receiving firm relies on our identity, owner and purpose checks and can get copies within 5 working days",
-  group: "Same group under a parent undertaking's group-wide AML policies",
+  consent: "The client asked us to pass their file to this firm (e.g. they are moving to it)",
+  reliance: "The other firm relies on our checks under a written agreement: it uses our identity, owner and purpose checks and can get copies within 5 working days",
+  group: "Same group of companies, under the group's shared AML policies",
 };
 const MAX_DOCS = 20;
 const MAX_BYTES = 40 * 1024 * 1024;
@@ -75,7 +75,7 @@ async function firmHandlers(firmId: string) {
 }
 
 export async function createShare(ctx: { firmId: string; userId: string }, fileId: string, input: { code: string; legalBasis: string; note: string }): Promise<{ toFirm: string; documents: number }> {
-  if (!SHARE_BASES[input.legalBasis]) throw new Error("Choose the legal basis for sharing.");
+  if (!SHARE_BASES[input.legalBasis]) throw new Error("Choose why you are sharing the file.");
   const code = input.code.trim().toUpperCase().replace(/\s/g, "");
   const to = await adminDb.firm.findFirst({ where: { shareCode: code }, select: { id: true, name: true, status: true } });
   if (!to || to.status !== "active") throw new Error("No firm has this code. Ask the firm for its code (Clients → Shared Files).");

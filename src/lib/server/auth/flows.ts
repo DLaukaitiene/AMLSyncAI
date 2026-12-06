@@ -1,4 +1,5 @@
 import "server-only";
+import { dropRoleFromFormerHolders } from "../governance";
 import { z } from "zod";
 import { adminDb } from "../db";
 import { randomToken, sha256, encryptField, decryptField } from "../crypto";
@@ -13,7 +14,7 @@ import { defaultCountryProfile } from "@/lib/rules/country-profile";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { TRIAL_CREDIT_CENTS } from "@/lib/didit/map";
 import { CONTACT_EMAIL, planOf, TRIAL_DAYS } from "@/lib/billing/plans";
-import { isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
+import { EU_CODES, isKnownCountry, normalizeCountry } from "@/lib/geo/countries";
 import type { Role, Sector } from "@prisma/client";
 
 export const EU_MEMBER_STATES = [
@@ -34,7 +35,7 @@ export const SECTORS: [string, string][] = [
   ["GAMBLING", "Gambling provider"],
   ["INVESTMENT_MIGRATION", "Investment migration operator"],
   ["FOOTBALL", "Football agent or professional football club"],
-  ["OTHER", "Other obliged entity"],
+  ["OTHER", "Other gatekeeper"],
 ];
 const SECTOR_VALUES = SECTORS.map(([v]) => v) as [string, ...string[]];
 
@@ -53,17 +54,22 @@ export const signupSchema = z.object({
   companyName: z.string().trim().min(2, "Enter the company name").max(200),
   name: z.string().trim().min(2, "Enter your name").max(200),
   email: z.string().trim().toLowerCase().email("Enter a valid email address").max(254),
-  // Any country; firms outside the EU are told AMLSync App follows EU rules (AMLR).
+  // EU member states only [28 Nov 2026]: AMLSync App applies the EU anti-money-laundering rules.
   memberState: z.string().transform((v, ctx) => {
     const c = normalizeCountry(v);
     if (!c || !isKnownCountry(c)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Choose your country from the list" });
       return z.NEVER;
     }
+    if (!EU_CODES.includes(c)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "AMLSync App is for firms established in an EU country." });
+      return z.NEVER;
+    }
     return c;
   }),
   sector: z.enum(SECTOR_VALUES, { error: "Choose your sector" }),
   sectorOther: z.string().trim().max(200).optional(),
+  size: z.coerce.number({ error: "Enter your number of staff" }).int("Enter a whole number").min(1, "Enter at least 1 (you)").max(100000),
   plan: z.enum(["solo", "starter"], { error: "Choose a plan" }).default("starter"),
   password: z.string(),
   signupCode: z.string().trim().optional(),
@@ -106,6 +112,7 @@ export async function startSignup(input: z.infer<typeof signupSchema>, ip: strin
         memberState: input.memberState,
         sector: input.sector,
         sectorOther: input.sector === "OTHER" ? input.sectorOther || null : null,
+        size: input.size,
         plan: input.plan,
         passwordHash: await hashPassword(input.password),
         codeId,
@@ -130,7 +137,7 @@ export async function confirmSignup(token: string): Promise<{ ok: true; user: { 
     return { ok: false, error: "This link is invalid or has expired. Sign up again to get a new one." };
   }
   const d = t.data as {
-    companyName: string; name: string; memberState: string; sector: string; sectorOther?: string | null; plan?: string; passwordHash: string; codeId: string | null;
+    companyName: string; name: string; memberState: string; sector: string; sectorOther?: string | null; size?: number; plan?: string; passwordHash: string; codeId: string | null;
     checks: { freeOrDisposable: boolean; hasMx?: boolean; domainAgeDays?: number | null };
   };
   const domain = emailDomain(t.email)!;
@@ -146,7 +153,7 @@ export async function confirmSignup(token: string): Promise<{ ok: true; user: { 
       const firm = await tx.firm.create({
         data: {
           name: d.companyName, emailDomain: domain, homeState: d.memberState, sectors: [d.sector as Sector],
-          sectorOther: d.sectorOther ?? null, plan: d.plan ?? "starter", trialEndsOn: new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString().slice(0, 10),
+          sectorOther: d.sectorOther ?? null, size: d.size ?? null, plan: d.plan ?? "starter", trialEndsOn: new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString().slice(0, 10),
         },
       });
       await tx.office.create({ data: { firmId: firm.id, name: "Head office", memberState: d.memberState, isHome: true } });
@@ -325,7 +332,7 @@ export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
   name: z.string().trim().min(2, "Enter the person's name").max(200),
   role: z.enum(["OWNER", "COMPLIANCE_OFFICER", "STAFF", "EXTERNAL_REVIEWER", "READ_ONLY"]),
-  allowExternal: z.boolean(),
+  allowExternal: z.boolean().default(true), // any email domain is allowed [28 Nov 2026]; kept for older callers
 });
 
 export async function createInvitation(
@@ -336,7 +343,8 @@ export async function createInvitation(
   if (!(await hit(`invite:firm:${firmId}`, LIMITS.invitePerFirm))) return fail("Too many invitations today.");
   const firm = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId } });
   const external = input.role === "EXTERNAL_REVIEWER";
-  const check = checkInviteEmail(input.email, firm.emailDomain, input.allowExternal || external);
+  // Any email address can be invited [28 Nov 2026]; only the External Reviewer role makes someone an external user.
+  const check = checkInviteEmail(input.email, firm.emailDomain, true);
   if (!check.allowed) return fail(check.message!, { email: [check.message!] });
   const seats = planOf(firm.plan).users;
   if (seats !== null && !external) {
@@ -352,7 +360,7 @@ export async function createInvitation(
     await tx.invitation.updateMany({ where: { firmId, email: input.email, acceptedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
     const inv = await tx.invitation.create({
       data: {
-        firmId, email: input.email, name: input.name, roles: [input.role as Role], external: check.external,
+        firmId, email: input.email, name: input.name, roles: [input.role as Role], external,
         invitedById, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
       },
     });
@@ -390,6 +398,15 @@ export async function acceptInvitation(token: string, password: string): Promise
         },
       });
       await tx.auditEvent.create({ data: { firmId: inv.firmId, userId: user.id, action: "create", objectType: "User", objectId: user.id, fields: ["roles"] } });
+      // Appointed as Compliance Officer / Compliance Manager before they had an account: link it to them now.
+      await tx.appointment.updateMany({ where: { firmId: inv.firmId, userId: null, email: inv.email }, data: { userId: user.id } });
+      const fns = (await tx.appointment.findMany({ where: { userId: user.id, toDate: null }, select: { function: true } })).map((a) => a.function);
+      const roles = new Set<Role>(user.roles);
+      if (fns.includes("compliance-manager")) roles.add("OWNER");
+      if (fns.includes("compliance-officer")) roles.add("COMPLIANCE_OFFICER");
+      if (roles.size !== user.roles.length) await tx.user.update({ where: { id: user.id }, data: { roles: [...roles] } });
+      // They replace someone: that person's access for the function ends now.
+      for (const fn of fns) if (fn === "compliance-manager" || fn === "compliance-officer") await dropRoleFromFormerHolders(tx, { firmId: inv.firmId, userId: user.id }, fn);
       return user;
     });
     return { ok: true, user };
@@ -508,4 +525,16 @@ export async function applyDueRecovery(userId: string): Promise<boolean> {
   const u = await adminDb.user.findUniqueOrThrow({ where: { id: userId } });
   await securityEvent({ firmId: u.firmId, userId, kind: "mfa-recovered" });
   return true;
+}
+
+/** Settings → My Profile: change your own password (current one needed); other sessions are signed out. */
+export async function changeOwnPassword(userId: string, keepSessionId: string, current: string, next: string): Promise<FlowResult> {
+  const user = await adminDb.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!user.passwordHash || !(await verifyPassword(user.passwordHash, current))) return fail("Your current password isn't right.", { currentPassword: ["Check your current password."] });
+  const problems = await checkNewPassword(next);
+  if (problems.length) return fail(problems[0], { newPassword: problems });
+  await adminDb.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } });
+  await adminDb.session.updateMany({ where: { userId, revokedAt: null, id: { not: keepSessionId } }, data: { revokedAt: new Date() } });
+  await securityEvent({ firmId: user.firmId, userId, kind: "password-changed" });
+  return { ok: true };
 }

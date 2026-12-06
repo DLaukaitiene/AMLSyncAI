@@ -20,6 +20,6 @@ describe("annual compliance report", () => {
     const t = JSON.stringify(d.sections[0]);
     expect(t).toMatch(/2 client file\(s\) are overdue/);
     expect(t).toMatch(/Training completion is 25%/);
-    expect(t).toMatch(/no approved business-wide risk assessment/);
+    expect(t).toMatch(/no approved Business Risk Assessment/);
   });
 });

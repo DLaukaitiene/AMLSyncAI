@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import type { ActionState } from "@/components/form";
-import { requireUser, hasRecentMfa } from "@/lib/server/session";
+import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant, type Tx } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { formToObject, zodErrors } from "@/lib/server/form";
@@ -216,7 +216,7 @@ export async function completeMatterAction(matterId: string, step: "transfer" | 
   const s = await requireUser("client.accept");
   const reason = String(fd.get("overrideReason") ?? "").trim();
   const override = reason ? { byRole: s.user.roles.includes("COMPLIANCE_OFFICER") ? "compliance-officer" : "staff", reason } : undefined;
-  if (override && !hasRecentMfa(s)) return { error: "For security, confirm it's you first.", data: { stepUp: `/app/matters/${matterId}` } };
+  { const c = override && confirmFirst(fd, "This overrides the missing checks and lets the case go ahead. Your name and reason are recorded for the supervisor."); if (c) return c; }
   return withTenant(s.firm.id, async (tx) => {
     const st = await matterState(tx, s.firm.id, matterId);
     const d = step === "transfer" ? canTransferFundsOrProperty(st, override) : canCompleteMatter(st, override);
@@ -224,6 +224,8 @@ export async function completeMatterAction(matterId: string, step: "transfer" | 
     const m = await tx.matter.findUniqueOrThrow({ where: { id: matterId } });
     const details = { ...(m.details as Record<string, unknown>), ...(step === "transfer" ? { transferApprovedAt: new Date().toISOString() } : {}) };
     await tx.matter.update({ where: { id: matterId }, data: { details: details as Prisma.InputJsonValue, ...(step === "complete" ? { status: "COMPLETED" } : {}) } });
+    // Approving the transfer or completing the case is the review the "unusual case" task asked for.
+    await tx.task.updateMany({ where: { objectId: matterId, kind: "matter-review", status: "OPEN" }, data: { status: "DONE" } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Matter", objectId: matterId, fields: [step === "complete" ? "status" : "transferApprovedAt", ...(d.overridden ? ["gateOverride"] : [])] });
     revalidatePath(`/app/matters/${matterId}`);
     return { message: step === "transfer" ? "Funds / property transfer can go ahead." : "Case completed." };

@@ -1,4 +1,5 @@
 import "server-only";
+import { currentProfile } from "./country-profile";
 import type { DeclaredPerson } from "@/lib/portal/people";
 import { normalizeCountries, normalizeCountry } from "@/lib/geo/countries";
 import { cookies } from "next/headers";
@@ -136,6 +137,26 @@ export async function verifyPortalCode(token: string, code: string, ip: string |
 }
 
 /** The link + party for a verified portal session, or null. */
+type RegisterPerson = { name: string; entityType?: string; roles?: string[]; ownershipPct?: number | null; birthDate?: string; nationality?: string; registrationNumber?: string; active?: boolean };
+
+/** Register people as portal form values (p{i}_…), so the client only checks and completes them. */
+export function registerPeopleAsForm(people: RegisterPerson[], rows: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  people.slice(0, rows).forEach((p, i) => {
+    const roles = (p.roles ?? []).join(" ").toLowerCase();
+    out[`p${i}_name`] = p.name;
+    out[`p${i}_type`] = p.entityType === "company" ? "company" : "person";
+    if (p.ownershipPct != null) out[`p${i}_pct`] = String(p.ownershipPct);
+    if (p.birthDate) out[`p${i}_birthDate`] = p.birthDate;
+    if (p.nationality) out[`p${i}_nationality`] = p.nationality;
+    if (p.registrationNumber) out[`p${i}_regNo`] = p.registrationNumber;
+    if (/officer|director|board|manager/.test(roles)) out[`p${i}_role_director`] = "on";
+    if (/shareholder/.test(roles) || p.ownershipPct != null) out[`p${i}_role_shareholder`] = "on";
+    if (/ubo|beneficial/.test(roles)) out[`p${i}_role_ubo`] = "on";
+  });
+  return out;
+}
+
 export async function portalContext(token: string) {
   const l = await usableLink(token);
   if (!l || !l.sessionHash || !l.sessionExpiresAt || l.sessionExpiresAt < new Date()) return null;
@@ -150,7 +171,11 @@ export async function portalContext(token: string) {
     const privacy = await tx.policyDocument.findFirst({ where: { kind: "privacy-notice", status: "IN_FORCE" }, orderBy: { version: "desc" } });
     const idv = await tx.diditSession.findFirst({ where: { partyId: l.partyId, kind: "idv" }, orderBy: { createdAt: "desc" }, select: { status: true, url: true, createdAt: true } });
     const verified = (await tx.identityVerification.count({ where: { partyId: l.partyId } })) > 0;
-    return { link: l, party: file.party, file, firmName: firm.name, eddRequired: cf.risk.eddRequired, documents, privacy: privacy?.content ?? null, idv, verified };
+    // What the firm already pulled from the business register: the client checks it instead of typing it again.
+    const extract = await tx.registryExtract.findFirst({ where: { partyId: l.partyId, source: { in: ["REGISTER", "UPLOADED_EXTRACT"] } }, orderBy: { retrievedAt: "desc" }, select: { data: true } });
+    const registerPeople = ((extract?.data as { people?: RegisterPerson[] } | null)?.people ?? []).filter((p) => p.active !== false && p.name);
+    const profile = await currentProfile(tx, l.firmId).then((x) => x.profile, () => null);
+    return { link: l, party: file.party, file, firmName: firm.name, eddRequired: cf.risk.eddRequired, documents, privacy: privacy?.content ?? null, idv, verified, hasRegisterExtract: !!extract, registerPeople, retentionYears: profile?.retentionYears ?? 5 };
   });
 }
 

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { linkLanding, portalContext } from "@/lib/server/portal";
-import { ActionForm, CountryField, Field, Submit } from "@/components/form";
+import { linkLanding, portalContext, registerPeopleAsForm } from "@/lib/server/portal";
+import { ActionForm, CountryField, Field, SelectWithOther, Submit } from "@/components/form";
 import { DOCUMENT_KINDS } from "@/lib/server/storage";
 import { DocView } from "@/components/doc-view";
 import type { GeneratedDoc } from "@/lib/docs/model";
@@ -71,15 +71,20 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
   }
 
   const natural = ctx.party.kind === "NATURAL";
-  const prev = { ...(ctx.party.details as Record<string, unknown>), ...((ctx.link.submission as Record<string, unknown>) ?? {}) };
+  const saved = { ...(ctx.party.details as Record<string, unknown>), ...((ctx.link.submission as Record<string, unknown>) ?? {}) };
+  // Companies: start the people list from the business register when the client hasn't listed anyone yet.
+  const prev = { ...(!natural && !saved.p0_name ? registerPeopleAsForm(ctx.registerPeople, PEOPLE_ROWS) : {}), ...(ctx.party.details as Record<string, unknown>), ...((ctx.link.submission as Record<string, unknown>) ?? {}) };
   const v = (k: string) => {
     const x = prev[k];
     return Array.isArray(x) ? x.join(", ") : x === undefined || x === null || typeof x === "boolean" ? "" : String(x);
   };
   const yn = (k: string) => (prev[k] === true || prev[k] === "yes" ? "yes" : prev[k] === false || prev[k] === "no" ? "no" : undefined);
-  const kinds = natural
+  const kinds = (natural
     ? ["id", "proof-of-address", "sof-evidence", ...(ctx.eddRequired ? ["sow-evidence"] : []), "other"]
-    : ["company-extract", "articles", "shareholder-register", "id", "proof-of-address", "sof-evidence", "power-of-attorney", "other"];
+    : ["company-extract", "articles", "shareholder-register", "id", "proof-of-address", "sof-evidence", "power-of-attorney", "other"])
+    // Don't ask for what the firm already holds: the ID after a passed identity check, the extract after a register check.
+    .filter((k) => !(natural && k === "id" && ctx.verified) && !(k === "company-extract" && ctx.hasRegisterExtract));
+  const knownNames = [...new Set(Array.from({ length: PEOPLE_ROWS }, (_, i) => v(`p${i}_name`)).filter(Boolean))];
 
 
   return (
@@ -101,8 +106,8 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           <h2 className="font-semibold">Has anything changed?</h2>
           <p className="text-sm">If your details (name, address, nationality, ownership, the purpose of our work or where your money comes from) are the same as before, confirm it here. Otherwise update the form below.</p>
           <ActionForm action={noChangeAction.bind(null, token)} className="space-y-3">
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" className="mt-1" /> Nothing has changed since I last gave my information to {ctx.firmName}.</label>
-            <Field label="Type your full name to confirm" name="signature" autoComplete="name" />
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" className="mt-1" /> {natural ? `I, ${ctx.party.displayName}, confirm that nothing` : "Nothing"} has changed since I last gave my information to {ctx.firmName}.</label>
+            {!natural && <Field label="Type your full name to confirm" name="signature" autoComplete="name" />}
             <Submit>Confirm nothing has changed</Submit>
           </ActionForm>
         </section>
@@ -138,7 +143,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           <Field label="Document" name="kind">
             <select name="kind" className={sel} aria-label="Document">{kinds.map((k) => <option key={k} value={k}>{DOCUMENT_KINDS[k]}</option>)}</select>
           </Field>
-          {!natural && <Field label="Whose document? (for an ID or proof of address)" name="whose" hint="The person's full name, as you list them below." />}
+          {!natural && (knownNames.length
+            ? <SelectWithOther label="Whose document? (for an ID or proof of address)" name="whose" placeholder="—" otherValue="__other" otherLabel="Someone else (type the name)" options={knownNames.map((x) => [x, x])} />
+            : <Field label="Whose document? (for an ID or proof of address)" name="whose" hint="The person's full name, as you list them below." />)}
           <Field label="File (PDF, JPG, PNG, HEIC or DOCX, max 15 MB)" name="file">
             <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label="File" className="text-sm" />
           </Field>
@@ -220,7 +227,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
 
         <section className="space-y-4 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
           <h2 className="font-semibold">The service and the money</h2>
-          <Field label="What do you need the service for?" name="purpose" required defaultValue={v("purpose")} />
+          <Field label="What do you need the service for?" name="purpose" required defaultValue={v("purpose") || ctx.file.purpose || ""} />
           <Field label="Where does the money for this come from?" name="sourceOfFunds" required defaultValue={v("sourceOfFunds")} hint="e.g. salary savings, sale of a flat, business income, mortgage" />
           {natural && ctx.eddRequired && <Field label="How did you build up your wealth overall?" name="sourceOfWealth" defaultValue={v("sourceOfWealth")} />}
           {!natural && <Field label="How did the owners build up the company's wealth? (if the amount is large)" name="sourceOfWealth" defaultValue={v("sourceOfWealth")} />}
@@ -229,9 +236,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
           <h2 className="font-semibold">Declaration</h2>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="confirm" className="mt-1" /> I confirm that the information above and the documents I uploaded are true and complete, and I will tell {ctx.firmName} if anything changes.
+            <input type="checkbox" name="confirm" className="mt-1" /> {natural ? `I, ${ctx.party.displayName}, confirm` : "I confirm"} that the information above and the documents I uploaded are true and complete, and I will tell {ctx.firmName} if anything changes.
           </label>
-          <Field label="Type your full name to sign" name="signature" autoComplete="name" />
+          {!natural && <Field label="Type your full name to sign" name="signature" autoComplete="name" />}
         </section>
 
         <div className="flex flex-wrap gap-3">
@@ -246,7 +253,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         </details>
       ) : null}
       <p className="text-xs text-muted">
-        {ctx.firmName} processes your data to meet its obligations under Regulation (EU) 2024/1624 and keeps it for 5 years after the business relationship ends.
+        {ctx.firmName} processes your data to meet its anti-money-laundering obligations and keeps it for {ctx.retentionYears} years after the business relationship ends.
       </p>
     </div>
   );

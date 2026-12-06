@@ -13,9 +13,9 @@ export default async function NewMatterPage() {
   }));
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold">New case</h1>
+      <h1 className="text-3xl">New case</h1>
       <ActionForm action={createMatterAction}>
-        <Field label="Title" name="title" required hint="e.g. Sale of Gedimino pr. 1-5, Vilnius" />
+        <Field label="Title" name="title" required hint="e.g. Sale of 12 Main Street, flat 5" />
         <SelectWithOther
           label="Type"
           name="type"
@@ -37,11 +37,6 @@ export default async function NewMatterPage() {
               <option value="">Head office ({firm.homeState})</option>
               {offices.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.memberState})</option>)}
             </select>
-          </Field>
-        )}
-        {firm.sectors.length > 1 && (
-          <Field label="Sector" name="sector">
-            <select name="sector" className={sel} aria-label="Sector">{firm.sectors.map((x) => <option key={x} value={x}>{x}</option>)}</select>
           </Field>
         )}
         <div className="grid gap-4 sm:grid-cols-2">

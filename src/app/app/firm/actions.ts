@@ -1,11 +1,13 @@
 "use server";
 
+import { syncAssignments } from "@/lib/server/training";
 import { revalidatePath } from "next/cache";
 import type { Sector } from "@prisma/client";
 import type { ActionState } from "@/components/form";
-import { requireUser, hasRecentMfa } from "@/lib/server/session";
+import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit, changedFields } from "@/lib/server/audit";
+import { flagProgramIfChanged } from "@/lib/server/program-changes";
 import { upsertTask } from "@/lib/server/cdd";
 import { SECTORS } from "@/lib/server/auth/flows";
 import { acknowledgePolicy, approvePolicy, approveRiskAssessment, draftRiskAssessment, editPolicySection, generatePolicies, generatePrivacyDoc, saveRiskAnswers } from "@/lib/server/firm-docs";
@@ -15,32 +17,33 @@ import { draftText } from "@/lib/server/ai";
 import type { GeneratedDoc } from "@/lib/docs/model";
 import type { Prisma } from "@prisma/client";
 
-const STEP_UP = (p: string): ActionState => ({ error: "For security, confirm it's you first.", data: { stepUp: p } });
 
-/** Firm profile. Adding a sector or service triggers a risk-assessment review (Art. 10). */
+/** Company Profile: sector and number of staff. A new sector triggers a risk-assessment review. */
 export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
-  const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)) as Sector[];
-  if (!sectors.length) return { error: "Choose at least one sector." };
-  const services = String(fd.get("services") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const clientTypes = fd.getAll("clientTypes").map(String);
+  const name = String(fd.get("name") ?? "").trim().slice(0, 200);
+  if (name.length < 2) return { error: "Enter the company name.", fieldErrors: { name: ["Enter the company name."] } };
+  // One sector per firm [6 Dec 2026].
+  const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)).slice(0, 1) as Sector[];
+  if (!sectors.length) return { error: "Choose your sector." };
+  const sectorOther = sectors[0] === "OTHER" ? String(fd.get("sectorsOther") ?? "").trim().slice(0, 200) : "";
+  if (sectors[0] === "OTHER" && !sectorOther) return { error: "Describe your activity.", fieldErrors: { sectorsOther: ["Describe your activity."] } };
   const size = Number(fd.get("size") || 0) || null;
-  const crossBorderPct = Number(fd.get("crossBorderPct") || 0);
+  if (size !== null && !(Number.isInteger(size) && size >= 1)) return { error: "Number of staff: a whole number, at least 1 (you).", fieldErrors: { size: ["At least 1"] } };
   return withTenant(s.firm.id, async (tx) => {
     const before = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id } });
-    const data = { sectors, services, clientTypes, size, usesCash: fd.get("usesCash") === "on", crossBorderPct };
+    const data = { name, sectors, sectorOther: sectorOther || null, size };
+    const fields = changedFields({ name: before.name, sectors: before.sectors, sectorOther: before.sectorOther, size: before.size }, data);
+    if (!fields.length) return { message: "Saved. Nothing changed." };
     await tx.firm.update({ where: { id: s.firm.id }, data });
-    const fields = changedFields(
-      { sectors: before.sectors, services: before.services, clientTypes: before.clientTypes, size: before.size, usesCash: before.usesCash, crossBorderPct: before.crossBorderPct },
-      data,
-    );
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields });
-    const added = sectors.some((x) => !before.sectors.includes(x)) || services.some((x) => !before.services.includes(x)) || (data.usesCash && !before.usesCash);
-    if (added) {
+    if (fields.includes("sectors")) await flagProgramIfChanged(tx, s.firm.id);
+    const added = sectors.some((x) => !before.sectors.includes(x));
+    if (added && before.sectors.length) {
       await upsertTask(tx, { firmId: s.firm.id, kind: "risk-assessment-review", objectType: "Firm", objectId: s.firm.id, dueOn: toIsoDate(new Date()), article: "Art. 10" });
     }
-    revalidatePath("/app/firm");
-    return { message: added ? "Saved. You added a new sector, service or cash use: review the risk assessment before you start (Art. 10)." : "Saved." };
+    revalidatePath("/app", "layout");
+    return { message: added && before.sectors.length ? "Saved. Your sector changed: review your Business Risk Assessment." : "Saved." };
   });
 }
 
@@ -63,20 +66,21 @@ export async function saveAnswersAction(id: string, _: ActionState, fd: FormData
   return { message: r.unanswered.length ? `Saved. ${r.unanswered.length} question(s) still open.` : `Saved. Residual risk: ${r.overallResidual}. Ready for management approval.` };
 }
 
-export async function approveRiskAssessmentAction(id: string): Promise<ActionState> {
+export async function approveRiskAssessmentAction(id: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
-  if (!hasRecentMfa(s)) return STEP_UP("/app/firm/risk-assessment");
+  { const c = confirmFirst(fd, "This approves the risk assessment on behalf of management and puts it in force. It replaces the current version."); if (c) return c; }
   const r = await withTenant(s.firm.id, (tx) => approveRiskAssessment(tx, { firmId: s.firm.id, userId: s.user.id }, id));
   if (!r.ok) return { error: r.error };
   revalidatePath("/app/firm/risk-assessment");
   return { message: "Approved. A review is scheduled in 12 months." };
 }
 
-export async function generatePoliciesAction(): Promise<ActionState> {
+export async function generatePoliciesAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
+  if (!["firm", "ra", "country"].every((k) => fd.get(`ok-${k}`) === "on")) return { error: "Confirm that your Company Profile, risk assessment and Country Profile are up to date, or update them first." };
   await withTenant(s.firm.id, (tx) => generatePolicies(tx, { firmId: s.firm.id, userId: s.user.id }));
   revalidatePath("/app/firm/policies");
-  return { message: "New drafts generated from your firm profile, risk assessment and Country Profile." };
+  return { message: "New drafts generated from your Company Profile, risk assessment and Country Profile." };
 }
 
 export async function editSectionAction(id: string, sectionId: string, _: ActionState, fd: FormData): Promise<ActionState> {
@@ -86,10 +90,11 @@ export async function editSectionAction(id: string, sectionId: string, _: Action
   return { message: "Section saved." };
 }
 
-export async function approvePolicyAction(id: string): Promise<ActionState> {
+export async function approvePolicyAction(id: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
-  if (!hasRecentMfa(s)) return STEP_UP("/app/firm/policies");
-  await withTenant(s.firm.id, (tx) => approvePolicy(tx, { firmId: s.firm.id, userId: s.user.id }, id));
+  { const c = confirmFirst(fd, "This approves the document on behalf of management and puts it in force. Staff will be asked to read and acknowledge it."); if (c) return c; }
+  // A new approved AML Program version reassigns "Our firm's AML Program" training to everyone with AML tasks.
+  await withTenant(s.firm.id, async (tx) => { await approvePolicy(tx, { firmId: s.firm.id, userId: s.user.id }, id); await syncAssignments(tx, s.firm.id); });
   revalidatePath("/app/firm/policies");
   return { message: "Approved and in force. Staff are asked to read and acknowledge it." };
 }
@@ -136,6 +141,6 @@ export async function setAiDraftingAction(on: boolean): Promise<ActionState> {
     await tx.firm.update({ where: { id: s.firm.id }, data: { aiDrafting: on } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["aiDrafting"] });
   });
-  revalidatePath("/app/firm");
+  revalidatePath("/app", "layout");
   return { message: on ? "AI drafting switched on." : "AI drafting switched off." };
 }

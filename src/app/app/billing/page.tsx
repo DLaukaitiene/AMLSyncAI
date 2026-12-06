@@ -10,7 +10,7 @@ import { CONTACT_EMAIL, monthlyFeeFor, planOf } from "@/lib/billing/plans";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { cancelSubscriptionAction, saveBillingDetails } from "./actions";
 import { can } from "@/lib/auth/permissions";
-import { StepUpLink } from "@/components/step-up";
+import { Help } from "@/components/help";
 
 export default async function BillingPage() {
   const s = await requireUser("approve.compliance");
@@ -33,7 +33,7 @@ export default async function BillingPage() {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold">Billing</h1>
+      <h1 className="text-3xl">Billing</h1>
       <div className="rounded-xl border border-border p-4 text-sm">
         <span className="font-medium">{plan.name} plan</span>
         {plan.monthlyCents !== null && <> · {formatEur(firm.customFeeCents ?? plan.monthlyCents)} per month excl. VAT</>}
@@ -47,10 +47,7 @@ export default async function BillingPage() {
         <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Price per check</span><span className="text-2xl font-semibold">{pr ? <>{formatEur(pr.idv)} / {formatEur(pr.screen)}</> : "updating"}</span><span className="block text-xs text-muted">identity check / provider screening</span>{pr && <span className="block text-xs text-muted">ECB rate USD {pr.rate.usdPerEur.toFixed(4)} per €1 ({pr.rate.date})</span>}<span className="block text-xs text-muted">excl. VAT; not charged if a check expires or fails</span></div>
         <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Monthly limit for paid checks</span><span className="text-2xl font-semibold">{formatEur(firm.spendLimitCents)}</span><span className="block text-xs text-muted">Contact AMLSync to raise it</span></div>
       </div>
-      <p className="text-sm text-muted">
-        Paid checks: remote identity checks and PEP / sanctions / adverse-media screening (Didit). Screening against EU and UN sanctions lists is included in your plan.
-        You receive one invoice per month, payable by bank transfer within 14 days. Each check also has a statement with the client reference, so you can re-bill it as a disbursement.
-      </p>
+      <div className="flex items-start gap-2 text-sm text-muted"><p>One invoice a month: your plan plus the paid checks you used.</p><Help>Paid checks are identity checks, provider screening and company register checks. Screening against EU and UN sanctions lists is included in your plan. Invoices are payable by bank transfer within 14 days. Each check has a statement with the client reference, so you can re-bill it as a disbursement.</Help></div>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Invoices</h2>
@@ -78,16 +75,16 @@ export default async function BillingPage() {
       <section className="space-y-2" id="invoice-details" data-testid="invoice-details">
         <h2 className="text-lg font-semibold">Invoice details</h2>
         {missing.length > 0 && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50">Before your first invoice, please give us: {missing.join(", ")}.</p>}
-        <p className="text-sm text-muted">{vat.rateBp === 0 ? (vat.note?.startsWith("Not subject") ? "Your business is outside the EU: no Lithuanian VAT is added." : "Your VAT number passed the EU VIES check: your invoices are reverse-charged (no Lithuanian VAT).") : "Lithuanian VAT (21 %) is added. EU businesses outside Lithuania whose VAT number passes the EU VIES check are reverse-charged; businesses outside the EU pay no Lithuanian VAT."}</p>
+        <p className="text-sm text-muted">{vat.rateBp === 0 ? (vat.note?.startsWith("Not subject") ? "Your business is outside the EU: no VAT is added." : "Your VAT number passed the EU VIES check: your invoices are reverse-charged (no VAT added).") : "VAT (21 %) is added. Businesses in other EU countries whose VAT number passes the EU VIES check are reverse-charged; businesses outside the EU pay no VAT."}</p>
         <ActionForm action={saveBillingDetails} className="grid gap-3 sm:grid-cols-2">
           <Field label="Full legal name *" name="billingName" defaultValue={firm.billingName ?? firm.name} required />
           <Field label="Company code *" name="billingCompanyCode" defaultValue={firm.billingCompanyCode ?? ""} required />
           <Field label="Registered address *" name="billingAddress" defaultValue={firm.billingAddress ?? ""} required />
           <Field label="Country where the business is established (2 letters) *" name="billingCountry" defaultValue={firm.billingCountry ?? firm.homeState} required />
           <Field label="If you have offices in several countries: which office receives the service" name="billingOffice" defaultValue={firm.billingOffice ?? ""} />
-          <Field label="VAT number" name="vatId" defaultValue={firm.vatId ?? ""} hint={`With country prefix, e.g. LT123456789.${firm.viesStatus ? ` EU VIES check: ${firm.viesStatus}.` : ""}`} />
+          <Field label="VAT number" name="vatId" defaultValue={firm.vatId ?? ""} hint={`Starts with the 2-letter country code.${firm.viesStatus ? ` EU VIES check: ${firm.viesStatus}.` : ""}`} />
           <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="vatNotRegistered" defaultChecked={firm.vatNotRegistered} className="mt-1" /> <span>We aren&apos;t VAT-registered.</span></label>
-          <Field label="Email for invoices *" name="billingEmail" type="email" defaultValue={firm.billingEmail ?? ""} required />
+          <Field label="Email for invoices *" name="billingEmail" type="email" defaultValue={firm.billingEmail ?? s.user.email} required />
           <Field label="PO or reference number for invoices" name="invoiceReference" defaultValue={firm.invoiceReference ?? ""} hint="Optional. Shown on every invoice." />
           <div className="sm:col-span-2"><Submit variant="secondary">Save invoice details</Submit></div>
         </ActionForm>
@@ -102,16 +99,11 @@ export default async function BillingPage() {
       {can(s.user.roles, "approve.management") && firm.status !== "cancelled" && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">End subscription</h2>
-          <p className="text-sm text-muted">
-            Your records then stay available read-only for the retention period your country requires (at least 5 years), so you can still show them to a supervisor, and are deleted after that.
-            The monthly fee stops on the day you cancel; a final invoice follows. Download your full export first if you want your own copy.
-          </p>
+          <div className="flex items-start gap-2 text-sm text-muted"><p>Your records stay available read-only for as long as the law requires.</p><Help>You can still show them to a supervisor during the retention period your country requires (at least 5 years); they are deleted after that. The monthly fee stops on the day you cancel and a final invoice follows. Download your full export first if you want your own copy.</Help></div>
           <details className="rounded border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">End my subscription</summary>
             <ActionForm action={cancelSubscriptionAction} className="mt-3 space-y-3">
-              <Field label="Type CANCEL to confirm" name="confirm" required autoComplete="off" />
               <Submit variant="danger">End subscription</Submit>
-              <StepUpLink />
             </ActionForm>
           </details>
         </section>

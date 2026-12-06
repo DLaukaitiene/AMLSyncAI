@@ -1,3 +1,4 @@
+import { moduleTitle } from "@/lib/training/catalog";
 import "server-only";
 import { normalizeFlags } from "@/lib/monitoring/rules";
 import type { Tx } from "./db";
@@ -15,7 +16,7 @@ export const REGISTERS = [
   { id: "screening", pillar: "Monitoring", title: "Screening Alerts", text: "All possible matches for clients and staff, with how each was resolved." },
   { id: "transactions", pillar: "Monitoring", title: "Transaction Log", text: "Every recorded payment with method, flags, monitoring status and review reasons." },
   { id: "matters", pillar: "Clients", title: "Cases Register", text: "Every case with type, sector, status and date opened." },
-  { id: "suspicious", pillar: "Regulatory", title: "Investigations", text: "Internal reports and FIU reports: dates, decision and submission reference. No case content." },
+  { id: "suspicious", pillar: "Regulatory", title: "Suspicions", text: "Internal reports and FIU reports: dates, decision and submission reference. No case content." },
   { id: "training", pillar: "People", title: "Staff Training Register", text: "In-app training per staff member with due dates, plus external workshops and courses attended." },
   { id: "audit", pillar: "System", title: "Audit Trail", text: "Every recorded action: when, who, what and which fields changed (never the values)." },
 ] as const;
@@ -77,11 +78,11 @@ export async function buildRegister(tx: Tx, id: RegisterId, only?: string[]): Pr
         })];
     }
     case "training": {
-      const as = await tx.trainingAssignment.findMany({ orderBy: { assignedAt: "asc" }, include: { module: { select: { title: true } } } });
+      const as = await tx.trainingAssignment.findMany({ orderBy: { assignedAt: "asc" }, include: { module: { select: { title: true } }, completions: { where: { passed: true }, take: 1 } } });
       const ext = await tx.externalTraining.findMany({ orderBy: { date: "asc" } });
-      return [["Staff member", "Training", "Source", "Assigned / held", "Due", "Completed", "Status", "Provider", "Minutes"],
-        ...as.map((a) => [who(a.userId), a.module.title, "In-app module", d(a.assignedAt), d(a.dueOn), d(a.completedAt), a.completedAt ? "Completed" : a.dueOn < new Date() ? "Overdue" : "Pending", "", ""]),
-        ...ext.flatMap((e) => e.attendeeIds.map((u) => [who(u), e.title, `External: ${e.type}`, d(e.date), "", d(e.date), "Attended", e.provider ?? "", e.durationMinutes]))];
+      return [["Staff member", "Training", "Version", "Source", "Assigned / held", "Due", "Completed", "Status", "Quiz score", "Signed by", "Provider", "Minutes", "Counts as"],
+        ...as.map((a) => { const c = a.completions[0]; return [who(a.userId), a.module?.title ?? moduleTitle(a.moduleKey ?? ""), a.moduleVersion ?? "", "In-app module", d(a.assignedAt), d(a.dueOn), d(a.completedAt), a.completedAt ? "Completed" : a.dueOn < new Date() ? "Overdue" : "Pending", c ? `${c.score}%` : "", c?.attestationName ?? "", "", "", ""]; }),
+        ...ext.flatMap((e) => e.attendeeIds.map((u) => [who(u), e.title, "", `External: ${e.type}`, d(e.date), "", d(e.date), "Attended", "", "", e.provider ?? "", e.durationMinutes, e.mappedModuleKey ? `${moduleTitle(e.mappedModuleKey)} (${e.mappingReason ?? ""})` : ""]))];
     }
     case "audit": {
       const ev = await tx.auditEvent.findMany({ orderBy: { at: "asc" }, take: 50_000 });

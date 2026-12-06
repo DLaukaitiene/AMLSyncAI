@@ -83,11 +83,10 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await c.getByLabel("Where does the money for this come from? *").fill("Savings from salary and a mortgage from SEB");
   await c.getByRole("button", { name: "Submit", exact: true }).click();
   await c.getByText("Confirm the declaration").first().waitFor();
-  await c.getByLabel(/I confirm that the information/).check();
-  await c.getByLabel("Type your full name to sign").fill("Rasa Pirkėja");
+  await c.getByLabel(/I, Rasa Pirkėja, confirm that the information/).check();
   await c.getByRole("button", { name: "Submit", exact: true }).click();
   await c.getByRole("heading", { name: "Thank you" }).waitFor();
-  log("submitted with declaration and typed signature");
+  log("submitted with the declaration ticked in the client's own name");
   await c.goto(link);
   await c.getByRole("heading", { name: "Thank you" }).waitFor();
   log("link shows only 'Thank you' after submission (no data)");

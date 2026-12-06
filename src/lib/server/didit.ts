@@ -4,7 +4,7 @@ import { adminDb, withTenant, type Tx } from "./db";
 import { audit, securityEvent } from "./audit";
 import { encryptField } from "./crypto";
 import { storeDocument } from "./storage";
-import { loadClientFile, persistRiskIfChanged, upsertTask } from "./cdd";
+import { closeIdentityTasks, loadClientFile, persistRiskIfChanged, upsertTask } from "./cdd";
 import { appUrl } from "./email";
 import { autoClear, formatEur, iso2, mapDecision, type MappedDecision } from "@/lib/didit/map";
 import { clientPriceCents, walletIdvUsd } from "@/lib/didit/pricing";
@@ -233,6 +233,7 @@ async function importDecision(tx: Tx, firmId: string, s: { id: string; partyId: 
     const passed = v.status === "Approved";
     const { extracted, ...rest } = v;
     if (passed) {
+      await closeIdentityTasks(tx, s.partyId);
       const iv = await tx.identityVerification.create({
         data: {
           firmId, partyId: s.partyId, method: v.method, assuranceLevel: v.assuranceLevel, provider: "Didit", providerRef: diditSessionId,

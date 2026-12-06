@@ -3,13 +3,30 @@ import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import type { Tx } from "./db";
 import { currentProfile } from "./country-profile";
 import { isOnePersonFirm } from "./governance";
-import { setupChecklist } from "@/lib/rules/country-profile";
-import { RESPONSIBILITIES } from "@/lib/firm/responsibilities";
+import { setupChecklist, type CountryProfile } from "@/lib/rules/country-profile";
+import { supervisorContact } from "./supervisor-contact";
+import { countdown, reportDeadline, shortName } from "./outgoing";
+import { resolveDuties, type Holder } from "@/lib/firm/responsibilities";
 import { evaluateObligations, type ObligationInput } from "@/lib/obligations/evaluate";
 
 const DAY = 86_400_000;
 
 /** Gathers what the obligations dashboard needs. Case data only for people who may see cases. */
+/** Reports to send, the earliest deadline and open requests from authorities (Compliance Officer view only). */
+async function reportingDetail(tx: Tx, firmId: string, profile: CountryProfile, see: boolean) {
+  if (!see) return { reportDrafts: 0, openRequests: 0, nextReportDueDays: undefined, fiuName: shortName(profile.fiu?.name) ?? undefined };
+  const drafts = await tx.report.findMany({ where: { status: "DRAFT" }, select: { type: true, createdAt: true } });
+  const co = drafts.some((d) => d.type === "SUPERVISOR_NOTICE") ? (await supervisorContact(tx, firmId)).coChangeDays : null;
+  const dues = drafts.map((d) => reportDeadline(d.type, d.createdAt, profile, co).dueOn);
+  const dated = dues.filter((d): d is string => !!d).map((d) => countdown(d).days);
+  return {
+    reportDrafts: drafts.length,
+    openRequests: await tx.case.count({ where: { type: "FIU_REQUEST", status: "open" } }),
+    nextReportDueDays: !drafts.length ? undefined : dues.some((d) => d === null) ? null : Math.min(...dated),
+    fiuName: shortName(profile.fiu?.name) ?? undefined,
+  };
+}
+
 export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: boolean }): Promise<ObligationInput & { sectors: string[]; staff: { id: string; name: string }[] }> {
   const now = new Date();
   const today = new Date(now.toISOString().slice(0, 10));
@@ -20,8 +37,9 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
   const staff = users.filter((u) => !u.external);
   const name = new Map(users.map((u) => [u.id, u.name]));
   const appts = await tx.appointment.findMany({ where: { toDate: null } });
-  const appointed = (fn: string) => { const a = appts.find((x) => x.function === fn); return a ? name.get(a.userId) ?? null : null; };
-  const resp = (firm.responsibilities ?? {}) as Record<string, string[]>;
+  const appointed = (fn: string) => { const a = appts.find((x) => x.function === fn); return a ? (a.userId ? name.get(a.userId) : null) ?? (a.name ? `${a.name} (invited)` : null) : null; };
+  const resp = (firm.responsibilities ?? {}) as Record<string, unknown>;
+  const holderOf = (fn: string): Holder | null => { const a = appts.find((x) => x.function === fn); return a ? { userId: a.userId, name: (a.userId ? name.get(a.userId) : null) ?? a.name ?? "—" } : null; };
   const { profile } = await currentProfile(tx, firmId);
   const openTaskOverdue = (kinds: string[]) => tx.task.count({ where: { status: "OPEN", kind: { in: kinds }, dueOn: { lt: today } } });
 
@@ -40,18 +58,21 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
   ]);
   const declared = new Set((await tx.integrityDeclaration.findMany({ where: { declaredAt: { gte: yearAgo } }, select: { userId: true } })).map((x) => x.userId));
   const screened = new Set((await tx.staffScreening.findMany({ select: { userId: true } })).map((x) => x.userId));
-  const onePerson = await isOnePersonFirm(tx);
+  const onePerson = await isOnePersonFirm(tx, firmId);
+  const staffUnknown = (await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { size: true } })).size == null;
   const wb = onePerson ? [] : await tx.whistleblowingReport.findMany({ where: { status: "received" }, select: { createdAt: true } });
 
   return {
     sectors: firm.sectors,
     staff: staff.map((u) => ({ id: u.id, name: u.name })),
     onePerson,
+    ...(await (async () => { const f = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { sectors: true } }); return { firmSectorsMissing: f.sectors.length === 0, firmProfileComplete: f.sectors.length > 0 && staffUnknown === false }; })()),
+    staffUnknown,
     complianceOfficer: appointed("compliance-officer"),
     responsibleManager: appointed("compliance-manager"),
-    unassignedDuties: RESPONSIBILITIES.filter((d) => !(resp[d.key] ?? []).some((id) => name.has(id))).length,
+    unassignedDuties: resolveDuties(resp, { "compliance-manager": holderOf("compliance-manager"), "compliance-officer": holderOf("compliance-officer") }, name).filter((d) => d.source === "none").length,
     riskAssessmentInForce: (await tx.firmRiskAssessment.count({ where: { status: "IN_FORCE" } })) > 0,
-    riskAssessmentDraft: (await tx.firmRiskAssessment.count({ where: { status: "DRAFT" } })) > 0,
+    riskAssessmentDraft: (await tx.firmRiskAssessment.count({ where: { status: "PENDING_APPROVAL" } })) > 0,
     policyDraft: (await tx.policyDocument.count({ where: { kind: "policy", status: "DRAFT" } })) > 0,
     riskAssessmentReviewOverdue: (await openTaskOverdue(["risk-assessment-review"])) > 0,
     policyInForce: (await tx.policyDocument.count({ where: { kind: "policy", status: "IN_FORCE" } })) > 0,
@@ -68,7 +89,7 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     overdueReviews: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn < now).length,
     reviewsDue30: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn >= now && f.nextRefreshOn <= in30).length,
     internalReportsOpen: opts.seeCases ? await tx.case.count({ where: { type: "INTERNAL_SUSPICION", status: "open" } }) : 0,
-    reportDrafts: opts.seeCases ? await tx.report.count({ where: { status: "DRAFT", type: { in: ["STR", "THRESHOLD", "CASH", "SANCTIONS_NOTICE", "DISCREPANCY"] } } }) : 0,
+    ...(await reportingDetail(tx, firmId, profile, opts.seeCases)),
     reportingOverdue: opts.seeCases ? await openTaskOverdue(["fiu-request", "discrepancy-report", "threshold-report", "cash-report"]) : 0,
     trainingOverdue: await tx.trainingAssignment.count({ where: { completedAt: null, dueOn: { lt: now } } }),
     staffWithoutTraining: staff.filter((u) => !trained.has(u.id)).length,

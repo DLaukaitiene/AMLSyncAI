@@ -3,6 +3,8 @@ import { adminDb } from "@/lib/server/db";
 import { Badge, fmtDateTime, Page, Section, Table } from "@/components/admin";
 import { EU_CORE, EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { countryProfileSchema, setupChecklist } from "@/lib/rules/country-profile";
+import { PROFESSIONS, resolvePack, type Profession } from "@/lib/country-pack";
+import { toIsoDate } from "@/lib/rules/dates";
 
 const EU = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"];
 /** Parameters marked [verify] in src/lib/rules/eu-core.ts (§3A.4 provisional parameters). */
@@ -36,6 +38,20 @@ export default async function ContentPage() {
     byState.set(p.memberState, s);
   }
   const rules = flatten(EU_CORE as unknown as Record<string, unknown>).filter(([k]) => k !== "version");
+  // Country Pack values still "To be confirmed" (AMLSync-only view), across countries and professions.
+  const today = toIsoDate(new Date());
+  const tbc = new Map<string, { state: string; key: string; display: string; professions: Set<string> }>();
+  for (const st of EU) for (const prof of Object.keys(PROFESSIONS) as Profession[]) {
+    for (const f of resolvePack(st, prof, today).all()) {
+      if (f.sourceType !== "TBC") continue;
+      const id = `${st}|${f.key}|${f.display}`;
+      const row = tbc.get(id) ?? { state: st, key: f.key, display: f.display, professions: new Set<string>() };
+      row.professions.add(prof);
+      tbc.set(id, row);
+    }
+  }
+  const allProfs = Object.keys(PROFESSIONS).length;
+  const errorReports = await adminDb.countryPackErrorReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <Page title="Rules content" intro={`EU Core ${EU_CORE_VERSION}. Rule changes are made in src/lib/rules/ through a reviewed pull request (four eyes) with tests, then released with release notes. Firms fill in Country Profiles themselves; AMLSync-maintained Country Packs are not built yet.`}>
       <Section title="Country Profile coverage" note="Per member state: firm profiles in use and how many required parameters are still empty. A state is ready to sell when AMLSync has a legally reviewed Country Pack for it [decide].">
@@ -44,6 +60,12 @@ export default async function ContentPage() {
           const tone = !s ? "neutral" : s.requiredMissing === 0 ? "ok" : s.requiredMissing < s.required / 2 ? "warn" : "bad";
           return [st, s?.profiles ?? 0, s ? `${s.requiredMissing} of ${s.required}` : "—", s ? `${s.reviewed} of ${s.profiles}` : "—", <Badge key="b" tone={tone}>{!s ? "no firms" : tone === "ok" ? "complete" : tone === "warn" ? "partial" : "gaps"}</Badge>];
         })} />
+      </Section>
+      <Section title="Country Pack: error reports" note="Sent by firms with 'Report an error' on Settings → Country Profile. Fix the value in src/lib/country-pack/ (reviewed pull request), then close the report.">
+        <Table testId="pack-errors" head={["Received", "State", "Field", "What's wrong", "Source"]} rows={errorReports.map((r) => [fmtDateTime(r.createdAt), r.memberState, <code key="k" className="text-xs">{r.fieldKey}</code>, r.message, r.source ?? "—"])} />
+      </Section>
+      <Section title="Country Pack: to be confirmed" note="Values firms see with an amber 'To be confirmed' chip. Confirm each with local counsel, then change its source to EU or NATIONAL with the legal reference and verification date.">
+        <Table testId="pack-tbc" head={["State", "Field", "Value", "Professions"]} rows={[...tbc.values()].map((r) => [r.state, <code key="k" className="text-xs">{r.key}</code>, r.display, r.professions.size === allProfs ? "all" : [...r.professions].join(", ")])} />
       </Section>
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="EU Core catalogue" note="AMLR (EU) 2024/1624 unless stated. Application date 10 July 2027.">

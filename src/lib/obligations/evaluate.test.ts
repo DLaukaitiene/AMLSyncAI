@@ -17,7 +17,7 @@ describe("obligation status", () => {
     expect(s["compliance-officer"].state).toBe("todo");
     expect(s["compliance-officer"].detail).toBe("Nobody is appointed yet.");
     expect(s["risk-assessment"].state).toBe("todo");
-    expect(s.policies.detail).toMatch(/risk assessment first/);
+    expect(s.policies).toMatchObject({ state: "blocked", detail: "First: the Business Risk Assessment and your Country Profile." });
     expect(s["client-checks"].detail).toMatch(/No clients yet/);
     expect(s["staff-integrity"].state).toBe("na");
     expect(s.whistleblowing.state).toBe("na");
@@ -25,7 +25,7 @@ describe("obligation status", () => {
   });
   it("shows the appointed names, and asks for unassigned duties", () => {
     const s = by({ ...fresh, complianceOfficer: "Ona Jonaitė", responsibleManager: "Ona Jonaitė", unassignedDuties: 3 });
-    expect(s["compliance-officer"]).toMatchObject({ state: "todo", detail: "Compliance Officer: Ona Jonaitė · responsible manager: Ona Jonaitė. 3 AML duties still without a named person." });
+    expect(s["compliance-officer"]).toMatchObject({ state: "todo", detail: "Compliance Officer: Ona Jonaitė\nCompliance Manager: Ona Jonaitė\n3 AML duties still without a named person." });
     expect(by({ ...fresh, complianceOfficer: "A", responsibleManager: "B", unassignedDuties: 0 })["compliance-officer"].state).toBe("done");
   });
   it("overdue beats to-do", () => {
@@ -34,7 +34,8 @@ describe("obligation status", () => {
     expect(s.reporting.detail).toBe("1 reporting deadline passed.");
   });
   it("reporting to-do lists what to decide and send", () => {
-    expect(by({ ...fresh, internalReportsOpen: 2, reportDrafts: 1 }).reporting.detail).toBe("2 internal reports to decide · 1 report to send.");
+    expect(by({ ...fresh, internalReportsOpen: 2, reportDrafts: 1 }).reporting.detail).toBe("0 flagged payments to assess · 2 internal reports to decide · 1 report to send · 0 open requests from the FIU.");
+    expect(by({ ...fresh, flaggedTransactions: 4, reportDrafts: 1, nextReportDueDays: 6, fiuName: "FNTT" }).reporting.detail).toBe("4 flagged payments to assess · 1 report to send · due in 6 days · 0 open requests from FNTT.");
   });
   it("team duties apply to firms with staff", () => {
     const s = by({ ...fresh, onePerson: false, integrityDue: 2, whistleblowingLate: 1 });
@@ -50,5 +51,18 @@ describe("obligation status", () => {
     }
     expect(sectorNote(obligation("client-checks"), ["ESTATE_AGENT"])).toMatch(/buyer and the seller/);
     expect(sectorNote(obligation("client-checks"), ["GAMBLING"])).toBeNull();
+  });
+});
+
+describe("duties that wait for others", () => {
+  it("the AML Program waits for the Company Profile, risk assessment and Country Profile", () => {
+    const s = by({ ...fresh, firmProfileComplete: false, countryProfileMissing: 2 });
+    expect(s.policies.state).toBe("blocked");
+    expect(s.policies.detail).toBe("First: complete your Company Profile, the Business Risk Assessment and your Country Profile.");
+    expect(s.policies.fix?.href).toBe("/app/settings/company-profile");
+    expect(by({ ...fresh, firmProfileComplete: false, staffUnknown: true })["risk-assessment"].detail).toBe("First: add your number of staff to your Company Profile.");
+    expect(s["risk-assessment"].state).toBe("blocked");
+    const ready = by({ ...fresh, firmProfileComplete: true, countryProfileMissing: 0, riskAssessmentInForce: true });
+    expect(ready.policies.state).toBe("todo");
   });
 });

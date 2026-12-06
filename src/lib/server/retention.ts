@@ -1,5 +1,5 @@
 import "server-only";
-import { withTenant, type Tx } from "./db";
+import { adminDb, withTenant, type Tx } from "./db";
 import { audit } from "./audit";
 import { deleteBlob } from "./storage";
 import { deleteDiditSessions } from "./didit";
@@ -116,6 +116,16 @@ export async function purgeParties(firmId: string, userId: string, partyIds: str
     });
   }
   return n;
+}
+
+/** Daily: retry provider deletions that failed; the task closes once the provider confirms. */
+export async function retryProviderPurges(): Promise<number> {
+  const open = await adminDb.task.findMany({ where: { kind: "provider-purge", status: "OPEN" }, select: { id: true, firmId: true, objectId: true } });
+  if (!open.length) return 0;
+  const failed = new Set(await deleteDiditSessions(open.map((t) => t.objectId)));
+  const done = open.filter((t) => !failed.has(t.objectId));
+  if (done.length) await adminDb.task.updateMany({ where: { id: { in: done.map((t) => t.id) } }, data: { status: "DONE" } });
+  return done.length;
 }
 
 /** Legal hold (Art. 77(3)): blocks deletion; at most 5 extra years after the retention date. */

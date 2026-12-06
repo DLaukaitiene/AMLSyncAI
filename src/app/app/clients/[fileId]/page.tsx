@@ -9,14 +9,13 @@ import { EDD_CHECKLIST } from "@/lib/rules/risk-scoring";
 import { can } from "@/lib/auth/permissions";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
-import { StepUpLink } from "@/components/step-up";
 import { PartyFields } from "@/components/party-fields";
 import {
   acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction,
   removeLinkAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
   revokePortalLinkAction, sendPortalLinkAction, staffUploadAction, openDiscrepancyAction, markRefreshedAction,
   diditIdvAction, diditRefreshAction, diditScreenAction,
-  kybAddPersonAction, aiOwnershipDraftAction, useClientValueAction,
+  kybAddPersonAction, kybAddAllAction, aiOwnershipDraftAction, useClientValueAction,
   setScopeAction,
   declareLookThroughAction,
   reopenLookThroughAction,
@@ -37,7 +36,7 @@ import { kybSearchStatus, searchLimitMessage } from "@/lib/server/kyb";
 import { Chip, RiskChip, StatusChip } from "@/components/chips";
 import { SCOPE_REASONS, scopeReasonsFor } from "@/lib/rules/cdd-scope";
 import { LOOK_THROUGH_REASONS } from "@/lib/rules/ownership-branches";
-import { LawRef } from "@/components/law-ref";
+import { Help } from "@/components/help";
 
 const STATUS: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted (SDD)", EDD: "Accepted (EDD)", REFUSED: "Refused", TERMINATED: "Terminated" };
 const LABELS: Record<string, string> = {
@@ -147,6 +146,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   for (const x of cf.screening) if (!latestChecks.has(`${x.partyId}:${x.listName}`)) latestChecks.set(`${x.partyId}:${x.listName}`, x);
   const checklist = new Set((cf.file.eddChecklist as string[] | null) ?? []);
   const smo = cf.file.smoFallback as { officials: { name: string; position: string }[]; stepsTaken: string } | null;
+  // Directors from the latest register extract, so senior managing officials needn't be typed again.
+  const registerOfficers = (() => {
+    const x = cf.extracts.filter((e) => e.source !== "DECLARATION").sort((a, b) => +b.retrievedAt - +a.retrievedAt)[0];
+    const people = ((x?.data as { people?: { name: string; entityType?: string; roles?: string[]; designation?: string; active?: boolean }[] } | null)?.people ?? []);
+    return people.filter((p) => p.active !== false && p.entityType !== "company" && /officer|director|board|manager/i.test([...(p.roles ?? []), p.designation ?? ""].join(" ")))
+      .map((p) => `${p.name}, ${p.designation || "Director"}`).join("\n");
+  })();
   const idOnly = cf.file.scope === "identification-only";
   const st = cf.state;
   const steps = [
@@ -168,7 +174,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-sm text-muted">{cf.party.kind === "NATURAL" ? "Individual" : String(d.legalForm ?? "") || "Entity"} · Client · ID {fileId.slice(0, 8)}</p>
-          <h1 className="text-2xl font-semibold">{cf.party.displayName}</h1>
+          <h1 className="text-3xl">{cf.party.displayName}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <StatusChip status={cf.file.status} ready={!decided && items.length === 0} />
             <RiskChip level={lastRisk?.final ?? cf.risk.level} />
@@ -186,12 +192,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <Link href={`/app/clients/${fileId}?tab=screening#screening`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Run Screening</Link>
           <Link href={`/app/clients/${fileId}?tab=verification#identity`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">{cf.party.kind === "NATURAL" ? "Verify identity" : "Company check"}</Link>
           {edit && <Link href={`/app/clients/${fileId}?tab=documents#documents`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Send secure link</Link>}
-          {can(r, "approve.compliance") && <a className="rounded-full border border-border px-3 py-1.5 hover:border-accent" href={`/api/supervisor-file/client/${fileId}`}>Download PDF<span className="sr-only"> file pack (summary PDF and documents, ZIP)</span></a>}
+          {can(r, "approve.compliance") && <a className="rounded-full border border-border px-3 py-1.5 hover:border-accent" href={`/api/supervisor-file/client/${fileId}`}>Download client file <span className="text-xs text-muted">(PDF summary + documents, ZIP)</span></a>}
         </nav>
       </div>
       {can(r, "approve.compliance") && !hasCase && (
         <span className="flex flex-wrap gap-4 text-sm">
-          <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a> <LawRef basis="Art. 76(5)" why="Clients can ask why an automated or AI-supported decision was taken." />
+          <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>
         </span>
       )}
 
@@ -290,7 +296,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
       {hasCase && (
         <p role="note" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          Don&apos;t tell the client about any internal compliance review of this file (tipping-off is prohibited). <LawRef basis="Art. 73" />
+          Don&apos;t tell the client about any internal compliance review of this file.
         </p>
       )}
 
@@ -299,7 +305,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           {items.length ? (
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               {items.map((i) => (
-                <li key={i.id}>{ANCHOR_FOR[i.id] ? <a className="hover:underline" href={`#${ANCHOR_FOR[i.id]}`}>{i.message}</a> : i.message} <LawRef basis={i.article} /></li>
+                <li key={i.id}>{ANCHOR_FOR[i.id] ? <a className="hover:underline" href={`#${ANCHOR_FOR[i.id]}`}>{i.message}</a> : i.message}</li>
               ))}
             </ol>
           ) : (
@@ -334,7 +340,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <dt className="text-muted">ID number</dt><dd>{cf.party.nationalIdEnc ? "Recorded (encrypted)" : "—"}</dd>
             {cf.isPep && (<><dt className="text-muted">PEP</dt><dd>Yes</dd></>)}
             {!!d.isPepFamilyOrAssociate && (<><dt className="text-muted">PEP family / associate</dt><dd>Yes</dd></>)}
-            {cf.state.hasBearerShares && (<><dt className="text-muted">Bearer shares</dt><dd className="text-red-700 dark:text-red-300">Yes — cannot be accepted <LawRef basis="Art. 79" /></dd></>)}
+            {cf.state.hasBearerShares && (<><dt className="text-muted">Bearer shares</dt><dd className="text-red-700 dark:text-red-300">Yes — cannot be accepted</dd></>)}
           </dl>
           <ActionForm action={updatePurposeAction.bind(null, fileId)}>
             <Field label="Purpose and intended nature" name="purpose" defaultValue={cf.file.purpose ?? ""} />
@@ -368,7 +374,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   </div>
                 ))}
                 {mismatches?.length ? <p className="text-sm text-red-700 dark:text-red-300">ID check differs from the file: {mismatches.join("; ")}. Correct the file or ask the client.</p> : null}
-                {edit && <ActionButton action={diditIdvAction.bind(null, fileId)} variant="primary">{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>}
+                {edit && <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>}
               </div>
             ) : (
               <p className="text-xs text-muted">Remote identity checks aren&apos;t set up for this installation. Record the result of the check here.</p>
@@ -447,6 +453,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                           })}
                         </ul>
                       ) : null}
+                      {edit && (xd.people ?? []).filter((p) => !p.addedPartyId && ((p.ownershipPct ?? 0) > 0 || (p.entityType === "person" && (p.roles.includes("ubo") || p.roles.includes("director"))) || p.roles.some((r) => ["trustee", "settlor", "protector", "beneficiary", "nominee"].includes(r)))).length > 1 && (
+                        <ActionButton action={kybAddAllAction.bind(null, fileId, x.id)} variant="secondary">Add all</ActionButton>
+                      )}
                     </li>
                   );
                 })}
@@ -458,7 +467,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <details className="rounded border border-border p-3" data-testid="ai-ownership">
                 <summary className="cursor-pointer text-sm font-medium">Draft the owners from a document (AI)</summary>
                 <div className="mt-3 space-y-2 text-sm">
-                  <p className="text-muted">Upload the shareholder register, articles or trust deed under Documents first. The AI reads it and lists the owners and controllers it names; you then check each one and add it. Nothing is added automatically.</p>
+                  <div className="flex items-start gap-2 text-muted"><p>Upload the shareholder register or trust deed under Documents first.</p><Help>The AI reads the document and lists the owners and controllers it names; you then check each one and add it. Nothing is added automatically.</Help></div>
                   {documents.filter((doc) => ["application/pdf", "image/png", "image/jpeg"].includes(doc.mimeType) && doc.malwareScan !== "quarantined").length ? (
                     <ActionForm action={aiOwnershipDraftAction.bind(null, fileId)}>
                       <Field label="Document" name="documentId" required>
@@ -584,12 +593,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <details className="mt-4 rounded border border-border p-3" data-testid="share-file">
             <summary className="cursor-pointer text-sm font-medium">Share with another firm</summary>
             <div className="mt-3 space-y-2 text-sm">
-              <p className="text-muted">Sends a copy of this client&apos;s data, ownership structure, check summary and documents to another firm that uses AMLSync App. Ask them for their firm code (Clients → Shared Files). Nothing is shared until they import it, and you can withdraw it until then. Never share a file when the client is under an internal suspicion report: that could tip them off.</p>
+              <div className="flex items-start gap-2 text-muted"><p>Ask the other firm for its firm code (Clients → Shared Files).</p><Help>Sends a copy of this client&apos;s data, ownership structure, check summary and documents to another firm that uses AMLSync App. Nothing is shared until they import it, and you can withdraw it until then. Never share a file when the client is under an internal suspicion report: that could tip them off.</Help></div>
               <ActionForm action={shareClientAction.bind(null, fileId)}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Their firm code" name="code" required hint="e.g. ABCD-EFGH" autoComplete="off" />
-                  <Field label="Legal basis" name="legalBasis" required>
-                    <select name="legalBasis" className={sel} aria-label="Legal basis">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  <Field label="Why you are sharing it" name="legalBasis" required>
+                    <select name="legalBasis" className={sel} aria-label="Why you are sharing it">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   </Field>
                 </div>
                 <Field label="Note to the other firm" name="note" hint="Optional, e.g. why you are sending it." />
@@ -716,7 +725,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <summary className="cursor-pointer text-sm font-medium">No beneficial owner found? Record senior managing officials</summary>
                   <ActionForm action={saveSmoAction.bind(null, fileId)} className="mt-3 space-y-4">
                     <Field label="Senior managing officials (one per line: name, position)" name="officials">
-                      <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n")} />
+                      <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n") || registerOfficers} />
                     </Field>
                     <Field label="Steps taken to identify a beneficial owner" name="stepsTaken">
                       <textarea name="stepsTaken" rows={3} className={area} aria-label="Steps taken" defaultValue={smo?.stepsTaken} />
@@ -752,10 +761,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       </Card>
 
       <Card title="Screening (sanctions, PEP)" id="screening" hide={!show("screening")}>
-        <p className="text-xs text-muted">
-          Every person and company in the structure is screened. Screening can&apos;t be reduced for low-risk clients. The PEP/RCA data provider is
-          not connected yet; record known PEP status on the client data.
-        </p>
+        <div className="flex items-start gap-2 text-xs text-muted"><p>Everyone in the structure is screened.</p><Help>Screening can&apos;t be reduced for low-risk clients. Record a known PEP status on the client data.</Help></div>
         {pending.map((x) => {
           const m = x.matchData as { matchedName: string; score: number; reasons: string[]; reference?: string };
           return (
@@ -817,8 +823,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <tbody className="divide-y divide-border">
               {cf.risk.factors.map((f) => (
                 <tr key={f.id}>
-                  <td className="py-1 pr-4">{f.label}{f.forcesHigh ? " — requires EDD" : ""}{f.forcesHigh && <> <LawRef basis={f.article} /></>}</td>
-                  <td className="py-1 text-right">+{f.points}</td>
+                  <td className="py-1 pr-4">{f.label}{f.forcesHigh ? " — requires EDD" : ""}</td>
+                  <td className="py-1 pr-4 text-right">+{f.points}</td>
                 </tr>
               ))}
             </tbody>
@@ -866,7 +872,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <ActionForm action={seniorApprovalAction.bind(null, fileId, "edd")}>
                     <Field label="Reasons" name="reason" required />
                     <Submit variant="secondary">Approve</Submit>
-                    <StepUpLink />
                   </ActionForm>
                 ) : <p className="text-muted">Needs an Owner (management body).</p>}
               </div>
@@ -878,7 +883,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <ActionForm action={seniorApprovalAction.bind(null, fileId, "pep")}>
                     <Field label="Reasons, incl. source of wealth and funds" name="reason" required />
                     <Submit variant="secondary">Approve PEP relationship</Submit>
-                    <StepUpLink />
                   </ActionForm>
                 ) : <p className="text-muted">Needs an Owner (management body).</p>}
               </div>
@@ -891,10 +895,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         {cf.file.scope === "identification-only" ? (
           <p className="text-sm">
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Identification only</span>{" "}
-            {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside AMLR scope"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply; a case that is an AMLR service can&apos;t complete until you switch to full due diligence.
+            {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply; a case that is an AMLR service can&apos;t complete until you switch to full due diligence.
           </p>
         ) : (
-          <p className="text-sm text-muted">Full due diligence (AMLR).{decided ? "" : " If this client only receives services outside AMLR scope, a Compliance Officer can record them as identification only."}</p>
+          <p className="text-sm text-muted">Full due diligence.{decided ? "" : " If this client only receives services outside the scope of the AML rules, a Compliance Officer can record them as identification only."}</p>
         )}
         {cf.file.scope === "identification-only" && can(r, "client.edit") && (
           <ActionForm action={setScopeAction.bind(null, fileId)}>
@@ -904,10 +908,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         )}
         {cf.file.scope !== "identification-only" && !decided && can(r, "gate.override") && (
           <details className="rounded border border-border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Record as identification only (outside AMLR scope)</summary>
+            <summary className="cursor-pointer text-sm font-medium">Record as identification only</summary>
             <ActionForm action={setScopeAction.bind(null, fileId)} className="mt-3 space-y-3">
               <input type="hidden" name="scope" value="identification-only" />
-              <Field label="Why the service is outside AMLR scope" name="scopeReason" required>
+              <Field label="Why the service is outside the scope of the AML rules" name="scopeReason" required>
                 <select name="scopeReason" defaultValue="" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Reason">
                   <option value="" disabled>Choose…</option>
                   {scopeReasonsFor(s.firm.sectors ?? []).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -935,10 +939,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <Field label="Override open items — written reason (Compliance Officer only)" name="overrideReason" hint="Sanctions, anonymity and bearer shares can never be overridden." />
               )}
               <Submit>Accept client</Submit>
-              <StepUpLink />
             </ActionForm>
             <ActionForm action={endAction.bind(null, fileId)} className="space-y-3">
-              <h3 className="text-sm font-semibold">Refuse (CDD can&apos;t be completed) <LawRef basis="Art. 21" /></h3>
+              <h3 className="text-sm font-semibold">Refuse</h3>
               <input type="hidden" name="kind" value="REFUSED" />
               <Field label="Reason" name="reason" required />
               <fieldset className="space-y-1 text-sm">
@@ -947,7 +950,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes — report internally to the Compliance Officer</label>
               </fieldset>
               <Submit variant="danger">Refuse client</Submit>
-              <StepUpLink />
             </ActionForm>
           </div>
         </Card>
@@ -955,10 +957,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
       {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
         <Card title="Periodic refresh" hide={!show("refresh")}>
-          <p className="text-sm text-muted">
-            Due {cf.file.nextRefreshOn?.toISOString().slice(0, 10) ?? "—"}. 30 days before, the client automatically gets a link to confirm nothing changed; screening re-runs in the
-            background. You can also refresh now after updating the file.
-          </p>
+          <div className="flex items-start gap-2 text-sm text-muted"><p>Due {cf.file.nextRefreshOn?.toISOString().slice(0, 10) ?? "—"}.</p><Help>30 days before, the client automatically gets a link to confirm nothing changed, and screening re-runs in the background. You can also mark it refreshed now after updating the file.</Help></div>
           <ActionButton action={markRefreshedAction.bind(null, fileId)}>Mark CDD refreshed</ActionButton>
         </Card>
       )}
@@ -974,7 +973,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes — report internally</label>
             </fieldset>
             <Submit variant="danger">End relationship</Submit>
-            <StepUpLink />
           </ActionForm>
         </Card>
       )}

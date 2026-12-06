@@ -28,7 +28,7 @@ export function NewRequestForm({ module }: { module: string }) {
         ) : null
       }
     >
-      <p className="rounded border border-amber-400 px-3 py-2 text-sm">Don&apos;t include client personal data (names, ID numbers, IBANs, emails, phone numbers, dates of birth).</p>
+      <p className="rounded border border-amber-400 px-3 py-2 text-sm">Do not include any of your own or your clients&apos; personal identifiable information.</p>
       <div className="space-y-1">
         <label htmlFor="fr-title" className="block text-sm font-medium">Title *</label>
         <input id="fr-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" />
@@ -50,18 +50,17 @@ export function NewRequestForm({ module }: { module: string }) {
           {voted && <p role="status">{voted}</p>}
         </div>
       )}
-      <Field label="What problem does it solve?" name="problem" required />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="How often does it happen?" name="frequency" hint="e.g. every client, weekly" />
+      <Field label="Explain the feature. What problem does it solve?" name="problem" required />
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="How important is it?" name="importance" required>
           <select name="importance" aria-label="How important is it?" defaultValue="important" className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
             <option value="nice-to-have">Nice to have</option><option value="important">Important</option><option value="blocking">Blocking</option>
           </select>
         </Field>
-        <Field label="Module" name="module" defaultValue={module} />
+        {/* Filled from the page the person came from; used by AMLSync to sort requests, not shown. */}
+        <input type="hidden" name="module" value={module} />
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="regulatory" /> This is required by law in my country</label>
-      <Field label="Legal reference (if required by law)" name="legalReference" />
       <Submit>Submit request</Submit>
     </ActionForm>
   );

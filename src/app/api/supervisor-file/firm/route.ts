@@ -11,6 +11,6 @@ export async function GET(req: Request) {
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "export", objectType: "Firm", objectId: s.firm.id, fields: ["supervisor-file"] });
     return firmSupervisorFile(tx, s.firm.id, watermarkFor(s));
   });
-  await afterExport(s, "the firm supervisor file");
+  await afterExport(s, "the firm file");
   return new NextResponse(new Uint8Array(out.zip), { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${out.name}"`, "Cache-Control": "private, no-store" } });
 }

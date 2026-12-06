@@ -7,6 +7,7 @@ import { adminAction, isActionError } from "@/lib/server/backoffice/access";
 import { adminAudit } from "@/lib/server/backoffice/audit";
 import { requestApproval } from "@/lib/server/backoffice/approvals";
 import { envOwners, isAdminRole, teamEnabled } from "@/lib/backoffice/roles";
+import { mfaSkipped } from "@/lib/server/auth/mfa-skip";
 
 export async function setRolesAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("team.manage", "/adminpage1&/team"); if (isActionError(a)) return a;
@@ -18,7 +19,7 @@ export async function setRolesAction(_: ActionState, fd: FormData): Promise<Acti
   if (envOwners().includes(email)) return { error: "This admin is the Backoffice Owner." };
   if (reason.length < 5) return { error: "Give a reason (logged)." };
   const user = await adminDb.user.findUnique({ where: { email }, select: { mfaEnrolledAt: true } });
-  if (roles.length && !user?.mfaEnrolledAt) return { error: "This person needs an AMLSyncAI account with two-factor set up before they can get admin roles." };
+  if (roles.length && !user?.mfaEnrolledAt && !mfaSkipped()) return { error: "This person needs an AMLSyncAI account with two-factor set up before they can get admin roles." };
   await requestApproval(a.email, "admin.set-roles", { email, roles }, roles.length ? `Set ${email} to ${roles.join(", ")}` : `Remove ${email} from the Backoffice`, reason);
   revalidatePath("/adminpage1&/approvals");
   return { message: "Requested. The change applies once approved in Approvals." };

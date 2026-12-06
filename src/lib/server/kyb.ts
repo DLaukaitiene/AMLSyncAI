@@ -259,6 +259,8 @@ export async function addPersonFromRegister(ctx: { firmId: string; userId: strin
     for (const l of links) await tx.ownershipLink.create({ data: l });
     p.addedPartyId = owner.id;
     await tx.registryExtract.update({ where: { id: x.id }, data: { data: data as unknown as Prisma.InputJsonValue } });
+    // Every owner on the list is now in the structure: the "add the owners" task is done.
+    if (!data.people.some((q) => !q.addedPartyId && ((q.ownershipPct ?? 0) > 0 || (q.roles.includes("ubo") && q.entityType === "person")))) await tx.task.updateMany({ where: { objectId: fileId, kind: "kyb-owners", status: "OPEN" }, data: { status: "DONE" } });
     await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "OwnershipLink", objectId: owner.id, fields: [`source:${source}`] });
     await runScreening(tx, ctx.firmId, [owner.id]);
     await persistRiskIfChanged(tx, ctx.firmId, await loadClientFile(tx, ctx.firmId, fileId));

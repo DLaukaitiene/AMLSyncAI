@@ -16,13 +16,13 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await a.goto(BASE + "/app/clients");
   await a.getByRole("link", { name: "Suggest a feature" }).click();
   await a.getByRole("heading", { name: "Suggest a feature" }).waitFor();
-  if ((await a.getByLabel("Module").inputValue()) !== "Clients and CDD") throw new Error("module not prefilled");
+  if ((await a.locator("input[name=module]").inputValue()) !== "Clients and CDD") throw new Error("module not prefilled");
   log("button on the Clients page pre-fills module 'Clients and CDD'");
   await a.getByLabel("Title *").fill("Export the compliance calendar to Outlook");
-  await a.getByLabel("What problem does it solve? *").fill("We re-type deadlines. Contact jonas@client.lt about it.");
+  await a.getByLabel("Explain the feature. What problem does it solve? *").fill("We re-type deadlines. Contact jonas@client.lt about it.");
   await submit(a, "Submit request", "This looks like personal data (email)");
   log("personal data detected and blocked");
-  await a.getByLabel("What problem does it solve? *").fill("We re-type every deadline into Outlook by hand each week.");
+  await a.getByLabel("Explain the feature. What problem does it solve? *").fill("We re-type every deadline into Outlook by hand each week.");
   await a.getByRole("button", { name: "Submit request" }).click();
   await a.getByRole("heading", { name: "Export the compliance calendar to Outlook" }).waitFor();
   const reqUrl = a.url();
@@ -47,9 +47,8 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   // Regulatory request
   await bb.goto(BASE + "/app/feature-requests/new");
   await bb.getByLabel("Title *").fill("Lithuanian cash report to FNTT in XML");
-  await bb.getByLabel("What problem does it solve? *").fill("FNTT expects the cash transaction report in its XML format.");
+  await bb.getByLabel("Explain the feature. What problem does it solve? *").fill("FNTT expects the cash transaction report in its XML format.");
   await bb.getByLabel("This is required by law in my country").check();
-  await bb.getByLabel("Legal reference (if required by law)").fill("LT AML law art. 20");
   await bb.getByRole("button", { name: "Submit request" }).click();
   await bb.getByRole("heading", { name: "Lithuanian cash report to FNTT in XML" }).waitFor();
 
@@ -57,13 +56,13 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   for (let i = 2; i <= 10; i++) {
     await a.goto(BASE + "/app/feature-requests/new");
     await a.getByLabel("Title *").fill(`Unique request number ${i} about reports zz${i}`);
-    await a.getByLabel("What problem does it solve? *").fill("A description long enough to pass the check.");
+    await a.getByLabel("Explain the feature. What problem does it solve? *").fill("A description long enough to pass the check.");
     await a.getByRole("button", { name: "Submit request" }).click();
     await a.waitForURL(/feature-requests\/[0-9a-f-]{36}$/);
   }
   await a.goto(BASE + "/app/feature-requests/new");
   await a.getByLabel("Title *").fill("Eleventh request today");
-  await a.getByLabel("What problem does it solve? *").fill("A description long enough to pass the check.");
+  await a.getByLabel("Explain the feature. What problem does it solve? *").fill("A description long enough to pass the check.");
   await submit(a, "Submit request", "You can submit up to 10 requests a day");
   log("11th request in a day refused");
 

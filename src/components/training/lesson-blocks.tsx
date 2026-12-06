@@ -3,7 +3,7 @@ import {
   Lightbulb, Lock, MessageSquare, Receipt, Scale, Search, Shield, Ship, Shuffle, Split, UserCheck, Users, X, BookOpen, ArrowRight,
   type LucideIcon,
 } from "lucide-react";
-import type { LessonBlock, LessonIcon, Tone } from "@/lib/training/built-in";
+import type { LessonBlock, LessonIcon, Tone } from "@/lib/training/blocks";
 
 const ICONS: Record<LessonIcon, LucideIcon> = {
   cash: Banknote, globe: Globe, users: Users, building: Building2, file: FileText, clock: Clock, shuffle: Shuffle, landmark: Landmark,

@@ -9,6 +9,9 @@ import type { DocSection, GeneratedDoc } from "@/lib/docs/model";
 import { safeFileName } from "@/lib/files/validate";
 import { DOCUMENT_KINDS } from "./storage";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
+import { professionOf, resolvePack } from "@/lib/country-pack";
+import { applyPack } from "@/lib/country-pack/apply";
+import { toIsoDate } from "@/lib/rules/dates";
 import { countryProfileSchema } from "@/lib/rules/country-profile";
 
 /**
@@ -93,7 +96,7 @@ export async function clientSupervisorFile(tx: Tx, firmId: string, fileId: strin
   );
 
   const doc: GeneratedDoc = {
-    title: "Supervisor file — client",
+    title: "Client file",
     subtitle: cf.party.displayName,
     meta: [`Exported ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · EU Core ${EU_CORE_VERSION} · Country Profile v${cf.profileVersion}`, "Suspicion reports and STRs are need-to-know and not included; the Compliance Officer exports them separately."],
     sections,
@@ -117,7 +120,7 @@ export async function firmSupervisorFile(tx: Tx, firmId: string, watermark: stri
   const ras = await tx.firmRiskAssessment.findMany({ where: { status: { in: ["IN_FORCE", "SUPERSEDED"] } }, orderBy: { version: "asc" } });
   const policies = await tx.policyDocument.findMany({ where: { status: { in: ["IN_FORCE", "SUPERSEDED"] } }, orderBy: [{ kind: "asc" }, { version: "asc" }], include: { acknowledgements: true } });
   const approvals = await tx.approval.findMany({ where: { objectType: { in: ["FirmRiskAssessment", "PolicyDocument:policy", "PolicyDocument:procedure", "PolicyDocument:annual-report", "CountryProfileVersion"] } } });
-  const training = await tx.trainingAssignment.findMany({ include: { module: { select: { title: true } } }, orderBy: { assignedAt: "asc" } });
+  const training = await tx.trainingAssignment.findMany({ include: { module: { select: { title: true } }, completions: { where: { passed: true }, take: 1 } }, orderBy: { assignedAt: "asc" } });
   const integrity = await tx.integrityDeclaration.findMany({ orderBy: { declaredAt: "asc" } });
   const outsourcing = await tx.outsourcingArrangement.findMany({ orderBy: { createdAt: "asc" } });
   const cps = await tx.countryProfileVersion.findMany({ orderBy: { version: "asc" } });
@@ -125,15 +128,15 @@ export async function firmSupervisorFile(tx: Tx, firmId: string, watermark: stri
   const approvedBy = (objectId: string) => { const a = approvals.find((x) => x.objectId === objectId); return a ? `${name(a.userId)} on ${d(a.createdAt)}` : "—"; };
 
   const summary: GeneratedDoc = {
-    title: "Supervisor file — firm",
+    title: "Firm file",
     subtitle: `${firm.name} · ${firm.sectors.join(", ")} · ${firm.homeState}`,
     meta: [`Exported ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · EU Core ${EU_CORE_VERSION}`],
     sections: [
       { id: "firm", heading: "1. Firm", blocks: [{ kv: [["Name", firm.name], ["Email domain", firm.emailDomain], ["Member state", firm.homeState], ["Sectors", firm.sectors.join(", ")], ["Services", firm.services.join("; ") || "—"], ["Staff", String(firm.size ?? users.filter((u) => !u.deactivatedAt).length)], ["Accepts cash", firm.usesCash ? "yes" : "no"]] }] },
-      { id: "governance", heading: "2. Governance (Art. 11)", blocks: [{ table: { head: ["Function", "Person", "From", "To", "Reason"], rows: appts.map((a) => [a.function, name(a.userId), d(a.fromDate), d(a.toDate), a.reason ?? ""]) } }, { table: { head: ["User", "Roles", "External", "Active"], rows: users.map((u) => [u.name, u.roles.join(", "), u.external ? "yes" : "", u.deactivatedAt ? `left ${d(u.deactivatedAt)}` : "yes"]) } }] },
-      { id: "ra", heading: "3. Business-wide risk assessments (Art. 10)", blocks: [{ table: { head: ["Version", "Status", "Residual risk", "Approved"], rows: ras.map((r) => [String(r.version), r.status, (r.result as { overallResidual?: string }).overallResidual ?? "", approvedBy(r.id)]) } }] },
+      { id: "governance", heading: "2. Governance (Art. 11)", blocks: [{ table: { head: ["Function", "Person", "From", "To", "Reason"], rows: appts.map((a) => [a.function, a.userId ? name(a.userId) : `${a.name ?? "—"} (invited, not yet signed in)`, d(a.fromDate), d(a.toDate), a.reason ?? ""]) } }, { table: { head: ["User", "Roles", "External", "Active"], rows: users.map((u) => [u.name, u.roles.join(", "), u.external ? "yes" : "", u.deactivatedAt ? `left ${d(u.deactivatedAt)}` : "yes"]) } }] },
+      { id: "ra", heading: "3. Business Risk Assessments (Art. 10)", blocks: [{ table: { head: ["Version", "Status", "Residual risk", "Approved"], rows: ras.map((r) => [String(r.version), r.status, (r.result as { overallResidual?: string }).overallResidual ?? "", approvedBy(r.id)]) } }] },
       { id: "policies", heading: "4. Policies, procedures and annual reports (Art. 9, 11)", blocks: [{ table: { head: ["Document", "Version", "Status", "Approved", "Acknowledged by"], rows: policies.map((p) => [p.kind, String(p.version), p.status, approvedBy(p.id), p.acknowledgements.map((a) => name(a.userId)).join(", ")]) } }] },
-      { id: "training", heading: "5. Training (Art. 12)", blocks: [{ table: { head: ["Person", "Module", "Assigned", "Completed", "Attestation"], rows: training.map((t) => [name(t.userId), t.module.title, d(t.assignedAt), d(t.completedAt), t.attestation ?? ""]) } }] },
+      { id: "training", heading: "5. Training (Art. 12)", blocks: [{ table: { head: ["Person", "Module", "Version", "Assigned", "Due", "Completed", "Quiz score", "Attestation"], rows: training.map((t) => [name(t.userId), t.module?.title ?? t.completions[0]?.moduleTitle ?? t.moduleKey ?? "", String(t.moduleVersion ?? ""), d(t.assignedAt), d(t.dueOn), d(t.completedAt), t.completions[0] ? `${t.completions[0].score}%` : "", t.attestation ?? ""]) } }] },
       { id: "integrity", heading: "6. Integrity declarations (Art. 13)", blocks: [{ table: { head: ["Person", "Kind", "Date", "Conflicts"], rows: integrity.map((i) => [name(i.userId), i.kind, d(i.declaredAt), i.conflicts ?? ""]) } }] },
       { id: "whistle", heading: "7. Internal reporting channel (Art. 14)", blocks: [{ p: `Channel in place. Reports received to date: ${whistle}. Contents are confidential and not included.` }] },
       { id: "outsourcing", heading: "8. Outsourcing register (Art. 18)", blocks: [{ table: { head: ["Provider", "Tasks", "Agreement", "Supervisor notified", "Start"], rows: outsourcing.map((o) => [o.provider, o.tasks, d(o.agreementSignedOn), d(o.supervisorNotifiedOn), d(o.startOn)]) } }] },
@@ -143,6 +146,6 @@ export async function firmSupervisorFile(tx: Tx, firmId: string, watermark: stri
   const files: Record<string, Uint8Array> = { "firm-summary.pdf": await renderPdf(summary, { watermark }) };
   for (const r of ras) files[`risk-assessment-v${r.version}.pdf`] = await renderPdf(await riskAssessmentAsDoc(tx, firmId, r.id), { watermark });
   for (const p of policies) files[`${p.kind}-v${p.version}.pdf`] = await renderPdf(p.content as unknown as GeneratedDoc, { watermark });
-  files["country-profile-current.json"] = strToU8(JSON.stringify(cps.length ? countryProfileSchema.parse(cps[cps.length - 1].data) : {}, null, 2));
+  files["country-profile-current.json"] = strToU8(JSON.stringify(cps.length ? applyPack(countryProfileSchema.parse(cps[cps.length - 1].data), resolvePack(countryProfileSchema.parse(cps[cps.length - 1].data).memberState, professionOf(firm), toIsoDate(new Date())), toIsoDate(new Date())) : {}, null, 2));
   return { zip: zipSync(files, { level: 6 }), name: `supervisor-file-${safeFileName(firm.name)}.zip` };
 }
