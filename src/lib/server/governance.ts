@@ -97,7 +97,26 @@ export async function appoint(tx: Tx, ctx: Ctx, fn: "compliance-manager" | "comp
     const days = resolvePack(profile.memberState, professionOf(firm), today).get<number>("coChangeDays").current?.value;
     if (days) await upsertTask(tx, { firmId: ctx.firmId, kind: "co-change-notice", objectType: "Appointment", objectId: a.id, dueOn: addWorkingDays(today, days, workingCalendar(profile)) });
   }
+  await syncAppointmentTasks(tx, ctx.firmId);
   return { noticeId, appointmentId: a.id };
+}
+
+export const APPOINTMENT_TASK = { "compliance-officer": "appoint-compliance-officer", "compliance-manager": "appoint-compliance-manager" } as const;
+
+/**
+ * Compliance Calendar task for each function nobody holds [6 Dec 2026]: no current appointment,
+ * or the appointed user has left the firm. Closed once someone is appointed. Idempotent: the
+ * daily job, sign-up, appointing and removing a user all call it; an open task keeps its due date.
+ */
+export async function syncAppointmentTasks(tx: Tx, firmId: string) {
+  const appts = await tx.appointment.findMany({ where: { toDate: null } });
+  const left = new Set((await tx.user.findMany({ where: { deactivatedAt: { not: null } }, select: { id: true } })).map((u) => u.id));
+  for (const [fn, kind] of Object.entries(APPOINTMENT_TASK)) {
+    const held = appts.some((a) => a.function === fn && (!a.userId || !left.has(a.userId)));
+    if (held) { await closeTasks(tx, firmId, kind); continue; }
+    const open = await tx.task.findFirst({ where: { kind, objectId: firmId, status: "OPEN" }, select: { id: true } });
+    if (!open) await upsertTask(tx, { firmId, kind, objectType: "Firm", objectId: firmId, dueOn: addCalendarDays(toIsoDate(new Date()), 7), article: "Art. 11" });
+  }
 }
 
 /** Name to show for an appointment: the user's name, or the invited person's name. */
