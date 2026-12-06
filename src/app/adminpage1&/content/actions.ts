@@ -32,3 +32,16 @@ export async function uploadNraAction(_: ActionState, fd: FormData): Promise<Act
   revalidatePath(P);
   return { message: `${n.id} version ${n.contentVersion} is now in force for firms in ${n.memberState}. Their sign-off of the earlier content no longer counts, so they'll be asked to review it again.` };
 }
+
+/** Records AMLSync's check of an official source: no change, or updated (with what changed). */
+export async function recordSourceCheckAction(sourceKey: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const a = await adminAction("content.edit", P); if (isActionError(a)) return a;
+  const outcome = String(fd.get("outcome") ?? "");
+  const note = String(fd.get("note") ?? "").trim().slice(0, 1000);
+  if (outcome !== "no-change" && outcome !== "updated") return { error: "Choose the outcome." };
+  if (outcome === "updated" && note.length < 5) return { error: "Say what changed and what you updated." };
+  const row = await adminDb.sourceCheck.create({ data: { sourceKey, checkedBy: a.email, outcome, note: note || null } });
+  await adminAudit({ adminEmail: a.email, action: "content.source-check", targetType: "SourceCheck", targetId: row.id, details: { sourceKey, outcome } });
+  revalidatePath(P);
+  return { message: "Check recorded. Next one is due in 6 months." };
+}

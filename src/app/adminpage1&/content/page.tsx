@@ -8,7 +8,9 @@ import { toIsoDate } from "@/lib/rules/dates";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { nraFor } from "@/lib/country-pack/nra";
 import { ensureNraLoaded } from "@/lib/server/nra-store";
-import { uploadNraAction } from "./actions";
+import { recordSourceCheckAction, uploadNraAction } from "./actions";
+import { sourceRows } from "@/lib/server/source-checks";
+import { CHECK_EVERY_MONTHS } from "@/lib/backoffice/source-checks";
 
 const EU = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"];
 /** Parameters marked [verify] in src/lib/rules/eu-core.ts (§3A.4 provisional parameters). */
@@ -26,6 +28,7 @@ function flatten(o: Record<string, unknown>, prefix = ""): [string, string][] {
 export default async function ContentPage() {
   const admin = await requireAdmin("content.view");
   await ensureNraLoaded(true);
+  const sources = await sourceRows();
   const nraRows = await adminDb.nraEdition.findMany({ orderBy: { createdAt: "desc" }, take: 50, select: { id: true, editionId: true, memberState: true, contentVersion: true, uploadedBy: true, createdAt: true } });
   const [profiles, lists] = await Promise.all([
     adminDb.countryProfileVersion.findMany({ orderBy: { version: "desc" }, distinct: ["firmId", "officeId"], select: { memberState: true, data: true } }),
@@ -60,6 +63,21 @@ export default async function ContentPage() {
   const errorReports = await adminDb.countryPackErrorReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <Page title="Rules content" intro={`EU Core ${EU_CORE_VERSION}. Rule changes are made in src/lib/rules/ through a reviewed pull request (four eyes) with tests, then released with release notes. Firms fill in Country Profiles themselves; AMLSync-maintained Country Packs are not built yet.`}>
+      <Section title="Source checks" note={`Every ${CHECK_EVERY_MONTHS} months, check each official source for new rules and lists, update the app if needed, and record the check. Firms see the date of the last check on their Business Risk Assessment. Sanctions and PEP lists are not here: they update daily on their own.`}>
+        <Table testId="source-checks" head={["Source", "Last checked", "Outcome", "Next due", ""]} rows={sources.map((x) => [
+          <span key="t"><span className="block font-medium">{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-accent underline">{x.title}</a> : x.title}</span><span className="block text-xs text-muted">{x.what}</span></span>,
+          x.lastCheckedAt ? `${fmtDateTime(x.lastCheckedAt)} · ${x.lastBy}` : "never",
+          x.lastOutcome ? `${x.lastOutcome === "updated" ? "Updated" : "No change"}${x.lastNote ? `: ${x.lastNote}` : ""}` : "—",
+          <Badge key="d" tone={x.overdue ? "bad" : "ok"}>{x.overdue ? "due now" : x.due.toISOString().slice(0, 10)}</Badge>,
+          admin.can("content.edit") ? (
+            <ActionForm key="f" action={recordSourceCheckAction.bind(null, x.key)} className="flex flex-wrap items-center gap-2">
+              <select name="outcome" aria-label={`Outcome for ${x.title}`} className="rounded border border-border bg-transparent px-2 py-1 text-sm" defaultValue="no-change"><option value="no-change">No change</option><option value="updated">Updated</option></select>
+              <input name="note" aria-label={`What changed: ${x.title}`} placeholder="What changed (if updated)" className="rounded border border-border bg-transparent px-2 py-1 text-sm" />
+              <Submit variant="secondary">Record check</Submit>
+            </ActionForm>
+          ) : null,
+        ])} />
+      </Section>
       <Section title="National risk assessments" note="Sector summaries firms see in Country Profile, Step 3. The newest upload per country is in force; countries without an upload use the content bundled with the app. A new contentVersion asks firms there to review it again.">
         <Table testId="nra-editions" head={["State", "In force", "Content version", "Source"]} rows={EU.map((st) => { const n = nraFor(st); return n ? [st, n.id, String(n.contentVersion), nraRows.some((r) => r.memberState === st) ? "Uploaded" : "Bundled"] : null; }).filter((r): r is string[] => !!r)} />
         {nraRows.length > 0 && <Table head={["Uploaded", "Edition", "Version", "By"]} rows={nraRows.map((r) => [fmtDateTime(r.createdAt), `${r.memberState} · ${r.editionId}`, String(r.contentVersion), r.uploadedBy])} />}

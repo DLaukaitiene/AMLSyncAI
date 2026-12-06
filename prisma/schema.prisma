@@ -1693,6 +1693,18 @@ model InspectionExport {
   @@index([firmId])
 }
 
+/// AMLSync's 6-monthly check of an official source (EU high-risk list, FATF, EU rules, national rules) [6 Dec 2026].
+model SourceCheck {
+  id        String   @id @default(uuid()) @db.Uuid
+  sourceKey String   // e.g. "eu-high-risk", "nra:LT"
+  checkedAt DateTime @default(now())
+  checkedBy String
+  outcome   String   // no-change | updated
+  note      String?
+
+  @@index([sourceKey, checkedAt])
+}
+
 /// National risk assessment content per country, uploaded by AMLSync in the Backoffice (Rules content).
 /// The newest row for a country is in force; the summaries bundled in src/content/nra are the fallback.
 model NraEdition {

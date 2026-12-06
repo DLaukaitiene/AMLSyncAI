@@ -14,6 +14,7 @@ import { BwraWizard, type Change } from "./wizard";
 import { CONTROLS, QUESTIONS, toScoringAnswers, type Meta } from "@/lib/firm/bwra";
 import { professionOf } from "@/lib/country-pack/professions";
 import { bwraChanges } from "@/lib/server/bwra-drift";
+import { lastSourceCheck } from "@/lib/server/source-checks";
 import type { BwraSources } from "@/lib/firm/bwra-drift";
 
 const srcLine = (x: BwraSources | null) => x ? ` · EU high-risk country list of ${day(new Date(x.highRiskListDate))}${x.nra ? ` · national risk assessment ${x.nra.periodCovered ?? ""}`.trimEnd() : ""}` : "";
@@ -54,6 +55,7 @@ export default async function RiskAssessmentPage() {
       drift: current ? await bwraChanges(tx, s.firm.id) : null,
     };
   });
+  const checked = data.current ? await lastSourceCheck(data.profile.memberState) : null;
   const profession = professionOf(data.firm);
   // What changed since the last approved assessment, for answers AMLSync calculates.
   const prevMeta = (data.current?.answerMeta ?? {}) as unknown as Meta;
@@ -80,7 +82,7 @@ export default async function RiskAssessmentPage() {
       {data.current && data.currentDoc && (
         <section className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
-          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}{srcLine(data.current.sources as BwraSources | null)}</p>
+          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}{srcLine(data.current.sources as BwraSources | null)}{checked ? ` · sources checked by AMLSync on ${day(checked)}` : ""}</p>
           <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={data.currentDoc} /></div></details>
         </section>
       )}

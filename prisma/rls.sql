@@ -95,7 +95,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'AdminMember','AdminAuditEvent','AdminApproval','FirmAdminMeta','FirmNote','FirmKyb',
     'Incident','IncidentUpdate','DataSubjectRequest','WebEvent','Lead','LeadNote','Ticket','TicketMessage',
-    'Announcement','AnnouncementDismissal','VendorPrice','VendorInvoice','ExpertEngagement','ExpertTask','ClientShare','FxRate','HighRiskCountry','NraEdition'
+    'Announcement','AnnouncementDismissal','VendorPrice','VendorInvoice','ExpertEngagement','ExpertTask','ClientShare','FxRate','HighRiskCountry','NraEdition', 'SourceCheck'
   ] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;

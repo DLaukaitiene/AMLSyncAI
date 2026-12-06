@@ -20,6 +20,7 @@ import { retryProviderPurges } from "@/lib/server/retention";
 import { syncAppointmentTasks } from "@/lib/server/governance";
 import { cleanUpPreparedPacks } from "@/lib/server/inspection-pack-job";
 import { syncBwraReview } from "@/lib/server/bwra-drift";
+import { sourceRows } from "@/lib/server/source-checks";
 
 export const maxDuration = 300;
 
@@ -80,6 +81,14 @@ export async function GET(req: Request) {
       if (r) { flagged += r.clientsFlagged; if (r.broughtForward) forward++; }
     }
     return { clientsFlagged: flagged, reviewsBroughtForward: forward };
+  });
+  await run("sourceChecks", async () => {
+    // Official sources are checked by AMLSync every 6 months; a weekly reminder (Mondays) while any is due.
+    const due = (await sourceRows()).filter((x) => x.overdue);
+    if (due.length && new Date().getUTCDay() === 1) {
+      await sendEmail(OPS_ALERT_EMAIL, `AMLSync: ${due.length} official source check(s) due`, `Check these sources for new rules and lists, update the app if needed, and record each check in Backoffice → Rules content → Source checks:\n\n${due.map((x) => `- ${x.title}`).join("\n")}\n\n${appUrl("/adminpage1&/content")}`);
+    }
+    return { due: due.length };
   });
   await run("portalReminders", () => sendPortalReminders());
   await run("providerPurgeRetry", () => retryProviderPurges());
