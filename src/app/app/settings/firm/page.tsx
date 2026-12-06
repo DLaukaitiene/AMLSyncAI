@@ -1,15 +1,12 @@
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
-import { ActionForm, Field, Submit } from "@/components/form";
-import { Help } from "@/components/help";
-import { setDefaultScopeAction } from "@/app/app/clients/actions";
 import { FirmProfileForm } from "@/components/firm-profile-form";
 
-/** Firm-wide settings: Company Profile (sector, staff) and how new client files start. AI drafting is under Security. */
+/** Firm Settings: the Company Profile (sector, number of staff). AI drafting is under Security. */
 export default async function FirmSettingsPage() {
   const s = await requireUser();
-  const firm = await withTenant(s.firm.id, (tx) => tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { defaultCddScope: true, sectors: true, size: true } }));
+  const firm = await withTenant(s.firm.id, (tx) => tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, size: true } }));
   const edit = can(s.user.roles, "approve.compliance");
   return (
     <div className="max-w-3xl space-y-8">
@@ -20,21 +17,6 @@ export default async function FirmSettingsPage() {
       <section id="company-profile" className="space-y-2 rounded-2xl border border-border p-4" data-testid="company-profile">
         <h2 className="text-lg font-semibold">Company Profile</h2>
         <FirmProfileForm firm={firm} edit={edit} />
-      </section>
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Due diligence for new clients</h2>
-        <div className="flex items-start gap-2 text-sm text-muted"><p>How new client files start.</p><Help>If most of your clients only receive services outside the scope of the AML rules, new client files can start as identification only (identification and sanctions screening). Switch a client to full due diligence as soon as an AMLR service starts.</Help></div>
-        <ActionForm action={setDefaultScopeAction}>
-          <fieldset disabled={!can(s.user.roles, "gate.override")} className="space-y-3">
-            <Field label="New client files start with" name="defaultCddScope">
-              <select name="defaultCddScope" defaultValue={firm.defaultCddScope} className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Default scope">
-                <option value="full">Full due diligence</option>
-                <option value="identification-only">Identification only</option>
-              </select>
-            </Field>
-            <Submit variant="secondary">Save default</Submit>
-          </fieldset>
-        </ActionForm>
       </section>
     </div>
   );
