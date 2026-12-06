@@ -32,16 +32,16 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
   if (!csvT.replace(/^﻿/, "").startsWith(HEAD)) throw new Error("✘ csv template header: " + csvT.slice(0, 200));
   const xbuf = await (await p.request.get(BASE + "/api/transactions/template?format=xlsx")).body();
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(xbuf);
-  if (wb.worksheets.map((w) => w.name).join(",") !== "Transactions,Instrukcija") throw new Error("✘ xlsx sheets");
-  if (!/grynieji/.test(JSON.stringify(wb.getWorksheet("Instrukcija").getSheetValues()))) throw new Error("✘ Lithuanian instructions");
+  if (wb.worksheets.map((w) => w.name).join(",") !== "Transactions,Instructions") throw new Error("✘ xlsx sheets");
+  if (!/Payment date/.test(JSON.stringify(wb.getWorksheet("Instructions").getSheetValues()))) throw new Error("✘ English instructions");
   if (process.env.TPL) { require("fs").writeFileSync(process.env.TPL + "/amlsync-transactions-template.csv", csvT); require("fs").writeFileSync(process.env.TPL + "/amlsync-transactions-template.xlsx", xbuf); }
-  log("templates: CSV with the 15 columns; XLSX with Transactions and a Lithuanian Instrukcija sheet");
+  log("templates: CSV with the 15 columns; XLSX with Transactions and an English Instructions sheet");
 
   // The XLSX template itself: its example row names a case that doesn't exist here, so it is explained and not imported
   await p.locator("input[type=file][name=file]").setInputFiles({ name: "template.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: xbuf });
   await p.getByRole("button", { name: "Check the file" }).click();
   await p.getByRole("heading", { name: "Check the file before importing" }).waitFor();
-  await p.getByTestId("preview-table").getByText(/Row 2: case "Sale Gedimino 1" not found for Pavyzdys UAB/).waitFor();
+  await p.getByTestId("preview-table").getByText(/Row 2: case "Sale 12 Main Street" not found for Pavyzdys UAB/).waitFor();
   await p.getByTestId("import-decision").getByRole("button", { name: "Cancel" }).click();
   await p.getByText("Import cancelled. Nothing was saved.").waitFor();
   log("XLSX upload read and previewed; cancel saves nothing");

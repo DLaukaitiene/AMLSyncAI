@@ -121,7 +121,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           ) : (
             <>
               <p className="text-sm text-muted">
-                About 3 minutes on your phone: use your national eID (for example Smart-ID or Mobile-ID) or your ID document with its chip, and a short
+                About 3 minutes on your phone: use your national eID app or your ID document with its chip, and a short
                 selfie video. It&apos;s run by our verification partner Didit in the EU.
                 {ctx.idv ? ` Last attempt: ${ctx.idv.status}.` : ""}
               </p>

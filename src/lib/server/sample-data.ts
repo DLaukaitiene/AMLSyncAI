@@ -13,8 +13,9 @@ import { applyTransactionFlags } from "./transactions";
 const SAMPLE = " (sample)";
 type Ctx = { firmId: string; userId: string };
 
-async function person(tx: Tx, ctx: Ctx, first: string, last: string, extra: Record<string, unknown> = {}) {
-  return tx.party.create({ data: { firmId: ctx.firmId, kind: "NATURAL", displayName: `${first} ${last}${SAMPLE}`, details: { firstNames: first, lastName: last + SAMPLE, sample: true, nationalities: ["LT"], residenceCountry: "LT", ...extra } as Prisma.InputJsonValue } });
+// Neutral names; nationality and residence are the firm's own country, so the sample fits every EU firm [6 Dec 2026].
+async function person(tx: Tx, ctx: Ctx, country: string, first: string, last: string, extra: Record<string, unknown> = {}) {
+  return tx.party.create({ data: { firmId: ctx.firmId, kind: "NATURAL", displayName: `${first} ${last}${SAMPLE}`, details: { firstNames: first, lastName: last + SAMPLE, sample: true, nationalities: [country], residenceCountry: country, ...extra } as Prisma.InputJsonValue } });
 }
 
 export async function hasSampleData(tx: Tx): Promise<boolean> {
@@ -23,11 +24,12 @@ export async function hasSampleData(tx: Tx): Promise<boolean> {
 
 export async function loadSampleData(tx: Tx, ctx: Ctx): Promise<void> {
   if (await hasSampleData(tx)) throw new Error("Sample data is already loaded.");
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { sectors: true } });
-  const ona = await person(tx, ctx, "Ona", "Pavyzdytė", { birthDate: "1985-04-12", occupation: "Pharmacist", email: "ona@example.com" });
-  const jonas = await person(tx, ctx, "Jonas", "Ministras", { birthDate: "1968-09-30", isPep: "on", pepFunction: "Deputy minister" });
-  const tomas = await person(tx, ctx, "Tomas", "Akcininkas", { birthDate: "1979-01-05" });
-  const company = await tx.party.create({ data: { firmId: ctx.firmId, kind: "LEGAL", displayName: `Pavyzdys Holding UAB${SAMPLE}`, details: { name: `Pavyzdys Holding UAB${SAMPLE}`, legalForm: "Private limited company", registrationNumber: "300000000", countryOfCreation: "LT", sample: true } as Prisma.InputJsonValue } });
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { sectors: true, homeState: true } });
+  const cc = firm.homeState;
+  const ona = await person(tx, ctx, cc, "Anna", "Example", { birthDate: "1985-04-12", occupation: "Pharmacist", email: "anna@example.com" });
+  const jonas = await person(tx, ctx, cc, "Victor", "Minister", { birthDate: "1968-09-30", isPep: "on", pepFunction: "Deputy minister" });
+  const tomas = await person(tx, ctx, cc, "Thomas", "Shareholder", { birthDate: "1979-01-05" });
+  const company = await tx.party.create({ data: { firmId: ctx.firmId, kind: "LEGAL", displayName: `Example Holding Ltd${SAMPLE}`, details: { name: `Example Holding Ltd${SAMPLE}`, legalForm: "Private limited company", registrationNumber: "300000000", countryOfCreation: cc, sample: true } as Prisma.InputJsonValue } });
   for (const [owner, pct] of [[ona.id, 60], [tomas.id, 40]] as const) {
     await tx.ownershipLink.create({ data: { firmId: ctx.firmId, ownerId: owner, ownedId: company.id, type: "SHAREHOLDING", pct, source: "DECLARATION" } });
   }
@@ -39,7 +41,7 @@ export async function loadSampleData(tx: Tx, ctx: Ctx): Promise<void> {
   for (const f of files) await persistRiskIfChanged(tx, ctx.firmId, await loadClientFile(tx, ctx.firmId, f.id));
   // A case with payments: ordinary, cash over the threshold, and two just under €10,000.
   const sector: Sector = (firm.sectors[0] as Sector) ?? "OTHER";
-  const matter = await tx.matter.create({ data: { firmId: ctx.firmId, type: "PROPERTY_SALE", sector, title: `Sale of Pavyzdžio g. 1${SAMPLE}`, details: { price: 185000, sample: true } as Prisma.InputJsonValue } });
+  const matter = await tx.matter.create({ data: { firmId: ctx.firmId, type: "PROPERTY_SALE", sector, title: `Sale of 12 Main Street${SAMPLE}`, details: { price: 185000, sample: true } as Prisma.InputJsonValue } });
   await tx.matterParty.create({ data: { firmId: ctx.firmId, matterId: matter.id, partyId: jonas.id, role: "BUYER" } });
   const day = (n: number) => new Date(Date.now() - n * 86_400_000);
   for (const [amount, method, d, desc] of [[2000, "bank-transfer", 20, "Reservation fee"], [4500, "cash", 12, "Cash deposit at the office"], [9800, "bank-transfer", 8, "Instalment 1"], [9600, "bank-transfer", 3, "Instalment 2"]] as const) {

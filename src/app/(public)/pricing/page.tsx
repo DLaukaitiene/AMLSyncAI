@@ -35,7 +35,7 @@ export default async function Pricing() {
   ];
   const card = "rounded-3xl border border-border bg-background p-6 shadow-[var(--shadow)]";
   const checks: { icon: typeof Fingerprint; title: string; price: string; text: string }[] = [
-    { icon: Fingerprint, title: "Identity check", price: eur(pr?.idv), text: "National eID or ID document with its chip, liveness and face match. If the client uses Smart-ID or Mobile-ID, the lower price applies and the difference comes back as credit." },
+    { icon: Fingerprint, title: "Identity check", price: eur(pr?.idv), text: "National eID or ID document with its chip, liveness and face match. If the client uses a national eID app, the lower price applies and the difference comes back as credit." },
     { icon: ShieldCheck, title: "PEP, sanctions and adverse-media screening", price: eur(pr?.screen), text: "A deeper check with our provider, on top of the EU and UN list screening that is always included." },
     { icon: Building2, title: "Company register: company and status", price: eur(pr?.kybLite), text: "Official identifiers, status, legal form, address and officers." },
     { icon: Building2, title: "Company register: full ownership", price: eur(pr?.kybFull("LT")), text: "Adds shareholders and beneficial owners (where the national company register provides them; registers differ by country). If the register has no owner data, you pay the lower price." },

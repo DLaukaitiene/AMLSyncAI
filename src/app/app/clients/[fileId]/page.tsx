@@ -394,7 +394,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Document type" name="documentType" hint="e.g. ID card, passport" />
                   <Field label="Document number" name="documentNumber" hint="Stored encrypted." autoComplete="off" />
-                  <Field label="eID scheme / assurance level" name="assuranceLevel" hint="e.g. Smart-ID, high" />
+                  <Field label="eID scheme / assurance level" name="assuranceLevel" hint="e.g. your country's national eID app, high" />
                   <Field label="Provider" name="provider" />
                 </div>
                 <Field label="Why national eID wasn't used" name="fallbackReason" hint="Required for in-person or remote document checks." />

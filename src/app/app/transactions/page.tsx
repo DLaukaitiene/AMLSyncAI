@@ -95,7 +95,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <Field label="Exchange rate (only if not EUR)" name="fxRate" inputMode="decimal" hint="Euros per 1 unit of the currency, e.g. 0.92" />
                 <SelectWithOther label="Method" name="method" defaultValue="bank-transfer" otherValue="other" options={[["bank-transfer", "Bank transfer"], ["cash", "Cash"], ["card", "Card"], ["crypto", "Crypto-assets"]]} />
                 <CountryField label="Funds come from (country)" name="fromCountry" />
-                <Field label="Description" name="description" hint="E.g. deposit for the flat at Gedimino pr. 1" />
+                <Field label="Description" name="description" hint="E.g. deposit for the flat at 12 Main Street" />
                 <Field label="Direction" name="direction">
                   <select name="direction" className={sel} aria-label="Direction" defaultValue=""><option value="">—</option><option value="in">Received (in)</option><option value="out">Paid out (out)</option></select>
                 </Field>
