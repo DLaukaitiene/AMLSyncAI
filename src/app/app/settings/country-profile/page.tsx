@@ -171,7 +171,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {nra ? (
               <>
                 <p className="text-sm text-muted">National Risk Assessment should be reviewed annually. Please review {nra.periodCovered} assessment · {nra.publisher.replace(/ \(.*\)$/, "")} <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
-                {nraCardList.length === 0 && <p className="text-sm">The national risk assessment doesn&apos;t rate your sector separately. Skim the full report for risks that also apply to your business, and cover them in your Business Risk Assessment.</p>}
                 {nraCardList.map((c) => (
                   <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
                     <div className="flex flex-wrap items-center gap-2">
