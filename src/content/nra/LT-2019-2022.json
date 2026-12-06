@@ -12,6 +12,7 @@
   "sourceUrl": "https://fntt.lrv.lt/public/canonical/1730270134/929/NRA_LT_final.pdf",
   "sourcePageUrl": "https://fntt.lrv.lt/lt/pinigu-plovimo-prevencija/nacionalinis-pinigu-plovimo-ir-teroristu-finansavimo-rizikos-vertinimas/",
   "nextExpected": "NRA is done at least every 4 years; next edition (covering ~2023–2026) expected ~2027–2028. Re-check FNTT page quarterly.",
+  "nextEdition": "around 2027–2028",
   "scale": { "1": "low", "2": "medium", "3": "high", "4": "very high" },
   "contentVersion": 1,
   "extractedOn": "2026-12-04",
@@ -278,8 +279,7 @@
     },
 
     "INVESTMENT_MIGRATION": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA. Use the EU supranational risk assessment and your own assessment.", "lt": "2019–2022 m. NRV nevertintas. Remkitės ES viršnacionaliniu rizikos vertinimu ir savo vertinimu." } },
-    "FOOTBALL": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA (football becomes an obliged sector under the AMLR from 2029).", "lt": "2019–2022 m. NRV nevertintas (futbolas tampa įpareigotuoju sektoriumi pagal AMLR nuo 2029 m.)." } },
-    "OTHER": { "detail": "not-assessed", "summary": { "en": "Check the full NRA table for your sector.", "lt": "Savo sektorių patikrinkite pilnoje NRV lentelėje." } }
+    "FOOTBALL": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA (football becomes an obliged sector under the AMLR from 2029).", "lt": "2019–2022 m. NRV nevertintas (futbolas tampa įpareigotuoju sektoriumi pagal AMLR nuo 2029 m.)." } }
   },
 
   "clientSectorRatings": {

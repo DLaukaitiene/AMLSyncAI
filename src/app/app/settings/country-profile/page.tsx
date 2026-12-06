@@ -170,8 +170,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {nra ? (
               <>
                 <p className="text-sm text-muted">Our summary of the national risk assessment for your sector. Review it once a year.</p>
-                <p className="text-xs text-muted">National Risk Assessment {nra.periodCovered} · {nra.publisher.replace(/ \(.*\)$/, "")} · published {fmtDay(nra.publishedOn)} · <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
-                {nraCardList.length === 0 && <p className="text-sm">Your sector isn&apos;t covered separately. Use the summary for the sectors you work closest to, or add your own notes below.</p>}
+                <p className="text-xs text-muted">Latest edition, published {fmtDay(nra.publishedOn)} by {nra.publisher.replace(/ \(.*\)$/, "")}. It looks at the years {nra.periodCovered.replace("-", "–")}{nra.nextEdition ? `; the next edition is expected ${nra.nextEdition}` : ""}. <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Read the full report</a></p>
+                {nraCardList.length === 0 && <p className="text-sm">The national risk assessment doesn&apos;t rate your sector separately. Skim the full report for risks that also apply to your business, and cover them in your Business Risk Assessment.</p>}
                 {nraCardList.map((c) => (
                   <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
                     <div className="flex flex-wrap items-center gap-2">
