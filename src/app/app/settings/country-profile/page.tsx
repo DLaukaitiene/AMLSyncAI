@@ -196,9 +196,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             ) : (
               <p className="text-sm text-muted">We haven&apos;t summarised this country&apos;s national risk assessment yet. You&apos;ll find it on your FIU&apos;s or supervisor&apos;s website.</p>
             )}
-            <Field label="Anything else you've seen in your own business (optional)" name="nraNotes">
-              <textarea name="nraNotes" rows={2} className={area} defaultValue={saved.nraNotes} aria-label="Your own observations" />
-            </Field>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>{nra ? "We've reviewed this summary and our Business Risk Assessment reflects it." : "We've checked our country's national risk assessment and our Business Risk Assessment reflects it."}{saved.nraSignOff && p.nationalRiskAssessmentReviewed && <span className="block text-xs text-muted">Reviewed by {saved.nraSignOff.byName} on {fmtDay(saved.nraSignOff.at.slice(0, 10))} · next review {fmtDay(saved.nraSignOff.dueOn)}</span>}{saved.nraSignOff && !p.nationalRiskAssessmentReviewed && nra && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">A new version of this summary is out: review it and tick again.</span>}</span>
             </label>
