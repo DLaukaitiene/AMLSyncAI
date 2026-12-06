@@ -56,7 +56,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const nraCardList = nra ? nraCards(nra, firm.sectors as string[], firm.sectorOther) : [];
   // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
   // Locked only where AMLSync has the national value; EU-wide rows are minimums a country may tighten, so those stay editable.
-  const known = Object.fromEntries(["cashCap", "cashReport", "fiuRequestDays", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "fiuRequestDays" | "retentionYears" | "holidays", boolean>;
+  const known = Object.fromEntries(["cashCap", "cashReport", "retentionYears", "holidays"].map((k) => { const c = cp.get(k).current; return [k, !!c && !EU_FIELDS.includes(c)]; })) as Record<"cashCap" | "cashReport" | "retentionYears" | "holidays", boolean>;
+  const fiuDays = cp.get<number>("fiuRequestDays").current?.value ?? 5;
   const packHolidays = cp.get<string[]>("holidays").current?.value;
   const lastSaved = p.holidays.length ? [...p.holidays].sort().at(-1)! : "";
   const laterSuggested = (sug.holidays ?? []).filter((d) => d > lastSaved);
@@ -169,9 +170,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           <Step n={3} title="Your country's risk assessment" report={nra ? report("National risk assessment summary") : undefined}>
             {nra ? (
               <>
-                <p className="text-sm text-muted">Our summary of the national risk assessment for your sector. Review it once a year.</p>
-                <p className="text-xs text-muted">National Risk Assessment {nra.periodCovered} · {nra.publisher.replace(/ \(.*\)$/, "")} · published {fmtDay(nra.publishedOn)} · <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
-                {nraCardList.length === 0 && <p className="text-sm">Your sector isn&apos;t covered separately. Use the summary for the sectors you work closest to, or add your own notes below.</p>}
+                <p className="text-sm text-muted">National Risk Assessment should be reviewed annually. Please review {nra.periodCovered} assessment · {nra.publisher.replace(/ \(.*\)$/, "")} <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
+                {nraCardList.length === 0 && <p className="text-sm">The national risk assessment doesn&apos;t rate your sector separately. Skim the full report for risks that also apply to your business, and cover them in your Business Risk Assessment.</p>}
                 {nraCardList.map((c) => (
                   <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -197,9 +197,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             ) : (
               <p className="text-sm text-muted">We haven&apos;t summarised this country&apos;s national risk assessment yet. You&apos;ll find it on your FIU&apos;s or supervisor&apos;s website.</p>
             )}
-            <Field label="Anything else you've seen in your own business (optional)" name="nraNotes">
-              <textarea name="nraNotes" rows={2} className={area} defaultValue={saved.nraNotes} aria-label="Your own observations" />
-            </Field>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>{nra ? "We've reviewed this summary and our Business Risk Assessment reflects it." : "We've checked our country's national risk assessment and our Business Risk Assessment reflects it."}{saved.nraSignOff && p.nationalRiskAssessmentReviewed && <span className="block text-xs text-muted">Reviewed by {saved.nraSignOff.byName} on {fmtDay(saved.nraSignOff.at.slice(0, 10))} · next review {fmtDay(saved.nraSignOff.dueOn)}</span>}{saved.nraSignOff && !p.nationalRiskAssessmentReviewed && nra && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">A new version of this summary is out: review it and tick again.</span>}</span>
             </label>
@@ -208,11 +205,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
           {/* 6. Deadlines and record keeping: locked where AMLSync knows the national value [4 Dec 2026] */}
           <Step n={4} title="Deadlines and record keeping" report={report("Deadlines and record keeping")}>
-            {known.fiuRequestDays ? (
-              <Fact title="Answer FIU requests within">{p.fiuRequestWorkingDays} working days<input type="hidden" name="fiuRequestWorkingDays" value={p.fiuRequestWorkingDays} /></Fact>
-            ) : (
-              <Field label="Answer FIU requests within (working days)" name="fiuRequestWorkingDays" type="number" defaultValue={p.fiuRequestWorkingDays} />
-            )}
+            {/* Fixed by law (national value, else the EU 5 working days). A shorter deadline set by the FIU is entered on each request. */}
+            <Fact title="Answer FIU requests within">{fiuDays} working days, or sooner if the FIU sets a shorter deadline in its request<input type="hidden" name="fiuRequestWorkingDays" value={fiuDays} /></Fact>
             {known.retentionYears ? (
               <Fact title="Keep records for">
                 {p.retentionYears} years after the relationship ends{retention.upcoming ? <>, {String(retention.upcoming.value)} years from {fmtDay(retention.upcoming.effectiveFrom!)}</> : null}

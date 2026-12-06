@@ -68,7 +68,6 @@ export const countryProfileSchema = z.object({
   /** Who confirmed the firm reviewed the national risk assessment, for which edition, and when the next review is due. */
   nraSignOff: z.object({ edition: z.string(), contentVersion: z.number().int().optional(), byName: z.string(), at: z.string(), dueOn: isoDate }).nullable().default(null),
   /** The firm's own observations next to the national risk assessment (not an EDD trigger). */
-  nraNotes: z.string().default(""),
   /** The firm's own closure days, for its calendar only (never used for legal deadlines). */
   firmClosureDays: z.array(isoDate).default([]),
   /** The firm confirmed it checked these details (for this Country Pack version). */

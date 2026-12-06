@@ -51,7 +51,6 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
       return rest.length ? { id: id.trim(), description: rest.join(":").trim() } : { id: `case-${i + 1}`, description: l };
     }),
     nationalRiskAssessmentReviewed: fd.get("nraReviewed") === "on",
-    nraNotes: str(fd, "nraNotes"),
     riskAssessmentWaiver: fd.get("raWaiver") === "on",
     retentionYears: num(fd, "retentionYears"),
     workingWeekdays: [1, 2, 3, 4, 5, 6, 7].filter((d) => fd.get(`wd.${d}`) === "on"),

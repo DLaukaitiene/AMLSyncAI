@@ -12,7 +12,8 @@ export const AREAS: { id: Area; label: string; group: string }[] = [
   { id: "channels", label: "How you meet clients", group: "Delivery channels" },
   { id: "countries", label: "Countries", group: "Geography" },
 ];
-export const STEPS = ["customers", "services", "channels", "countries", "controls", "review"] as const;
+/** Controls have no step of their own: AMLSync fills them in; the one question it can't answer is on Review. */
+export const STEPS = ["customers", "services", "channels", "countries", "review"] as const;
 export type Step = (typeof STEPS)[number];
 
 export type AnswerSource = "CALCULATED" | "PREFILLED" | "USER" | "NOT_APPLICABLE";
@@ -31,6 +32,8 @@ export interface AnswerMeta {
 export type Meta = Record<string, AnswerMeta>;
 
 const TRADERS: Profession[] = ["hvg-trader", "precious-metals"];
+/** Sectors that handle deals with a clear value (a property, an item, a company sale). Accountants, auditors and tax advisers don't. */
+const DEALS: Profession[] = ["estate-agent", "precious-metals", "hvg-trader", "art-trader", "advocate", "notary", "credit-intermediary", "investment-migration", "crowdfunding", "football", "other"];
 const FORMATION: Profession[] = ["accountant", "auditor", "tax-adviser", "advocate", "notary", "tcsp"];
 
 export interface Question {
@@ -66,8 +69,8 @@ export const QUESTIONS: Question[] = [
   { key: "p-clientmoney", area: "services", calculable: false, star: true, label: "Does client money or property pass through your hands?", options: opt("p-clientmoney"),
     help: (p) => pick(p, { "estate-agent": "e.g. you hold a buyer's deposit", accountant: "e.g. you pay a client's bills from your account", advocate: "e.g. client money in your escrow account" }, "e.g. you receive or hold money for a client"),
     why: "If money passes through you, you could be used to move or clean it.", legal: "AMLR Art. 10; Annex III" },
-  { key: "p-size", area: "services", calculable: true, label: "Typical size of a deal you handle", options: opt("p-size"),
-    help: (p) => pick(p, { "estate-agent": "The property price, not your fee", "hvg-trader": "The price of the car or item", "precious-metals": "The value of the sale" }, "The value of the transaction, not your fee"),
+  { key: "p-size", area: "services", calculable: true, shownTo: DEALS, label: "Typical size of a deal you handle", options: opt("p-size"),
+    help: (p) => pick(p, { "estate-agent": "The property price, not your fee", "hvg-trader": "The price of the car or item", "precious-metals": "The value of the sale", "art-trader": "The price of the artwork", advocate: "e.g. the price of a property or company you help buy or sell, not your fee", notary: "e.g. the price of a property or company in the deal, not your fee" }, "The value of the transaction, not your fee"),
     why: "Larger deals move more money at once and attract more attempts to launder it.", legal: "AMLR Art. 10; Annex II and III",
     defaults: { "estate-agent": 2, "hvg-trader": 1, "precious-metals": 1, "art-trader": 1, accountant: 0, "tax-adviser": 0 } },
   { key: "p-cash", area: "services", calculable: false, label: "Do you accept cash?", options: opt("p-cash"), help: () => "For your fees or for the deal itself", why: "Cash leaves no trace; large cash payments are a common warning sign.", legal: "AMLR Art. 10; Art. 80" },

@@ -278,8 +278,7 @@
     },
 
     "INVESTMENT_MIGRATION": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA. Use the EU supranational risk assessment and your own assessment.", "lt": "2019–2022 m. NRV nevertintas. Remkitės ES viršnacionaliniu rizikos vertinimu ir savo vertinimu." } },
-    "FOOTBALL": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA (football becomes an obliged sector under the AMLR from 2029).", "lt": "2019–2022 m. NRV nevertintas (futbolas tampa įpareigotuoju sektoriumi pagal AMLR nuo 2029 m.)." } },
-    "OTHER": { "detail": "not-assessed", "summary": { "en": "Check the full NRA table for your sector.", "lt": "Savo sektorių patikrinkite pilnoje NRV lentelėje." } }
+    "FOOTBALL": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA (football becomes an obliged sector under the AMLR from 2029).", "lt": "2019–2022 m. NRV nevertintas (futbolas tampa įpareigotuoju sektoriumi pagal AMLR nuo 2029 m.)." } }
   },
 
   "clientSectorRatings": {

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ActionButton } from "@/components/action-button";
 import type { ActionState } from "@/components/form";
 import { AREAS, CONTROLS, QUESTIONS, STEPS, openQuestions, toScoringAnswers, visible, type Meta, type Question } from "@/lib/firm/bwra";
-import { CONTROL_OPTIONS, CONTROL_QUESTIONS, NOT_SURE, assess } from "@/lib/firm/risk-assessment";
+import { CONTROL_QUESTIONS, NOT_SURE, assess } from "@/lib/firm/risk-assessment";
 import { PROFESSIONS, type Profession } from "@/lib/country-pack/professions";
 import { t } from "@/lib/i18n";
 
@@ -77,8 +77,7 @@ export function BwraWizard(props: {
     return (
       <section className="space-y-5" data-testid="bwra-step0">
         <p className="text-sm font-medium">Step 1 of 7 · Data check</p>
-        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.intro")}</p>
-          <p className="text-sm">If they are, we work out most answers from them and you answer <strong>about {fromDataCount} questions</strong>. If not, or if you&apos;re a new firm, we ask <strong>all {fullCount}</strong> and you answer from your own knowledge: rough estimates are fine.</p></div>
+        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.pick")}</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
           <Stat label="Payments recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
@@ -86,24 +85,34 @@ export function BwraWizard(props: {
           <Stat label="Ownership recorded" value={`${summary.companiesWithOwners} of ${summary.companies}`} sub="companies" />
         </div>
         {props.unchanged && canEdit && <button type="button" onClick={() => startSaving(async () => { const x = await props.unchanged!(); if (x?.error) setError(x.error); else setStep(0); })} className="text-sm text-accent underline">Unchanged since the last review: use the same answer</button>}
-        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("bwra.s0.title")}>
+        <div className={`grid gap-3 ${summary.clients === 0 ? "md:grid-cols-2" : "md:grid-cols-3"}`} role="radiogroup" aria-label={t("bwra.s0.title")}>
           {(summary.clients === 0
-            ? ([["NONE", t("bwra.s0.new")], ["NONE_LATER", t("bwra.s0.notYet")]] as const)
-            : ([["COMPLETE", t("bwra.s0.yes")], ["PARTIAL", t("bwra.s0.some")], ["NONE", t("bwra.s0.no")]] as const)).map(([k, l]) => (
-            <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)} className={`rounded-2xl border p-4 text-left text-sm font-semibold ${choice === k ? "border-accent ring-2 ring-accent" : "border-border hover:border-accent"}`}>{l}</button>
+            ? ([
+                ["NONE", t("bwra.s0.new"), `Answer all ${fullCount} questions yourself.`],
+                ["NONE_LATER", t("bwra.s0.notYet"), `Answer all ${fullCount} yourself, or import them first.`],
+              ] as const)
+            : ([
+                ["COMPLETE", t("bwra.s0.yes"), `We fill in most answers. You answer about ${fromDataCount}.`],
+                ["PARTIAL", t("bwra.s0.some"), "We fill in what we can."],
+                ["NONE", t("bwra.s0.no"), `Answer all ${fullCount} questions yourself.`],
+              ] as const)).map(([k, l, sub]) => (
+            <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)}
+              className={`flex gap-3 rounded-2xl border p-4 text-left transition hover:shadow-[var(--shadow)] disabled:cursor-not-allowed ${choice === k ? "border-accent bg-accent/5 ring-2 ring-accent" : "border-border hover:border-accent"}`}>
+              <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${choice === k ? "border-accent" : "border-muted"}`}>{choice === k && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}</span>
+              <span className="space-y-1"><span className="block text-sm font-semibold">{l}</span><span className="block text-sm text-muted">{sub}</span></span>
+            </button>
           ))}
         </div>
         {choice === "PARTIAL" && (
           <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
             <label className="block space-y-1"><span className="font-medium">{t("bwra.s0.share")}</span>
               <input type="range" min={10} max={100} step={10} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} className="w-full" aria-valuetext={`${coverage}%`} /></label>
-            <p>About <strong>{coverage}%</strong>{coverage >= 70 ? " · We will fill in what we can from your data; you can adjust it." : <span className="text-amber-700 dark:text-amber-300"> · With less than 70%, we will ask you every question: answering from your own knowledge gives a truer picture.</span>}</p>
+            <p>About <strong>{coverage}%</strong>{coverage >= 70 ? " · we fill in what we can." : <span className="text-amber-700 dark:text-amber-300"> · under 70%, you answer every question.</span>}</p>
           </div>
         )}
         <div className="flex flex-wrap gap-3">
           {choice === "COMPLETE" && <button type="button" onClick={() => go("COMPLETE", "A")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue: fill in from our data</button>}
           {choice === "PARTIAL" && <button type="button" onClick={() => go("PARTIAL", coverage >= 70 ? "A" : "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">{coverage >= 70 ? "Continue: fill in from our data" : "Continue"}</button>}
-          {choice === "NONE_LATER" && <p className="w-full text-sm">Add them first and you&apos;ll answer fewer questions: <Link href="/app/remediation" className="text-accent underline">Import clients (CSV)</Link> · <Link href="/app/transactions/import" className="text-accent underline">Add transactions</Link>. Or carry on now and answer from your own knowledge.</p>}
           {(choice === "NONE" || choice === "NONE_LATER") && <button type="button" onClick={() => go("NONE", "B")} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink">Continue</button>}
         </div>
         <p className="text-sm text-muted">{t("bwra.s0.hint")} <a href="/app/remediation" target="_blank" rel="noreferrer" className="text-accent underline">Import clients (CSV)</a> · <a href="/app/transactions/import" target="_blank" rel="noreferrer" className="text-accent underline">Add transactions</a></p>
@@ -163,12 +172,12 @@ export function BwraWizard(props: {
         {/* Mobile risk meter */}
         <details className="rounded-xl border border-border p-3 text-sm lg:hidden"><summary className="cursor-pointer font-semibold">Risk so far: <span className={LEVEL_CLS[result.overallResidual]}>{result.overallResidual}</span></summary><Meter result={result} /></details>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="font-medium">{t("bwra.step", { n: step + 2, total: 7, q: `${open.length} question${open.length === 1 ? "" : "s"}`, m: minutes })}</p>
+          <p className="font-medium">{t("bwra.step", { n: step + 2, total: STEPS.length + 1, q: `${open.length} question${open.length === 1 ? "" : "s"}`, m: minutes })}</p>
           <p className="text-xs text-muted" aria-live="polite">{saving ? "Saving…" : "All answers saved"}</p>
         </div>
         <nav className="flex flex-wrap gap-1 text-xs" aria-label="Steps">
           {canEdit && <button type="button" onClick={() => setStep(-1)} className="rounded-full border border-border px-3 py-1">Data check</button>}
-          {STEPS.map((sId, i) => <button key={sId} type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`rounded-full border px-3 py-1 ${i === step ? "border-accent font-semibold" : "border-border"}`}>{AREAS.find((a) => a.id === sId)?.label ?? (sId === "controls" ? "Controls" : "Review")}</button>)}
+          {STEPS.map((sId, i) => <button key={sId} type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`rounded-full border px-3 py-1 ${i === step ? "border-accent font-semibold" : "border-border"}`}>{AREAS.find((a) => a.id === sId)?.label ?? "Review"}</button>)}
         </nav>
         {run.path === "B" && banner && <div className="flex items-start justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"><p>{t("bwra.b.banner")}</p><button type="button" onClick={() => setBanner(false)} aria-label="Dismiss" className="text-xs underline">Dismiss</button></div>}
         {run.path === "A" && props.changes.length > 0 && step === 0 && (
@@ -181,27 +190,6 @@ export function BwraWizard(props: {
 
         {area && <div className="space-y-3">{QUESTIONS.filter((q) => q.area === area.id && visible(q, profession)).map(questionCard)}</div>}
 
-        {name === "controls" && (
-          <div className="space-y-3" data-testid="bwra-controls">
-            {CONTROLS.map((c) => {
-              const m = meta[c.key];
-              if (c.kind === "enforced" || (c.kind === "derived" && m?.source === "CALCULATED")) {
-                const v = (m?.value as number) ?? 2;
-                return <div key={c.key} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${v === 2 ? "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950" : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950"}`}><span><strong>{c.label}</strong> · {CONTROL_OPTIONS[v]}<span className="block text-xs">{m?.calcBasis ?? "In place: enforced by AMLSync"}</span></span><Link href={c.href} className="text-xs text-accent underline">View evidence</Link></div>;
-              }
-              const cq = CONTROL_QUESTIONS.find((x) => x.id === c.key)!;
-              return (
-                <div key={c.key} className="space-y-2 rounded-xl border border-border p-3 text-sm" data-testid={`q-${c.key}`}>
-                  <p className="font-medium">{c.label}</p>
-                  <p className="text-xs text-muted">{cq.hint}</p>
-                  {c.kind === "derived" && <p className="text-xs">Not yet in AMLSync. <Link href={c.href} className="text-accent underline">Set it up</Link>, or tell us where you stand:</p>}
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={c.label}>{CONTROL_OPTIONS.map((o, i) => <button key={o} type="button" role="radio" aria-checked={m?.value === i} disabled={!canEdit} onClick={() => save(c.key, i)} className={`${chipBase} ${m?.value === i ? chipOn : chipOff}`}>{o}</button>)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         {name === "review" && (
           <div className="space-y-4" data-testid="bwra-review">
             <p className="text-sm text-muted">{basisLine}</p>
@@ -213,11 +201,41 @@ export function BwraWizard(props: {
                 </div>
               ))}
             </div>
-            <p className="text-sm">Controls: <strong>{result.controls}</strong> · Overall risk after controls: <strong className={LEVEL_CLS[result.overallResidual]}>{result.overallResidual}</strong></p>
+            <div className="space-y-2 rounded-xl border border-border p-3 text-sm" data-testid="bwra-controls">
+              <p className="font-semibold">What you do to reduce risk</p>
+              <ul className="space-y-1">
+                {CONTROLS.filter((c) => c.kind !== "ask").map((c) => {
+                  const m = meta[c.key];
+                  const v = (m?.value as number | undefined) ?? (c.kind === "enforced" ? 2 : 0);
+                  return <li key={c.key} className="flex flex-wrap items-baseline justify-between gap-2"><span>{v === 2 ? "✓" : "⚠"} {c.label}{v < 2 && m?.calcBasis ? <span className="text-xs text-muted"> · {m.calcBasis}</span> : null}</span>{v < 2 && c.href && <Link href={c.href} className="text-xs text-accent underline">Set it up</Link>}</li>;
+                })}
+              </ul>
+              {CONTROLS.filter((c) => c.kind === "ask").map((c) => (
+                <div key={c.key} className="space-y-1 border-t border-border pt-2" data-testid={`q-${c.key}`}>
+                  <p className="font-medium">{CONTROL_QUESTIONS.find((x) => x.id === c.key)?.text ?? c.label}</p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={c.label}>
+                    {([["Yes", 2], ["No", 0]] as const).map(([l, v]) => <button key={l} type="button" role="radio" aria-checked={meta[c.key]?.value === v} disabled={!canEdit} onClick={() => save(c.key, v)} className={`${chipBase} ${meta[c.key]?.value === v ? chipOn : chipOff}`}>{l}</button>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-sm">Overall risk after these controls: <strong className={LEVEL_CLS[result.overallResidual]}>{result.overallResidual}</strong></p>
             {Object.entries(meta).some(([, m]) => m.overrideReason) && (
               <div className="text-sm"><p className="font-semibold">Changed calculated answers</p><ul className="list-disc pl-5 text-xs">{Object.entries(meta).filter(([, m]) => m.overrideReason).map(([k, m]) => <li key={k}>{QUESTIONS.find((q) => q.key === k)?.label ?? k}: {m.overrideReason} ({m.answeredBy})</li>)}</ul></div>
             )}
-            {open.length > 0 ? <p className="text-sm text-amber-700 dark:text-amber-300">{open.length} question{open.length === 1 ? "" : "s"} still to answer.</p> : (
+            {open.length > 0 ? (
+              <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="bwra-open">
+                <p className="font-semibold">Still to answer before you can finish:</p>
+                <ul className="list-disc pl-5">
+                  {open.map((k) => {
+                    const q = QUESTIONS.find((x) => x.key === k);
+                    const at = q ? STEPS.indexOf(q.area as (typeof STEPS)[number]) : STEPS.indexOf("review");
+                    const where = q ? AREAS.find((a) => a.id === q.area)?.label : "on this page";
+                    return <li key={k}>{q?.label ?? CONTROL_QUESTIONS.find((c) => c.id === k)?.text ?? k} {at === step ? <span className="text-xs">(above)</span> : <button type="button" onClick={() => setStep(at)} className="text-xs underline">Go to {where}</button>}</li>;
+                  })}
+                </ul>
+              </div>
+            ) : (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3 text-sm">
                 <span>1. Compliance Officer checks{run.checkedAt ? ` ✓ (${run.checkedBy}, ${run.checkedAt})` : ""}</span>
                 {run.status === "DRAFT" && canEdit && <ActionButton action={props.check} variant="primary">Mark as checked</ActionButton>}
