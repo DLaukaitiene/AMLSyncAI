@@ -20,8 +20,9 @@ import type { Prisma } from "@prisma/client";
 /** Company Profile. Adding a sector or service triggers a risk-assessment review (Art. 10). */
 export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
-  const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)) as Sector[];
-  if (!sectors.length) return { error: "Choose at least one sector." };
+  // One sector per firm [6 Dec 2026].
+  const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)).slice(0, 1) as Sector[];
+  if (!sectors.length) return { error: "Choose your sector." };
   const services = String(fd.get("services") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const clientTypes = fd.getAll("clientTypes").map(String);
   const size = Number(fd.get("size") || 0) || null;

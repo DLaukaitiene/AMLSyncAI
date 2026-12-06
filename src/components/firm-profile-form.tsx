@@ -10,9 +10,9 @@ export function FirmProfileForm({ firm, edit }: { firm: { sectors: string[]; ser
         <ActionForm action={saveFirmProfileAction}>
           <fieldset disabled={!edit} className="space-y-4">
             <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Sectors</legend>
+              <legend className="font-medium">Sector</legend>
               <div className="grid gap-1 sm:grid-cols-2">
-                {SECTORS.map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="checkbox" name="sectors" value={v} defaultChecked={firm.sectors.includes(v)} /> {l}</label>)}
+                {SECTORS.map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="radio" name="sectors" value={v} defaultChecked={firm.sectors[0] === v} /> {l}</label>)}
               </div>
             </fieldset>
             <Field label="Services (one per line)" name="services">
