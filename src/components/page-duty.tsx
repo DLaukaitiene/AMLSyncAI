@@ -11,7 +11,6 @@ const PAGE_DUTY: Record<string, ObligationId> = {
   "/app/remediation": "client-checks",
   "/app/identity-verification": "client-checks",
   "/app/monitoring-alerts": "screening",
-  "/app/risk-assessments": "high-risk",
   "/app/matters": "deals",
   "/app/matters/new": "deals",
   "/app/transactions": "deals",

@@ -82,10 +82,9 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Viktor Malenko" }).waitFor();
   log("Monitoring Alerts lists the possible match and links to the client's screening");
 
-  await p.goto(BASE + "/app/risk-assessments");
-  await p.getByRole("heading", { name: "Risk Ratings" }).waitFor();
-  await p.getByRole("link", { name: "Viktor Malenko" }).waitFor();
-  log("Risk Assessments lists the client with its rating");
+  await p.goto(BASE + "/app/risk-assessments?risk=HIGH");
+  await p.waitForURL(/\/app\/clients\?risk=HIGH/);
+  log("Risk Ratings now opens All Clients with the risk filter");
 
   await p.goto(BASE + "/app/identity-verification");
   await p.getByRole("heading", { name: "Identity Checks" }).waitFor();

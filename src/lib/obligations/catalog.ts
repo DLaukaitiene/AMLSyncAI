@@ -113,7 +113,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["Risk Assessments: filter on High.", "On each client: complete the enhanced due diligence checklist and record senior management approval."],
     article: "AMLR Art. 34, 42",
     duty: "High-risk and PEP clients need enhanced checks and senior management approval before you accept them.",
-    action: { href: "/app/risk-assessments?risk=HIGH", label: "High-risk clients" },
+    action: { href: "/app/clients?risk=HIGH", label: "High-risk clients" },
   },
   {
     id: "deals", group: "Every deal",
@@ -163,7 +163,7 @@ export const OBLIGATIONS: Obligation[] = [
     title: "Train your staff every year",
     what: "Everyone who deals with clients must know the AML rules and how to spot and report suspicions. Keep a record of the training.",
     when: "When someone joins, and at least every year.",
-    how: ["My Training: complete the in-app training; Team Training shows everyone's progress.", "Team → Training Register: record workshops and courses attended elsewhere."],
+    how: ["My Training: complete the in-app training; Team Training shows everyone's progress.", "Team Training → Record external training: record workshops and courses attended elsewhere."],
     article: "AMLR Art. 12",
     duty: "Everyone must complete AML training upon joining and redo it annually.",
     action: { href: "/app/firm/training", label: "Training" },

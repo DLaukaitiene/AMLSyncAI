@@ -65,7 +65,7 @@ export function programStatus(i: PillarInput): Pillar[] {
       [i.countryProfileRequiredMissing === 0, `${i.countryProfileRequiredMissing} required Country Profile item(s) missing`],
       [!i.unassignedDuties, `${i.unassignedDuties} AML dut(ies) with nobody assigned`],
     ]),
-    pillar("risk", "Risk", "/app/risk-assessments", [
+    pillar("risk", "Risk", "/app/clients", [
       [i.riskAssessmentInForce, "Business Risk Assessment not approved"],
       [i.overdueRefreshes === 0, `${i.overdueRefreshes} client review(s) overdue`],
       [i.clientsWithoutRiskAssessment === 0, `${i.clientsWithoutRiskAssessment} client(s) without a risk assessment`],

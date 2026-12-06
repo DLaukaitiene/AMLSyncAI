@@ -123,7 +123,7 @@ export default async function Dashboard() {
     // Amber: waiting for someone, or due soon.
     ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
     ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform your supervisor: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
-    ...(oi.highRiskOrPepAwaitingApproval ? [{ key: "hr-approval", tone: "amber" as const, href: "/app/risk-assessments?risk=HIGH", text: <><strong>{oi.highRiskOrPepAwaitingApproval} high-risk or PEP client(s)</strong> waiting for senior management approval</> }] : []),
+    ...(oi.highRiskOrPepAwaitingApproval ? [{ key: "hr-approval", tone: "amber" as const, href: "/app/clients?risk=HIGH", text: <><strong>{oi.highRiskOrPepAwaitingApproval} high-risk or PEP client(s)</strong> waiting for senior management approval</> }] : []),
     ...(oi.clientsInProgress - oi.clientsStale > 0 ? [{ key: "in-progress", tone: "amber" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsInProgress - oi.clientsStale} client file(s)</strong> not yet decided: finish the checks before you start work</> }] : []),
     ...(oi.internalReportsOpen ? [{ key: "internal-reports", tone: "amber" as const, href: "/app/cases", text: <><strong>{oi.internalReportsOpen} internal suspicion report(s)</strong> to decide</> }] : []),
     ...(oi.reportDrafts ? [{ key: "report-drafts", tone: "amber" as const, href: "/app/reports", text: <><strong>{oi.reportDrafts} report(s)</strong> drafted but not yet sent</> }] : []),
@@ -182,7 +182,7 @@ export default async function Dashboard() {
             ["Clients", String(data.total), "/app/clients", "Active client files", tone.ok],
             ["Not yet decided", String(data.pendingReviews), "/app/clients?status=open", "Client files in progress", data.pendingReviews > 0 ? tone.amber : tone.ok],
             ["Up to date", health == null ? "—" : `${health}%`, "/app/clients?status=accepted", "Clients with complete, current checks", health == null || health === 100 ? tone.ok : health >= 80 ? tone.amber : health >= 50 ? tone.orange : tone.red],
-            ["High risk", String(data.risk.HIGH), "/app/risk-assessments?risk=HIGH", riskTotal ? `${data.risk.MEDIUM} medium · ${data.risk.LOW} low` : "Clients rated high risk", data.risk.HIGH > 0 ? tone.red : tone.ok],
+            ["High risk", String(data.risk.HIGH), "/app/clients?risk=HIGH", riskTotal ? `${data.risk.MEDIUM} medium · ${data.risk.LOW} low` : "Clients rated high risk", data.risk.HIGH > 0 ? tone.red : tone.ok],
           ];
           return cards.map(([label, value, href, hint, cls]) => (
             <li key={label}>

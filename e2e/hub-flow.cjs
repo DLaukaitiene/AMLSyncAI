@@ -86,7 +86,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 
   // Section tabs
   await p.goto(BASE + "/app/team");
-  await p.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Training Register" }).waitFor();
+  await p.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Team Training" }).waitFor();
   console.log("page errors:", errors);
   await b.close();
   if (errors.length) process.exit(1);
