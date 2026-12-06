@@ -224,6 +224,8 @@ export async function completeMatterAction(matterId: string, step: "transfer" | 
     const m = await tx.matter.findUniqueOrThrow({ where: { id: matterId } });
     const details = { ...(m.details as Record<string, unknown>), ...(step === "transfer" ? { transferApprovedAt: new Date().toISOString() } : {}) };
     await tx.matter.update({ where: { id: matterId }, data: { details: details as Prisma.InputJsonValue, ...(step === "complete" ? { status: "COMPLETED" } : {}) } });
+    // Approving the transfer or completing the case is the review the "unusual case" task asked for.
+    await tx.task.updateMany({ where: { objectId: matterId, kind: "matter-review", status: "OPEN" }, data: { status: "DONE" } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Matter", objectId: matterId, fields: [step === "complete" ? "status" : "transferApprovedAt", ...(d.overridden ? ["gateOverride"] : [])] });
     revalidatePath(`/app/matters/${matterId}`);
     return { message: step === "transfer" ? "Funds / property transfer can go ahead." : "Case completed." };

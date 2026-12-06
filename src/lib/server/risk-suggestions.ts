@@ -2,6 +2,18 @@ import "server-only";
 import type { Tx } from "./db";
 import { EU_CODES } from "@/lib/geo/countries";
 import { EU_HIGH_RISK_THIRD_COUNTRIES } from "@/lib/rules/high-risk-countries";
+import { activitySuggestions } from "@/lib/firm/activity-suggestions";
+
+/** Cash, crypto and goods answers from recorded payments and cases (sample data ignored). */
+export async function loadActivitySuggestions(tx: Tx, firmId: string) {
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { usesCash: true } });
+  const sample = (x: unknown) => !!(x as { sample?: boolean } | null)?.sample;
+  const payments = (await tx.transaction.findMany({ select: { method: true, amountEUR: true, matter: { select: { details: true } } } }))
+    .filter((t) => !sample(t.matter.details)).map((t) => ({ method: t.method, amountEUR: Number(t.amountEUR) }));
+  const goodsCases = (await tx.matter.findMany({ where: { type: "GOODS_SALE" }, select: { details: true } }))
+    .filter((m) => !sample(m.details)).map((m) => ({ goodsCategory: (m.details as { goodsCategory?: string } | null)?.goodsCategory ?? null }));
+  return activitySuggestions({ usesCash: firm.usesCash, payments, goodsCases });
+}
 
 /** A suggested answer for a risk-assessment question, and why. */
 export type Suggestion = { value: number; why: string };
@@ -11,13 +23,13 @@ const count = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : 3); // Non
 const pct = (n: number, total: number) => `${n} of ${total} client${total === 1 ? "" : "s"}`;
 
 /**
- * Answers the app can suggest from data it already has: your clients (sample data ignored) and your Company Profile.
+ * Answers the app can suggest from data it already has: your clients, payments and cases (sample data ignored).
  * The person sees them pre-selected and marked "Suggested", and can change them before saving [28 Nov 2026].
  */
 export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record<string, Suggestion>> {
   const out: Record<string, Suggestion> = {};
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { homeState: true, usesCash: true } });
-  if (!firm.usesCash) out["p-cash"] = { value: 0, why: "Your transaction monitoring settings say you don't accept cash." };
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { homeState: true } });
+  Object.assign(out, await loadActivitySuggestions(tx, firmId));
 
   const files = await tx.cddFile.findMany({
     where: { role: "CLIENT", status: { notIn: ["REFUSED", "TERMINATED"] } },

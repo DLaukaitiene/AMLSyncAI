@@ -1,4 +1,5 @@
 import "server-only";
+import { currentProfile } from "./country-profile";
 import type { Tx } from "./db";
 import { trainedCounts } from "./training";
 import { EU_CODES } from "@/lib/geo/countries";
@@ -90,6 +91,7 @@ export async function deriveControls(tx: Tx, firmId: string): Promise<Record<str
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { createdAt: true } });
   const since = firm.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const enforced = { value: 2, basis: `In place: enforced by AMLSync since ${since}` };
+  const years = await currentProfile(tx, firmId).then((x) => x.profile.retentionYears, () => null);
   const policy = await tx.policyDocument.findFirst({ where: { kind: "policy", status: { in: ["IN_FORCE", "DRAFT"] } }, orderBy: { version: "desc" } });
   // Training is assigned automatically by role (My Training); "fully trained" = nothing required overdue.
   const tc = await trainedCounts(tx, firmId);
@@ -97,7 +99,7 @@ export async function deriveControls(tx: Tx, firmId: string): Promise<Record<str
   const t = tc.fully;
   const staff = { length: tc.total };
   return {
-    "k-cdd": enforced, "k-screening": enforced, "k-monitoring": enforced, "k-reporting": enforced, "k-records": enforced,
+    "k-cdd": enforced, "k-screening": enforced, "k-monitoring": enforced, "k-reporting": enforced, "k-records": { ...enforced, basis: `${enforced.basis}${years ? `; records kept for ${years} years, as your Country Profile requires` : ""}` },
     "k-policies": policy ? (policy.status === "IN_FORCE" ? { value: 2, basis: `AML Program approved (version ${policy.version})` } : { value: 1, basis: "AML Program drafted, not approved yet" }) : { value: 0, basis: "No AML Program in AMLSync yet" },
     "k-training": assigned ? { value: t === staff.length ? 2 : t ? 1 : 0, basis: `${t} of ${staff.length} staff trained in the last 12 months` } : { value: 0, basis: "No training in AMLSync yet" },
   };

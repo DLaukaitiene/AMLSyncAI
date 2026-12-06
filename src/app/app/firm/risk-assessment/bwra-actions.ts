@@ -1,5 +1,6 @@
 "use server";
 
+import { loadActivitySuggestions } from "@/lib/server/risk-suggestions";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import type { ActionState } from "@/components/form";
@@ -40,7 +41,7 @@ export async function setReadinessAction(id: string, readiness: "COMPLETE" | "PA
     const summary = await dataSummary(tx);
     const calcs = path === "A" ? await calculate(tx) : {};
     const controls = await deriveControls(tx, s.firm.id);
-    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { usesCash: true } });
+    const activity = await loadActivitySuggestions(tx, s.firm.id);
     const meta: Meta = {};
     for (const q of QUESTIONS) {
       if (!visible(q, prof)) { meta[q.key] = { source: "NOT_APPLICABLE", value: q.key === "geo" ? [] : 0 }; continue; }
@@ -48,7 +49,7 @@ export async function setReadinessAction(id: string, readiness: "COMPLETE" | "PA
       const kept = old[q.key]?.source === "USER" ? old[q.key] : undefined; // the firm's own answers stay
       if (c?.sufficient) meta[q.key] = kept?.overrideReason ? { ...kept, calcValue: c.value, calcBasis: c.basis } : { source: "CALCULATED", value: c.value, calcValue: c.value, calcBasis: c.basis };
       else if (kept) meta[q.key] = kept;
-      else if (q.key === "p-cash") meta[q.key] = { source: "PREFILLED", suggested: firm.usesCash ? 1 : 0, suggestedWhy: "From your Company Profile" };
+      else if (activity[q.key]) meta[q.key] = { source: "PREFILLED", suggested: activity[q.key].value, suggestedWhy: activity[q.key].why };
       else if (path === "B" && q.defaults?.[prof] !== undefined) meta[q.key] = { source: "PREFILLED", suggested: q.defaults[prof], suggestedWhy: `Suggested for ${PROFESSIONS[prof].label.toLowerCase()}s` };
     }
     for (const k of CONTROLS) {

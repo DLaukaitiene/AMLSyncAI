@@ -9,7 +9,7 @@ import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { encryptField } from "@/lib/server/crypto";
 import { formToObject, zodErrors } from "@/lib/server/form";
-import { acceptClient, endRelationship, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
+import { acceptClient, closeIdentityTasks, endRelationship, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
 import { currentProfile } from "@/lib/server/country-profile";
 import { displayName, legalEntitySchema, naturalPersonSchema } from "@/lib/cdd/party";
 import { EDD_CHECKLIST } from "@/lib/rules/risk-scoring";
@@ -167,6 +167,7 @@ export async function recordVerificationAction(fileId: string, _: ActionState, f
     if (documentNumber) {
       await tx.party.update({ where: { id: file.partyId }, data: { nationalIdEnc: encryptField(s.firm.id, documentNumber) } });
     }
+    await closeIdentityTasks(tx, file.partyId);
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "IdentityVerification", objectId: v.id, fields: ["method"] });
     await refresh(tx, s.firm.id, fileId);
   });

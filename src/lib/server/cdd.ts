@@ -46,6 +46,15 @@ export async function upsertTask(
   return row.id;
 }
 
+/** Client-file tasks that are settled once the client is accepted. */
+export const REVIEW_TASKS_CLOSED_ON_ACCEPT = ["cdd-required", "portal-review", "portal-stalled", "idv-review", "idv-mismatch", "kyb-mismatch", "kyb-inactive", "kyb-owners"];
+
+/** A new identity check on a party settles its "review the identity check" and "verify later" tasks. */
+export async function closeIdentityTasks(tx: Tx, partyId: string) {
+  const files = (await tx.cddFile.findMany({ where: { partyId }, select: { id: true } })).map((f) => f.id);
+  if (files.length) await tx.task.updateMany({ where: { objectId: { in: files }, status: "OPEN", kind: { in: ["idv-review", "sdd-verification"] } }, data: { status: "DONE" } });
+}
+
 export async function closeTasks(tx: Tx, objectId: string, kind?: string) {
   await tx.task.updateMany({ where: { objectId, status: "OPEN", ...(kind ? { kind } : {}) }, data: { status: "DONE" } });
 }
@@ -382,6 +391,8 @@ export async function acceptClient(
       euCoreVersion: EU_CORE_VERSION, countryProfileVersion: cf.profileVersion,
     },
   });
+  // Accepting the client settles the review tasks of this file.
+  await tx.task.updateMany({ where: { objectId: cddFileId, status: "OPEN", kind: { in: REVIEW_TASKS_CLOSED_ON_ACCEPT } }, data: { status: "DONE" } });
   await upsertTask(tx, { firmId: ctx.firmId, kind: "refresh", objectType: "CddFile", objectId: cddFileId, dueOn: next, article: "Art. 26(2)" });
   if (opts.sdd) await upsertTask(tx, { firmId: ctx.firmId, kind: "sdd-verification", objectType: "CddFile", objectId: cddFileId, dueOn: sddVerificationDue(today).due, article: "Art. 33" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "approve", objectType: "CddFile", objectId: cddFileId, fields: ["status", ...(decision.overridden ? ["gateOverride"] : [])] });

@@ -16,6 +16,7 @@ import { OPS_ALERT_EMAIL } from "@/lib/billing/plans";
 import { createBackup } from "@/lib/server/backup";
 import { sendEmail } from "@/lib/server/email";
 import { sendDueSummaries } from "@/lib/server/summary-email";
+import { retryProviderPurges } from "@/lib/server/retention";
 
 export const maxDuration = 300;
 
@@ -66,6 +67,7 @@ export async function GET(req: Request) {
     return { due, sent };
   });
   await run("portalReminders", () => sendPortalReminders());
+  await run("providerPurgeRetry", () => retryProviderPurges());
   await run("training", async () => {
     let sent = 0;
     for (const f of firms) sent += await sendTrainingReminders(f.id, notify, appUrl("/app/firm/training")).catch(() => 0);

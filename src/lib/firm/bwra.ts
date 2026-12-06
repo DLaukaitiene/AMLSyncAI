@@ -103,7 +103,7 @@ export const CONTROLS: { key: string; label: string; kind: "enforced" | "derived
   { key: "k-screening", label: "Sanctions screening of clients and their owners", kind: "enforced", href: "/app/monitoring-alerts" },
   { key: "k-monitoring", label: "Ongoing monitoring and refresh reminders", kind: "enforced", href: "/app/calendar" },
   { key: "k-reporting", label: "Internal suspicion reporting", kind: "enforced", href: "/app/cases" },
-  { key: "k-records", label: "Record keeping for 5 years", kind: "enforced", href: "/app/records" },
+  { key: "k-records", label: "Record keeping for as long as your country requires", kind: "enforced", href: "/app/records" },
   { key: "k-policies", label: "Written AML Program, approved", kind: "derived", href: "/app/firm/policies" },
   { key: "k-training", label: "Staff trained in the last 12 months", kind: "derived", href: "/app/firm/training" },
   { key: "k-review", label: "Independent review in the last 2 years", kind: "ask", href: "" },

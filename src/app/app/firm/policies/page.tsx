@@ -1,3 +1,4 @@
+import { SECTORS } from "@/lib/server/auth/flows";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -25,13 +26,13 @@ export default async function PoliciesPage() {
   const changes = await withTenant(s.firm.id, (tx) => programChanges(tx, s.firm.id));
   // What the AML Program is written from, with a quick status for each (shown before generating).
   const sources: SourceCheck[] = await withTenant(s.firm.id, async (tx) => {
-    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, services: true, size: true } });
+    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, size: true } });
     const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
     let missing = 0;
     try { missing = setupChecklist((await currentProfile(tx, s.firm.id)).profile).filter((c) => c.status === "required-missing").length; } catch { missing = 1; }
     return [
       { key: "firm", label: "Company Profile", href: "/app/settings/company-profile", linkText: "Settings → Company Profile", warn: !firm.sectors.length || firm.size == null,
-        detail: `Sectors: ${firm.sectors.length ? firm.sectors.length : "none"} · services: ${firm.services.length || "none"} · staff: ${firm.size ?? "not given"}` },
+        detail: `Sector: ${SECTORS.find(([v]) => v === firm.sectors[0])?.[1] ?? "not given"} · staff: ${firm.size ?? "not given"}` },
       { key: "ra", label: "Business Risk Assessment", href: "/app/firm/risk-assessment", linkText: "Business Risk Assessment", warn: !ra,
         detail: ra ? `Version ${ra.version} in force` : "Not approved yet: the AML Program will use default answers" },
       { key: "country", label: "Country Profile", href: "/app/settings/country-profile", linkText: "Settings → Country Profile", warn: missing > 0,
