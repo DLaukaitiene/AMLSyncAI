@@ -5,6 +5,7 @@ import type { Tx } from "./db";
 import { audit } from "./audit";
 import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
+import { flagProgramIfChanged } from "./program-changes";
 import { assess, riskAssessmentDoc, type Answers } from "@/lib/firm/risk-assessment";
 import { buildPolicy, buildProcedures } from "@/lib/firm/policy-builder";
 import { dpiaDoc, privacyNoticeDoc } from "@/lib/firm/privacy";
@@ -85,6 +86,7 @@ export async function approveRiskAssessment(tx: Tx, ctx: Ctx, id: string): Promi
   await tx.task.updateMany({ where: { kind: { in: ["risk-assessment-review", "risk-assessment"] }, status: "OPEN" }, data: { status: "DONE" } });
   await upsertTask(tx, { firmId: ctx.firmId, kind: "risk-assessment-review", objectType: "FirmRiskAssessment", objectId: id, dueOn: addYears(toIsoDate(new Date()), 1), article: "Art. 10" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "approve", objectType: "FirmRiskAssessment", objectId: id, fields: ["status"] });
+  await flagProgramIfChanged(tx, ctx.firmId);
   return { ok: true };
 }
 
@@ -97,13 +99,16 @@ export async function generatePolicies(tx: Tx, ctx: Ctx) {
   const { profile } = await currentProfile(tx, ctx.firmId);
   const users = await tx.user.findMany({ where: { deactivatedAt: null } });
   const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
+  // Formal appointments (Governance page) first; the matching role is the fallback. Empty = not yet appointed.
+  const appts = await tx.appointment.findMany({ where: { toDate: null } });
+  const officer = (fn: string, role: string) => {
+    const appointed = users.find((u) => appts.some((a) => a.function === fn && a.userId === u.id));
+    return appointed?.name ?? users.filter((u) => u.roles.includes(role as (typeof u.roles)[number])).map((u) => u.name).join(", ");
+  };
   const raResult = ra?.result as { overallResidual?: string; actions?: string[] } | undefined;
   const input = {
     firm: { name: firm.name, sectors: firm.sectors, memberState: firm.homeState, onePersonFirm: firm.size === 1 },
-    officers: {
-      complianceManager: users.filter((u) => u.roles.includes("OWNER")).map((u) => u.name).join(", ") || "—",
-      complianceOfficer: users.filter((u) => u.roles.includes("COMPLIANCE_OFFICER")).map((u) => u.name).join(", ") || "—",
-    },
+    officers: { complianceManager: officer("compliance-manager", "OWNER"), complianceOfficer: officer("compliance-officer", "COMPLIANCE_OFFICER") },
     riskLevel: raResult?.overallResidual,
     riskActions: raResult?.actions,
     profile,
@@ -140,8 +145,15 @@ export async function approvePolicy(tx: Tx, ctx: Ctx, id: string) {
   const approval = await tx.approval.create({
     data: { firmId: ctx.firmId, objectType: `PolicyDocument:${d.kind}`, objectId: id, decision: "APPROVED", userId: ctx.userId, role: "OWNER", euCoreVersion: d.euCoreVersion, countryProfileVersion: version },
   });
+  const replaced = await tx.policyDocument.findMany({ where: { kind: d.kind, status: "IN_FORCE" }, select: { id: true } });
   await tx.policyDocument.updateMany({ where: { kind: d.kind, status: "IN_FORCE" }, data: { status: "SUPERSEDED" } });
-  await tx.policyDocument.update({ where: { id }, data: { status: "IN_FORCE", approvalId: approval.id } });
+  const approver = await tx.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
+  const today = toIsoDate(new Date());
+  const doc = d.content as unknown as GeneratedDoc;
+  const content = { ...doc, meta: [...doc.meta.filter((m) => !m.startsWith("Approved by")), `Approved by ${approver?.name ?? "management"} on ${today}` + (d.kind === "annual-report" ? "" : ` · Next review by ${addYears(today, 1)}`)] };
+  await tx.policyDocument.update({ where: { id }, data: { status: "IN_FORCE", approvalId: approval.id, content: content as unknown as Prisma.InputJsonValue } });
+  // The review task of the version this one replaces is done.
+  if (replaced.length) await tx.task.updateMany({ where: { kind: { in: ["policy-review", "annual-report"] }, objectId: { in: replaced.map((r) => r.id) }, status: "OPEN" }, data: { status: "DONE" } });
   await upsertTask(tx, {
     firmId: ctx.firmId, kind: d.kind === "annual-report" ? "annual-report" : "policy-review", objectType: "PolicyDocument", objectId: id,
     dueOn: addYears(toIsoDate(new Date()), 1), article: d.kind === "annual-report" ? "Art. 11" : "Art. 9",

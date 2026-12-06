@@ -1,6 +1,5 @@
 import { cashLimitFor } from "@/lib/server/transactions";
 import Link from "next/link";
-import { InPack } from "@/components/in-pack";
 import { ArrowLeftRight } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -69,7 +68,6 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle className="text-3xl" help={<>Every payment you record — here or on a case — is checked against red-flag rules. Each flag needs a review with a written reason. Escalate anything suspicious to your Compliance Officer.</>}>Transaction Monitoring</PageTitle>
-          <InPack anchor="transactions" />
         </div>
       </div>
 

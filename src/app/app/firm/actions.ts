@@ -7,6 +7,7 @@ import type { ActionState } from "@/components/form";
 import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit, changedFields } from "@/lib/server/audit";
+import { flagProgramIfChanged } from "@/lib/server/program-changes";
 import { upsertTask } from "@/lib/server/cdd";
 import { SECTORS } from "@/lib/server/auth/flows";
 import { acknowledgePolicy, approvePolicy, approveRiskAssessment, draftRiskAssessment, editPolicySection, generatePolicies, generatePrivacyDoc, saveRiskAnswers } from "@/lib/server/firm-docs";
@@ -36,6 +37,7 @@ export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promi
     if (!fields.length) return { message: "Saved. Nothing changed." };
     await tx.firm.update({ where: { id: s.firm.id }, data });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields });
+    if (fields.includes("sectors")) await flagProgramIfChanged(tx, s.firm.id);
     const added = sectors.some((x) => !before.sectors.includes(x));
     if (added && before.sectors.length) {
       await upsertTask(tx, { firmId: s.firm.id, kind: "risk-assessment-review", objectType: "Firm", objectId: s.firm.id, dueOn: toIsoDate(new Date()), article: "Art. 10" });

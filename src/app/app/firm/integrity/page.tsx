@@ -1,5 +1,4 @@
 import { requireUser } from "@/lib/server/session";
-import { InPack } from "@/components/in-pack";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { INTEGRITY_QUESTIONS, isOnePersonFirm } from "@/lib/server/governance";
@@ -23,7 +22,6 @@ export default async function IntegrityPage() {
     return (
       <div className="max-w-3xl space-y-2">
         <h1 className="text-3xl">Staff Checks</h1>
-        <InPack anchor="download" />
         <p className="text-sm">Not required: staff checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
       </div>
     );
@@ -31,7 +29,6 @@ export default async function IntegrityPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageTitle className="text-3xl" help={<>Integrity and conflict-of-interest declarations, on joining and every year, and screening of staff against sanctions and PEP lists.</>}>Staff Checks</PageTitle>
-      <InPack anchor="download" />
       <p className="text-sm">{data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
       <ActionForm action={integrityAction} className="space-y-4">
         <h2 className="text-lg font-semibold" data-testid="declaration-for">Your declaration: {s.user.name}</h2>
