@@ -9,7 +9,7 @@ type Q = { id: string; q: string; options: string[] };
 export function Player(p: {
   title: string; lengthMin: number; sections: { title: string; body: string }[]; scenario: { q: string; a: string }; pool: Q[];
   startSection: number; done: boolean; userName: string; passMark: number; attestation: string; seed: number;
-  saveProgress: (section: number) => Promise<void>; complete: (answers: Record<string, number>, name: string) => Promise<{ passed: boolean; score: number; error?: string; completionId?: string }>;
+  saveProgress: (section: number) => Promise<void>; complete: (answers: Record<string, number>, confirmed: boolean) => Promise<{ passed: boolean; score: number; error?: string; completionId?: string }>;
 }) {
   const total = p.sections.length + 2; // sections + scenario + quiz
   const [i, setI] = useState(Math.min(p.startSection, total - 1));
@@ -18,7 +18,7 @@ export function Player(p: {
   const quiz = drawQuiz(p.pool as unknown as { id: string; q: string; options: string[]; answer: number }[], p.seed + attempt) as Q[];
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<{ passed: boolean; score: number; error?: string; completionId?: string } | null>(null);
-  const [name, setName] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [busy, start] = useTransition();
   const go = (n: number) => { setI(n); start(() => p.saveProgress(n)); };
 
@@ -64,10 +64,10 @@ export function Player(p: {
             </fieldset>
           ))}
           {result && !result.passed && !result.error && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">You scored {result.score}%. You need {p.passMark}%. <button type="button" className="underline" onClick={() => { setAttempt(attempt + 1); setAnswers({}); setResult(null); }}>Try again</button> with new questions.</p>}
-          <label className="block space-y-1 text-sm"><span className="font-medium">Sign: type your full name ({p.userName})</span><input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded border border-border bg-transparent px-3 py-2" aria-label="Your full name" /></label>
           <p className="text-sm">“{p.attestation}”</p>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" /> <span>I, {p.userName}, confirm the statement above</span></label>
           {result?.error && <p role="alert" className="text-sm text-red-700">{result.error}</p>}
-          <button type="button" disabled={busy || quiz.some((q) => answers[q.id] === undefined) || !name.trim()} onClick={() => start(async () => setResult(await p.complete(Object.fromEntries(quiz.map((q) => [q.id, answers[q.id]])), name)))} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink disabled:opacity-50">{busy ? "Checking…" : "Submit and sign"}</button>
+          <button type="button" disabled={busy || quiz.some((q) => answers[q.id] === undefined) || !agreed} onClick={() => start(async () => setResult(await p.complete(Object.fromEntries(quiz.map((q) => [q.id, answers[q.id]])), agreed)))} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink disabled:opacity-50">{busy ? "Checking…" : "Submit and confirm"}</button>
         </section>
       )}
       <div className="flex justify-between">

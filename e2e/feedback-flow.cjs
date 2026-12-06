@@ -49,7 +49,6 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await bb.getByLabel("Title *").fill("Lithuanian cash report to FNTT in XML");
   await bb.getByLabel("Explain the feature. What problem does it solve? *").fill("FNTT expects the cash transaction report in its XML format.");
   await bb.getByLabel("This is required by law in my country").check();
-  await bb.getByLabel("Legal reference (if required by law)").fill("LT AML law art. 20");
   await bb.getByRole("button", { name: "Submit request" }).click();
   await bb.getByRole("heading", { name: "Lithuanian cash report to FNTT in XML" }).waitFor();
 

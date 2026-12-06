@@ -26,10 +26,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   log("full export: firm file + one ZIP per client");
 
   await p.getByText("End my subscription").click();
-  await p.getByLabel("Type CANCEL to confirm").fill("cancel");
-  await submit(p, "End subscription", "Type CANCEL to confirm");
-  await p.getByLabel("Type CANCEL to confirm").fill("CANCEL");
-  await p.getByRole("button", { name: "End subscription", exact: true }).click();
+  await submit(p, "End subscription");
   await p.getByRole("heading", { name: "Read-only archive" }).waitFor();
   const until = sql(`SELECT "archiveUntil" FROM "Firm" WHERE name = 'Archyvas UAB'`);
   if (!/^20(3[0-9])-/.test(until)) throw new Error("✘ archiveUntil " + until);

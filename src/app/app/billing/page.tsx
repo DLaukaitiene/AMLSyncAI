@@ -82,9 +82,9 @@ export default async function BillingPage() {
           <Field label="Registered address *" name="billingAddress" defaultValue={firm.billingAddress ?? ""} required />
           <Field label="Country where the business is established (2 letters) *" name="billingCountry" defaultValue={firm.billingCountry ?? firm.homeState} required />
           <Field label="If you have offices in several countries: which office receives the service" name="billingOffice" defaultValue={firm.billingOffice ?? ""} />
-          <Field label="VAT number" name="vatId" defaultValue={firm.vatId ?? ""} hint={`With country prefix, e.g. LT123456789.${firm.viesStatus ? ` EU VIES check: ${firm.viesStatus}.` : ""}`} />
+          <Field label="VAT number" name="vatId" defaultValue={firm.vatId ?? ""} hint={`Starts with the 2-letter country code.${firm.viesStatus ? ` EU VIES check: ${firm.viesStatus}.` : ""}`} />
           <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="vatNotRegistered" defaultChecked={firm.vatNotRegistered} className="mt-1" /> <span>We aren&apos;t VAT-registered.</span></label>
-          <Field label="Email for invoices *" name="billingEmail" type="email" defaultValue={firm.billingEmail ?? ""} required />
+          <Field label="Email for invoices *" name="billingEmail" type="email" defaultValue={firm.billingEmail ?? s.user.email} required />
           <Field label="PO or reference number for invoices" name="invoiceReference" defaultValue={firm.invoiceReference ?? ""} hint="Optional. Shown on every invoice." />
           <div className="sm:col-span-2"><Submit variant="secondary">Save invoice details</Submit></div>
         </ActionForm>
@@ -103,7 +103,6 @@ export default async function BillingPage() {
           <details className="rounded border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">End my subscription</summary>
             <ActionForm action={cancelSubscriptionAction} className="mt-3 space-y-3">
-              <Field label="Type CANCEL to confirm" name="confirm" required autoComplete="off" />
               <Submit variant="danger">End subscription</Submit>
             </ActionForm>
           </details>

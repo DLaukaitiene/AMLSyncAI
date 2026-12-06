@@ -20,10 +20,12 @@ export async function saveProgressAction(assignmentId: string, section: number):
 }
 
 /** Quiz answers + typed name. The server marks the quiz; only a pass with a signature completes the module. */
-export async function completeModuleAction(assignmentId: string, answers: Record<string, number>, attestationName: string): Promise<{ passed: boolean; score: number; error?: string; completionId?: string }> {
+export async function completeModuleAction(assignmentId: string, answers: Record<string, number>, confirmed: boolean): Promise<{ passed: boolean; score: number; error?: string; completionId?: string }> {
   const s = await requireUser();
+  if (!confirmed) return { passed: false, score: 0, error: "Tick the box to confirm the statement." };
   try {
-    const r = await withTenant(s.firm.id, (tx) => completeModule(tx, { firmId: s.firm.id, userId: s.user.id }, assignmentId, { answers, attestationName }));
+    // Signed in the user's own name: the app already knows who they are.
+    const r = await withTenant(s.firm.id, (tx) => completeModule(tx, { firmId: s.firm.id, userId: s.user.id }, assignmentId, { answers, attestationName: s.user.name }));
     if (r.completionId) done();
     return r;
   } catch (e) {

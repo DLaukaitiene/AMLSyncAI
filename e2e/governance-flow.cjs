@@ -83,8 +83,8 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await q.getByTestId("training-card").filter({ hasText: "Using AMLSync" }).getByRole("link", { name: "Start" }).click();
   for (let i = 0; i < 2; i++) await q.getByRole("button", { name: "Next" }).click();
   for (const g of await q.getByTestId("quiz").getByRole("radiogroup").all()) await g.getByRole("radio").first().click();
-  await q.getByLabel("Your full name").fill("Viktor Malenko");
-  await q.getByRole("button", { name: "Submit and sign" }).click();
+  await q.getByLabel(/confirm the statement above/).check();
+  await q.getByRole("button", { name: "Submit and confirm" }).click();
   await q.getByTestId("training-done").waitFor();
   log("required training assigned automatically; optional module completed with quiz and signed attestation");
 

@@ -96,22 +96,20 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
 
   // Settings → Transaction monitoring
   await p.goto(BASE + "/app/settings/transaction-monitoring");
-  if (await p.getByLabel("Legal cash payment limit (EUR)").count()) throw new Error("✘ cash fields shown without cash");
+  if (await p.getByLabel("Cash: identify and verify the customer from (EUR)").count()) throw new Error("✘ cash fields shown without cash");
   await p.getByLabel("High-value transaction review from (EUR)").waitFor();
   await p.getByLabel("Our firm accepts or pays cash").check();
   await submit(p, "Save settings", "Settings saved");
   await p.reload();
-  await p.getByLabel("Cash: identify and verify the customer from (EUR)").fill("20000");
-  await submit(p, "Save settings", /between €100 and €10,000/);
+  await p.getByLabel("Cash: identify and verify the customer from (EUR)").fill("5000");
+  await submit(p, "Save settings", /between €100 and €3,000/);
   await p.getByLabel("Cash: identify and verify the customer from (EUR)").fill("1000");
-  await p.getByLabel("Legal cash payment limit (EUR)").fill("3000");
-  await p.getByLabel("I checked the legal limit today").check();
   await p.getByTestId("rule-toggles").getByLabel(/^R8 /).uncheck();
   await submit(p, "Save settings", "Settings saved");
   await p.reload();
-  await p.getByTestId("legal-limit-checked").getByText(/Last checked: \d{4}-\d{2}-\d{2}/).waitFor();
+  await p.getByTestId("cash-limit").getByText(/Cash limit: €[\d,]+/).waitFor();
   if (await p.getByTestId("rule-toggles").getByLabel(/^R8 /).isChecked()) throw new Error("✘ R8 still on");
-  log("settings: cash fields only with cash; €10,000 cap enforced; legal limit with 'last checked'; R8 switched off");
+  log("settings: cash fields only with cash; €3,000 EU rule enforced; cash limit read from Country Profile; R8 switched off");
 
   const csv = await (await ctx.request.get(BASE + "/api/registers/transactions?confirmed=1", { maxRedirects: 0 })).text();
   if (!csv.includes("Reservation fee") || !csv.includes("investigated") || !csv.includes("Paid in crypto-assets")) throw new Error("✘ transaction log CSV: " + csv.slice(0, 300));

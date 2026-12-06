@@ -44,13 +44,12 @@ export async function saveBillingDetails(_: ActionState, fd: FormData): Promise<
 }
 
 /**
- * Ends the subscription (Owner, fresh two-factor check, typed confirmation).
+ * Ends the subscription (Owner, after a Confirm step).
  * Records stay read-only for the retention period, then are deleted.
  */
 export async function cancelSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
   { const c = confirmFirst(fd, "This cancels your subscription. Your records become a read-only archive until the end of the retention period."); if (c) return c; }
-  if (String(fd.get("confirm") ?? "").trim() !== "CANCEL") return { error: "Type CANCEL to confirm.", fieldErrors: { confirm: ["Type CANCEL"] } };
   const today = new Date().toISOString().slice(0, 10);
   const archiveUntil = await withTenant(s.firm.id, async (tx) => {
     const { profile } = await currentProfile(tx, s.firm.id);

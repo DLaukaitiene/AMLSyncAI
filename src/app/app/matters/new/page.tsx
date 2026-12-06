@@ -39,11 +39,6 @@ export default async function NewMatterPage() {
             </select>
           </Field>
         )}
-        {firm.sectors.length > 1 && (
-          <Field label="Sector" name="sector">
-            <select name="sector" className={sel} aria-label="Sector">{firm.sectors.map((x) => <option key={x} value={x}>{x}</option>)}</select>
-          </Field>
-        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Engagement type" name="engagementType" hint="Accountants: e.g. bookkeeping, audit, tax" />
           <Field label="Property address" name="property" />

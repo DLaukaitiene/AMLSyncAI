@@ -61,7 +61,6 @@ export function NewRequestForm({ module }: { module: string }) {
         <input type="hidden" name="module" value={module} />
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="regulatory" /> This is required by law in my country</label>
-      <Field label="Legal reference (if required by law)" name="legalReference" />
       <Submit>Submit request</Submit>
     </ActionForm>
   );
