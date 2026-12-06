@@ -1,5 +1,4 @@
 import { MODULES, moduleByKey } from "@/lib/training/catalog";
-import { InPack } from "@/components/in-pack";
 import { mapExternalAction } from "../../firm/training/actions";
 import { GraduationCap, Download } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
@@ -26,7 +25,6 @@ export default async function TrainingRegisterPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle className="text-3xl" help={<>Workshops, seminars, courses and internal sessions your team attended outside the app. Training done in the app is recorded automatically under My Training. Map an external course to a module (with a reason) to count it as that module&apos;s yearly refresher.</>}>Training Register</PageTitle>
-          <InPack anchor="staff-training" />
         </div>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not navigation */}
         {manage && <a href="/api/registers/training" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent"><Download aria-hidden className="h-4 w-4" />Export CSV</a>}

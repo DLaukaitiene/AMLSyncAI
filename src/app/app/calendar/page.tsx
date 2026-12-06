@@ -1,5 +1,4 @@
 import { CalendarCheck } from "lucide-react";
-import { InPack } from "@/components/in-pack";
 import { EmptyState } from "@/components/empty-state";
 import Link from "next/link";
 import { requireUser } from "@/lib/server/session";
@@ -38,7 +37,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl">Compliance Calendar</h1>
-        <InPack anchor="download" />
         <Link href={show === "done" ? "/app/calendar" : "/app/calendar?show=done"} className="text-sm text-accent underline">{show === "done" ? "Show open" : "Show done"}</Link>
       </div>
       <p className="text-sm text-muted">Every deadline uses your Country Profile&apos;s working days and holidays.</p>

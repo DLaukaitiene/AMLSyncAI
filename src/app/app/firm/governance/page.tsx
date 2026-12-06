@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { InPack } from "@/components/in-pack";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -99,7 +98,6 @@ export default async function GovernancePage() {
     <div className="max-w-5xl space-y-8">
       <div>
         <PageTitle className="text-3xl">Roles and duties</PageTitle>
-        <InPack anchor="download" />
       </div>
 
       <section className="space-y-3 rounded-2xl border border-border p-4 text-sm" id="appointments" data-testid="appointments">
