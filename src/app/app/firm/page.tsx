@@ -13,8 +13,6 @@ import { ActionForm, Field, Submit } from "@/components/form";
 import { saveFirmProfileAction } from "./actions";
 import { setDefaultScopeAction } from "../clients/actions";
 
-const CLIENT_TYPES = ["Individuals", "Companies", "Trusts and arrangements", "Non-profit organisations", "Non-EU clients"];
-
 export default async function FirmPage() {
   const s = await requireUser();
   const { firm, hub, aiUsage } = await withTenant(s.firm.id, async (tx) => ({
@@ -112,15 +110,9 @@ export default async function FirmPage() {
             <Field label="Services (one per line)" name="services">
               <textarea name="services" rows={3} aria-label="Services" defaultValue={firm.services.join("\n")} className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" />
             </Field>
-            <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Client types</legend>
-              <div className="flex flex-wrap gap-4">{CLIENT_TYPES.map((t) => <label key={t} className="flex items-center gap-2"><input type="checkbox" name="clientTypes" value={t} defaultChecked={firm.clientTypes.includes(t)} /> {t}</label>)}</div>
-            </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Number of staff" name="size" type="number" defaultValue={firm.size ?? ""} />
-              <Field label="Cross-border business (%)" name="crossBorderPct" type="number" defaultValue={firm.crossBorderPct ?? ""} />
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="usesCash" defaultChecked={firm.usesCash} /> We accept cash</label>
           </fieldset>
           {edit && <Submit>Save firm profile</Submit>}
         </ActionForm>

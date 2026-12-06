@@ -23,24 +23,22 @@ export async function saveFirmProfileAction(_: ActionState, fd: FormData): Promi
   const sectors = fd.getAll("sectors").map(String).filter((x) => SECTORS.some(([v]) => v === x)) as Sector[];
   if (!sectors.length) return { error: "Choose at least one sector." };
   const services = String(fd.get("services") ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const clientTypes = fd.getAll("clientTypes").map(String);
   const size = Number(fd.get("size") || 0) || null;
-  const crossBorderPct = Number(fd.get("crossBorderPct") || 0);
   return withTenant(s.firm.id, async (tx) => {
     const before = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id } });
-    const data = { sectors, services, clientTypes, size, usesCash: fd.get("usesCash") === "on", crossBorderPct };
+    const data = { sectors, services, size };
     await tx.firm.update({ where: { id: s.firm.id }, data });
     const fields = changedFields(
-      { sectors: before.sectors, services: before.services, clientTypes: before.clientTypes, size: before.size, usesCash: before.usesCash, crossBorderPct: before.crossBorderPct },
+      { sectors: before.sectors, services: before.services, size: before.size },
       data,
     );
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields });
-    const added = sectors.some((x) => !before.sectors.includes(x)) || services.some((x) => !before.services.includes(x)) || (data.usesCash && !before.usesCash);
+    const added = sectors.some((x) => !before.sectors.includes(x)) || services.some((x) => !before.services.includes(x));
     if (added) {
       await upsertTask(tx, { firmId: s.firm.id, kind: "risk-assessment-review", objectType: "Firm", objectId: s.firm.id, dueOn: toIsoDate(new Date()), article: "Art. 10" });
     }
     revalidatePath("/app/firm");
-    return { message: added ? "Saved. You added a new sector, service or cash use: review the risk assessment before you start (Art. 10)." : "Saved." };
+    return { message: added ? "Saved. You added a new sector or service: review your Business Risk Assessment before you start offering it." : "Saved." };
   });
 }
 
