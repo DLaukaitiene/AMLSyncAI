@@ -10,7 +10,7 @@ import { can } from "@/lib/auth/permissions";
  * Downloads with confidential data ask the person to confirm first (instead of re-authenticating) [28 Nov 2026]:
  * without confirmed=1 in the address, send them to a page that says what will happen.
  */
-export function confirmDownload(req: Request, kind: "export" | "report"): NextResponse | null {
+export function confirmDownload(req: Request, kind: "export" | "report" | "pack"): NextResponse | null {
   const url = new URL(req.url);
   if (url.searchParams.get("confirmed") === "1") return null;
   url.searchParams.set("confirmed", "1");
@@ -21,11 +21,11 @@ export function confirmDownload(req: Request, kind: "export" | "report"): NextRe
  * Supervisor-file and bulk exports (spec §8C.3–8C.4): Owner / Compliance
  * Officer only, confirmed by the person, a Security Event, and the Owner is notified.
  */
-export async function guardExport(req: Request, back: string): Promise<CurrentSession | NextResponse> {
+export async function guardExport(req: Request, back: string, kind: "export" | "pack" = "export"): Promise<CurrentSession | NextResponse> {
   const s = await getSession();
   if (!s || s.stage !== "ACTIVE" || !can(s.user.roles, "approve.compliance")) return new NextResponse("Not found", { status: 404 });
   void back;
-  const c = confirmDownload(req, "export");
+  const c = confirmDownload(req, kind);
   if (c) return c;
   return s;
 }

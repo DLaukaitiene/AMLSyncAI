@@ -141,7 +141,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.goto(BASE + "/app/inspection-pack");
   await p.getByTestId("readiness").waitFor();
   await p.getByTestId("download-pack").click(); await p.waitForURL(/\/app\/confirm/);
-  const [dl2] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Confirm and download" }).click()]);
+  await p.getByRole("link", { name: "Confirm and prepare" }).click(); await p.waitForURL(/\/app\/inspection-pack/);
+  await p.getByTestId("pack-ready").waitFor({ timeout: 120_000 });
+  const [dl2] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Download prepared pack" }).click()]);
   const fz = Object.keys(unzipSync(fs.readFileSync(await dl2.path())));
   if (!fz.includes("00_Summary.pdf") || !fz.includes("01_Firm/annual-report-v1.pdf") || !fz.some((n) => n.startsWith("02_Registers/")) || !fz.some((n) => n.startsWith("03_Clients/"))) throw new Error("inspection pack: " + fz);
   log("inspection pack:", fz.length, "files");

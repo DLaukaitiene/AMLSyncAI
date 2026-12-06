@@ -1,0 +1,2 @@
+ALTER TABLE "InspectionExport" ADD COLUMN IF NOT EXISTS "storageKey" TEXT;
+ALTER TABLE "InspectionExport" ADD COLUMN IF NOT EXISTS "finishedAt" TIMESTAMP(3);

@@ -6,6 +6,8 @@ import { readinessChecks, type ReadinessStatus } from "@/lib/server/readiness";
 import { REGISTERS } from "@/lib/server/registers";
 import { periodLabel, periodOf, periodQuery, registerRows } from "@/lib/server/inspection-pack";
 import { REGISTER_ANCHOR } from "@/lib/inspection-anchors";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { PACK_KEEP_DAYS } from "@/lib/server/inspection-pack-job";
 
 const ICON: Record<ReadinessStatus, { Icon: typeof CircleCheck; text: string; cls: string }> = {
   OK: { Icon: CircleCheck, text: "Ready", cls: "text-green-700 dark:text-green-400" },
@@ -36,6 +38,11 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
   });
   const ready = data.checks.filter((c) => c.status === "OK").length;
   const total = data.checks.length;
+  const lastPack = data.history.find((h) => h.type === "PACK");
+  const building = lastPack?.status === "building" && lastPack.createdAt.getTime() > Date.now() - 15 * 60000;
+  const prepared = data.history.find((h) => h.type === "PACK" && h.status === "done" && h.storageKey);
+  const periodOfRow = (h: { periodFrom: Date | null; periodTo: Date | null }) => `${h.periodFrom ? `${h.periodFrom.toISOString().slice(0, 10)} to ` : "As of "}${h.periodTo?.toISOString().slice(0, 10) ?? ""}`;
+  const STATUS: Record<string, string> = { building: " (preparing)", failed: " (could not be prepared)", expired: " (deleted after " + PACK_KEEP_DAYS + " days)" };
   const lastExport = (id: string) => data.history.find((h) => h.type === "REGISTER" && h.registerKey === id);
   const pillars = [...new Set(REGISTERS.map((r) => r.pillar))];
   const tab = (k: string, label: string) => <Link href={`/app/inspection-pack?period=${k}`} aria-current={p.kind === k ? "page" : undefined} className={`rounded-full border px-3 py-1 ${p.kind === k ? "border-accent bg-accent text-white" : "border-border hover:border-accent"}`}>{label}</Link>;
@@ -84,10 +91,20 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
       <section id="download" className="space-y-3 rounded-2xl border border-border p-4">
         <h2 className="text-xl font-semibold">Download</h2>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={`/api/inspection-pack?type=pack&${q}`} className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105" data-testid="download-pack"><FileArchive aria-hidden className="h-4 w-4" />Download Inspection pack</a>
+          {building
+            ? <span className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink opacity-60" aria-disabled="true" data-testid="download-pack"><FileArchive aria-hidden className="h-4 w-4" />Preparing Inspection pack…</span>
+            : <a href={`/api/inspection-pack?type=pack&${q}`} className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105" data-testid="download-pack"><FileArchive aria-hidden className="h-4 w-4" />Prepare Inspection pack</a>}
           <a href={`/api/inspection-pack?type=summary&${q}`} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm hover:border-accent"><FileText aria-hidden className="h-4 w-4" />Download summary PDF only</a>
         </div>
-        <p className="text-xs text-muted">Summary PDF + all registers + firm documents + {data.clients} client file{data.clients === 1 ? "" : "s"} with {data.documents} document{data.documents === 1 ? "" : "s"}, in one ZIP. Suspicion report content is never included. Large packs can take a minute: a computer is better than a phone for this.</p>
+        {building && <><AutoRefresh /><p className="text-sm" role="status" data-testid="pack-building">Your Inspection pack ({periodOfRow(lastPack!)}) is being prepared. This takes a few minutes. You can leave this page: we&apos;ll email you when it&apos;s ready.</p></>}
+        {!building && lastPack?.status === "failed" && <p className="text-sm text-red-700 dark:text-red-300" role="status">The last Inspection pack could not be prepared. Please try again.</p>}
+        {prepared && (
+          <p className="flex flex-wrap items-center gap-3 text-sm" data-testid="pack-ready">
+            <a href={`/api/inspection-pack/${prepared.id}`} className="inline-flex items-center gap-2 rounded-full border border-accent px-4 py-2 font-semibold text-accent hover:bg-accent hover:text-white"><Download aria-hidden className="h-4 w-4" />Download prepared pack</a>
+            <span className="text-muted">{periodOfRow(prepared)} · prepared {fmt(prepared.finishedAt ?? prepared.createdAt)} by {prepared.by} · kept for {PACK_KEEP_DAYS} days</span>
+          </p>
+        )}
+        <p className="text-xs text-muted">Summary PDF + all registers + firm documents + {data.clients} client file{data.clients === 1 ? "" : "s"} with {data.documents} document{data.documents === 1 ? "" : "s"}, in one ZIP. Suspicion report content is never included. The pack is prepared in the background and we email you when it&apos;s ready.</p>
       </section>
 
       {/* C. Registers */}
@@ -123,7 +140,7 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
               <thead className="text-left text-xs text-muted"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Who</th><th className="px-3 py-2">What</th><th className="px-3 py-2">Period</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {data.history.map((h) => (
-                  <tr key={h.id}><td className="px-3 py-2">{fmt(h.createdAt)}</td><td className="px-3 py-2">{h.by}</td><td className="px-3 py-2">{TYPE[h.type] ?? h.type}{h.registerKey ? `: ${REGISTERS.find((r) => r.id === h.registerKey)?.title ?? h.registerKey}` : ""}</td><td className="px-3 py-2">{h.periodFrom ? `${h.periodFrom.toISOString().slice(0, 10)} to ` : "As of "}{h.periodTo?.toISOString().slice(0, 10) ?? ""}</td></tr>
+                  <tr key={h.id}><td className="px-3 py-2">{fmt(h.createdAt)}</td><td className="px-3 py-2">{h.by}</td><td className="px-3 py-2">{TYPE[h.type] ?? h.type}{STATUS[h.status] ?? ""}{h.registerKey ? `: ${REGISTERS.find((r) => r.id === h.registerKey)?.title ?? h.registerKey}` : ""}</td><td className="px-3 py-2">{periodOfRow(h)}</td></tr>
                 ))}
               </tbody>
             </table>

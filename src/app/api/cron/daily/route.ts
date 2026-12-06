@@ -18,6 +18,7 @@ import { sendEmail } from "@/lib/server/email";
 import { sendDueSummaries } from "@/lib/server/summary-email";
 import { retryProviderPurges } from "@/lib/server/retention";
 import { syncAppointmentTasks } from "@/lib/server/governance";
+import { cleanUpPreparedPacks } from "@/lib/server/inspection-pack-job";
 
 export const maxDuration = 300;
 
@@ -73,6 +74,7 @@ export async function GET(req: Request) {
   });
   await run("portalReminders", () => sendPortalReminders());
   await run("providerPurgeRetry", () => retryProviderPurges());
+  await run("preparedPacks", () => cleanUpPreparedPacks());
   await run("training", async () => {
     let sent = 0;
     for (const f of firms) sent += await sendTrainingReminders(f.id, notify, appUrl("/app/firm/training")).catch(() => 0);

@@ -81,6 +81,13 @@ export async function readBlob(firmId: string, key: string): Promise<Buffer> {
   return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
 }
 
+/** Stores a generated file (e.g. a prepared Inspection pack), encrypted with the firm key. Returns its key. */
+export async function storeGenerated(firmId: string, bytes: Uint8Array): Promise<string> {
+  const key = `${firmId}/generated/${randomUUID()}`;
+  await writeBlob(firmId, key, bytes);
+  return key;
+}
+
 /** Copies a firm's file to another firm, re-encrypted with the receiving firm's key (client sharing). */
 export async function copyBlobToFirm(fromFirmId: string, key: string, toFirmId: string): Promise<string> {
   const bytes = await readBlob(fromFirmId, key);

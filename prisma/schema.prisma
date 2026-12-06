@@ -1684,8 +1684,10 @@ model InspectionExport {
   periodTo      DateTime? @db.Date
   requestedById String   @db.Uuid
   createdAt     DateTime @default(now())
-  status        String   @default("done")
+  status        String   @default("done") // building | done | failed | expired
   fileSize      Int?
+  storageKey    String? // a prepared pack, kept 7 days
+  finishedAt    DateTime?
 
   @@index([firmId])
 }
