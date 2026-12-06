@@ -1,4 +1,5 @@
 import "server-only";
+import { dropRoleFromFormerHolders } from "../governance";
 import { z } from "zod";
 import { adminDb } from "../db";
 import { randomToken, sha256, encryptField, decryptField } from "../crypto";
@@ -404,6 +405,8 @@ export async function acceptInvitation(token: string, password: string): Promise
       if (fns.includes("compliance-manager")) roles.add("OWNER");
       if (fns.includes("compliance-officer")) roles.add("COMPLIANCE_OFFICER");
       if (roles.size !== user.roles.length) await tx.user.update({ where: { id: user.id }, data: { roles: [...roles] } });
+      // They replace someone: that person's access for the function ends now.
+      for (const fn of fns) if (fn === "compliance-manager" || fn === "compliance-officer") await dropRoleFromFormerHolders(tx, { firmId: inv.firmId, userId: user.id }, fn);
       return user;
     });
     return { ok: true, user };
@@ -522,4 +525,16 @@ export async function applyDueRecovery(userId: string): Promise<boolean> {
   const u = await adminDb.user.findUniqueOrThrow({ where: { id: userId } });
   await securityEvent({ firmId: u.firmId, userId, kind: "mfa-recovered" });
   return true;
+}
+
+/** Settings → My Profile: change your own password (current one needed); other sessions are signed out. */
+export async function changeOwnPassword(userId: string, keepSessionId: string, current: string, next: string): Promise<FlowResult> {
+  const user = await adminDb.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!user.passwordHash || !(await verifyPassword(user.passwordHash, current))) return fail("Your current password isn't right.", { currentPassword: ["Check your current password."] });
+  const problems = await checkNewPassword(next);
+  if (problems.length) return fail(problems[0], { newPassword: problems });
+  await adminDb.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(next) } });
+  await adminDb.session.updateMany({ where: { userId, revokedAt: null, id: { not: keepSessionId } }, data: { revokedAt: new Date() } });
+  await securityEvent({ firmId: user.firmId, userId, kind: "password-changed" });
+  return { ok: true };
 }

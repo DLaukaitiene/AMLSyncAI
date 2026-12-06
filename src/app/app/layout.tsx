@@ -84,8 +84,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
     {
-      href: "/app/settings/company-profile", label: "Settings", icon: "settings",
+      href: "/app/settings/my-profile", label: "Settings", icon: "settings",
       children: [
+        { href: "/app/settings/my-profile", label: "My Profile", icon: "team" },
         { href: "/app/settings/company-profile", label: "Company Profile", icon: "settings" },
         { href: "/app/security", label: "Security", icon: "security" },
         { href: "/app/settings/email", label: "Email Settings", icon: "mail" },

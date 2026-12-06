@@ -28,6 +28,26 @@ export async function isOnePersonFirm(tx: Tx, firmId: string): Promise<boolean> 
 // Appointments (Art. 11). Removing the compliance officer → supervisor notice draft.
 // ---------------------------------------------------------------------------
 
+const FN_ROLE = { "compliance-officer": "COMPLIANCE_OFFICER", "compliance-manager": "OWNER" } as const;
+
+/**
+ * Removes a function's role from people who held the function before and no longer do
+ * (an invited successor triggers this when they accept). Nobody is left with no role: Staff remains.
+ */
+export async function dropRoleFromFormerHolders(tx: Tx, ctx: { firmId: string; userId: string | null }, fn: "compliance-manager" | "compliance-officer") {
+  const role = FN_ROLE[fn];
+  const current = await tx.appointment.findFirst({ where: { function: fn, toDate: null }, select: { userId: true } });
+  if (!current?.userId) return;
+  const former = await tx.appointment.findMany({ where: { function: fn, toDate: { not: null }, userId: { not: null } }, select: { userId: true } });
+  for (const id of new Set(former.map((a) => a.userId!).filter((id) => id !== current.userId))) {
+    const u = await tx.user.findUnique({ where: { id }, select: { roles: true } });
+    if (!u?.roles.includes(role)) continue;
+    const rest = u.roles.filter((r) => r !== role);
+    await tx.user.update({ where: { id }, data: { roles: rest.length ? rest : ["STAFF"] } });
+    await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "User", objectId: id, fields: [`role-removed:${role}`] });
+  }
+}
+
 /** Who is appointed: a user of the app, or a person just invited who hasn't accepted yet. */
 export type AppointTarget = { userId: string } | { invited: { name: string; email: string } };
 
@@ -67,6 +87,8 @@ export async function appoint(tx: Tx, ctx: Ctx, fn: "compliance-manager" | "comp
     }
   }
   const a = await tx.appointment.create({ data: { firmId: ctx.firmId, function: fn, userId: person.userId, name: person.userId ? null : person.name, email: person.email, fromDate: new Date(today), needsNotice: true } });
+  // The person replaced loses the access that came with the function, once the new holder is on the app [6 Dec 2026].
+  if (current && person.userId) await dropRoleFromFormerHolders(tx, ctx, fn);
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "Appointment", objectId: a.id, fields: ["function", person.userId ? "userId" : "email"] });
   if (fn === "compliance-officer") {
     // Country Pack deadline for telling the supervisor (e.g. 7 working days in Lithuania) → Compliance Calendar task.

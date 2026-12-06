@@ -9,6 +9,8 @@ import { withTenant } from "@/lib/server/db";
 import { audit, securityEvent } from "@/lib/server/audit";
 import { formToObject, zodErrors } from "@/lib/server/form";
 import { EMAIL_FAILED, EmailDeliveryError } from "@/lib/server/email";
+import { ROLE_CHOICES } from "@/lib/auth/role-guide";
+import { ROLE_LABELS } from "@/lib/auth/permissions";
 
 
 export async function inviteAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -82,4 +84,35 @@ export async function revokeSessionAction(sessionId: string): Promise<ActionStat
   await adminDb.session.updateMany({ where: { id: sessionId, userId: s.user.id }, data: { revokedAt: new Date() } });
   revalidatePath("/app/team");
   return { message: "Session signed out." };
+}
+
+/** Changes a member's role (Owner or Compliance Officer), after a Confirm step. Takes effect on their next click. */
+export async function changeRoleAction(userId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("team.invite");
+  const choice = ROLE_CHOICES.find(([k]) => k === String(fd.get("role") ?? ""));
+  if (!choice) return { error: "Choose a role." };
+  if (userId === s.user.id) return { error: "You can't change your own role. Ask another Owner or Compliance Officer." };
+  const roles = choice[1];
+  { const c = confirmFirst(fd, `This changes what the person can do in the app to: ${roles.map((r) => ROLE_LABELS[r]).join(" + ")}. It takes effect straight away.`); if (c) return c; }
+  try {
+    await withTenant(s.firm.id, async (tx) => {
+      const target = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (target.deactivatedAt) throw new Error("This person has left the firm.");
+      const ownerChange = target.roles.includes("OWNER") !== roles.includes("OWNER");
+      if (ownerChange && !s.user.roles.includes("OWNER")) throw new Error("Only an Owner can give or take away the Owner role.");
+      if (target.external && roles.some((r) => r !== "EXTERNAL_REVIEWER" && r !== "READ_ONLY")) throw new Error("People outside your firm can only be External Reviewer or Read-only.");
+      if (!target.external && roles.includes("EXTERNAL_REVIEWER")) throw new Error("External Reviewer is for people outside your firm.");
+      if (target.roles.includes("OWNER") && !roles.includes("OWNER") && (await tx.user.count({ where: { roles: { has: "OWNER" }, deactivatedAt: null } })) <= 1) throw new Error("A firm must keep at least one Owner.");
+      // Appointed functions keep their role: change the appointment in Governance first.
+      const fns = (await tx.appointment.findMany({ where: { userId, toDate: null }, select: { function: true } })).map((a) => a.function);
+      if (fns.includes("compliance-officer") && !roles.includes("COMPLIANCE_OFFICER")) throw new Error(`${target.name} is your appointed Compliance Officer. Appoint someone else in Governance first.`);
+      if (fns.includes("compliance-manager") && !roles.includes("OWNER")) throw new Error(`${target.name} is your appointed Compliance Manager. Appoint someone else in Governance first.`);
+      await tx.user.update({ where: { id: userId }, data: { roles } });
+      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "User", objectId: userId, fields: ["roles", ...roles.map((r) => `role:${r}`)] });
+    });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidatePath("/app/team");
+  return { message: "Role changed." };
 }
