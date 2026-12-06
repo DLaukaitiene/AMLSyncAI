@@ -15,7 +15,7 @@ export const revalidate = 3600;
 
 const INCLUDED = [
   "Client files for people, companies and trusts, with the ownership structure",
-  "EU and UN sanctions screening, re-run every day",
+  "EU and UN sanctions screening, re-run whenever the lists change",
   "Risk scoring, enhanced due diligence and approvals",
   "Client portal: clients fill in their details and sign",
   "Cases, transaction monitoring and FIU reporting",

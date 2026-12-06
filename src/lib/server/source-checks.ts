@@ -11,7 +11,7 @@ export async function sourceRows(): Promise<SourceRow[]> {
   const checks = await adminDb.sourceCheck.findMany({ where: { sourceKey: { in: sources.map((s) => s.key) } }, orderBy: { checkedAt: "desc" } });
   return sources.map((s) => {
     const last = checks.find((c) => c.sourceKey === s.key) ?? null;
-    return { ...s, lastCheckedAt: last?.checkedAt ?? null, lastBy: last?.checkedBy ?? null, lastOutcome: last?.outcome ?? null, lastNote: last?.note ?? null, due: nextDue(last?.checkedAt ?? null), overdue: isDue(last?.checkedAt ?? null) };
+    return { ...s, lastCheckedAt: last?.checkedAt ?? null, lastBy: last?.checkedBy ?? null, lastOutcome: last?.outcome ?? null, lastNote: last?.note ?? null, due: nextDue(last?.checkedAt ?? null, s.key), overdue: isDue(last?.checkedAt ?? null, new Date(), s.key) };
   });
 }
 

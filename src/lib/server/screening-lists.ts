@@ -1,6 +1,6 @@
 import "server-only";
 import type { ScreeningListKind } from "@prisma/client";
-import { withTenant, type Tx } from "./db";
+import { adminDb, withTenant, type Tx } from "./db";
 import { runScreening } from "./cdd";
 import type { ParsedEntry } from "@/lib/screening/csv";
 
@@ -19,6 +19,21 @@ export async function importList(
     });
   }
   return list;
+}
+
+/**
+ * Nightly: re-screens a firm's clients only when a screening list (official or the firm's own)
+ * is newer than its last full re-screen. Same protection as re-screening every night, without
+ * repeating the same check against unchanged lists. New or changed clients are screened when they change.
+ */
+export async function rescreenFirmIfListsChanged(firmId: string) {
+  const firm = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId }, select: { listsRescreenedAt: true } });
+  const newest = await adminDb.screeningList.findFirst({ where: { active: true, OR: [{ firmId: null }, { firmId }] }, orderBy: { loadedAt: "desc" }, select: { loadedAt: true } });
+  if (!newest || (firm.listsRescreenedAt && firm.listsRescreenedAt >= newest.loadedAt)) return { newHits: 0, skipped: true };
+  const started = new Date();
+  const r = await rescreenFirm(firmId);
+  await adminDb.firm.update({ where: { id: firmId }, data: { listsRescreenedAt: started } });
+  return { newHits: r.newHits, skipped: false };
 }
 
 /**

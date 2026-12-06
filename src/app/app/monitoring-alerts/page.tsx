@@ -41,7 +41,7 @@ export default async function MonitoringAlertsPage({ searchParams }: { searchPar
         ))}
       </nav>
       {empty ? (
-        <EmptyState icon={BellRing} title={tab.id === "open" ? "No open alerts" : "Nothing resolved yet"} text="Clients are re-screened automatically every day and whenever a list is updated. New possible matches appear here." />
+        <EmptyState icon={BellRing} title={tab.id === "open" ? "No open alerts" : "Nothing resolved yet"} text="Clients are re-screened automatically whenever a list is updated. New possible matches appear here." />
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border text-sm">
           {data.hits.map((h) => {

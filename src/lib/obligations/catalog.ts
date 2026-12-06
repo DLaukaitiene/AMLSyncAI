@@ -99,7 +99,7 @@ export const OBLIGATIONS: Obligation[] = [
     id: "screening", group: "Every client",
     title: "Screen against sanctions and PEP lists",
     what: "Check each client and everyone behind them against EU and UN sanctions lists and for politically exposed persons (PEPs). A sanctioned person's money must be frozen and the authority told at once.",
-    when: "At onboarding and continuously: AMLSync App re-screens everyone every day and when lists change. Decide each possible match.",
+    when: "At onboarding and continuously: AMLSync App re-screens everyone whenever the lists change. Decide each possible match.",
     how: ["Monitoring Alerts: open each possible match.", "Compare the details and record 'not the same person' or 'confirmed match' with a reason."],
     article: "AMLR Art. 20, 42–46; EU sanctions regulations",
     duty: "Every possible sanctions or PEP match needs your decision. A confirmed sanctions match means: stop, freeze, notify.",

@@ -189,6 +189,8 @@ model Firm {
   name          String
   emailDomain   String   @unique // one firm per domain (§8C.2)
   homeState     String   @db.Char(2)
+  listsRescreenedAt DateTime? // last full re-screen against the lists: the nightly job re-screens only when a list is newer [6 Dec 2026]
+  highRiskListSeen  String?   // EU high-risk list date last applied to this firm's clients [6 Dec 2026]
   sectors       Sector[]
   size          Int?
   services      String[]

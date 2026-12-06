@@ -43,5 +43,5 @@ export async function recordSourceCheckAction(sourceKey: string, _: ActionState,
   const row = await adminDb.sourceCheck.create({ data: { sourceKey, checkedBy: a.email, outcome, note: note || null } });
   await adminAudit({ adminEmail: a.email, action: "content.source-check", targetType: "SourceCheck", targetId: row.id, details: { sourceKey, outcome } });
   revalidatePath(P);
-  return { message: "Check recorded. Next one is due in 6 months." };
+  return { message: "Check recorded." };
 }

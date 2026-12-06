@@ -200,7 +200,7 @@ export default async function Dashboard() {
       <section aria-labelledby="attention" className={`${card} ${attention.some((a) => a.tone === "red") ? "border-red-300 dark:border-red-800" : ""}`} data-testid="attention">
         <h2 id="attention" className="flex items-center gap-2 text-lg"><BellRing aria-hidden className="h-5 w-5 text-accent" />Needs your attention{attention.length ? <span className="rounded-full bg-red-600 px-2 text-xs font-bold text-white">{attention.length}</span> : null}</h2>
         {attention.length === 0 ? (
-          <p className="mt-2 flex items-center gap-2 text-sm text-muted"><ShieldCheck aria-hidden className="h-4 w-4 text-green-600" />Nothing waiting. Clients are re-screened every day.</p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted"><ShieldCheck aria-hidden className="h-4 w-4 text-green-600" />Nothing waiting. Clients are re-screened whenever a list changes.</p>
         ) : (
           <ul className="mt-2 divide-y divide-border text-sm">
             {attention.map((a) => (

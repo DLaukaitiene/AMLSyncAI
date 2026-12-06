@@ -3,7 +3,7 @@ import { appUrl } from "@/lib/server/email";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/server/db";
 import { safeEqual } from "@/lib/server/crypto";
-import { rescreenFirm } from "@/lib/server/screening-lists";
+import { rescreenFirmIfListsChanged } from "@/lib/server/screening-lists";
 import { sendPortalReminders, startDueRefreshes } from "@/lib/server/portal";
 import { issueMonthlyInvoices, requestInvoiceDetails } from "@/lib/server/invoicing";
 import { refreshFxRate } from "@/lib/server/prices";
@@ -48,9 +48,9 @@ export async function GET(req: Request) {
   // Archived (cancelled) firms: no re-screening, refreshes or reminders — records are read-only.
   const firms = await adminDb.firm.findMany({ where: { status: "active" }, select: { id: true } });
   await run("rescreen", async () => {
-    let newHits = 0;
-    for (const f of firms) newHits += (await rescreenFirm(f.id)).newHits;
-    return { firms: firms.length, newHits };
+    let newHits = 0, rescreened = 0;
+    for (const f of firms) { const r = await rescreenFirmIfListsChanged(f.id); newHits += r.newHits; if (!r.skipped) rescreened++; }
+    return { firms: firms.length, rescreened, newHits };
   });
   await run("staffScreening", async () => {
     let screened = 0, possible = 0;

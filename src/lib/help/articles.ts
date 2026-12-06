@@ -111,7 +111,7 @@ People behind a company (owners, directors, trustees) are listed under "Checks p
   {
     slug: "screening", topic: "Screening and monitoring", title: "Screening and Monitoring Alerts",
     summary: "Sanctions and PEP screening, and how to resolve possible matches.",
-    body: `Every client and everyone in their structure is screened when added and again every day, and whenever a sanctions list is updated.
+    body: `Every client and everyone in their structure is screened when added, when their details change, and again whenever a sanctions list is updated.
 
 ## Resolving a possible match
 1. Open Monitoring Alerts (or the alert on the Dashboard) and click Review.

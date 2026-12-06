@@ -63,15 +63,18 @@ export async function bwraChanges(tx: Tx, firmId: string): Promise<{ id: string;
 }
 
 /**
- * Daily: (1) clients linked to a country now on the high-risk list are re-scored and get a review task;
- * (2) if the firm's data or the outside sources changed since approval, the review of the
- * Business Risk Assessment comes forward to within 30 days.
+ * Nightly, but cheap: (1) only when the high-risk list in the app changed, clients linked to a newly
+ * listed country are re-scored and get a review task; (2) when the sources changed, or once a month
+ * for the client data, the approved assessment is compared and its review comes forward to within 30 days.
  */
 export async function syncBwraReview(tx: Tx, firmId: string) {
   const today = toIsoDate(new Date());
   const due = addCalendarDays(today, EARLY_REVIEW_DAYS);
   let clientsFlagged = 0;
-  for (const c of await clientCountries(tx)) {
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { highRiskListSeen: true } });
+  // Clients are re-scored only when the high-risk list in the app changed since the last run.
+  const listChanged = firm.highRiskListSeen !== HIGH_RISK_LIST_DATE;
+  if (listChanged) for (const c of await clientCountries(tx)) {
     if (![...c.countries].some((x) => EU_HIGH_RISK_THIRD_COUNTRIES.has(x))) continue;
     const before = await tx.clientRiskAssessment.findFirst({ where: { cddFileId: c.fileId }, orderBy: { createdAt: "desc" } });
     const after = await persistRiskIfChanged(tx, firmId, await loadClientFile(tx, firmId, c.fileId));
@@ -82,10 +85,17 @@ export async function syncBwraReview(tx: Tx, firmId: string) {
       clientsFlagged++;
     }
   }
+  if (listChanged) await tx.firm.update({ where: { id: firmId }, data: { highRiskListSeen: HIGH_RISK_LIST_DATE } });
   const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
-  if (ra && !ra.sources) {
+  if (!ra) return { clientsFlagged, changes: 0, broughtForward: false };
+  // The full comparison with the client data runs once a month, or at once when the sources in the app changed.
+  const now = await currentSources(tx, firmId);
+  const then = ra.sources as BwraSources | null;
+  const sourcesChanged = !!then && (then.highRiskListDate !== now.highRiskListDate || then.nra?.id !== now.nra?.id || then.nra?.contentVersion !== now.nra?.contentVersion);
+  if (!sourcesChanged && then && new Date().getUTCDate() !== 1) return { clientsFlagged, changes: 0, broughtForward: false };
+  if (!ra.sources) {
     // Approved before sources were recorded: today's sources become the starting point.
-    await tx.firmRiskAssessment.update({ where: { id: ra.id }, data: { sources: (await currentSources(tx, firmId)) as object } });
+    await tx.firmRiskAssessment.update({ where: { id: ra.id }, data: { sources: now as object } });
   }
   const ch = await bwraChanges(tx, firmId);
   let broughtForward = false;
