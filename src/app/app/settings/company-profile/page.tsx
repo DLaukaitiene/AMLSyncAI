@@ -19,7 +19,7 @@ export default async function CompanyProfilePage() {
     <div className="max-w-3xl space-y-8">
       <div className="space-y-1">
         <h1 className="text-3xl">Company Profile</h1>
-        <p className="text-muted">What you told us when you signed up. Change it here only if something changes.</p>
+        <p className="text-muted">What you told us when you signed up.</p>
       </div>
       <section id="company-profile" className="space-y-2 rounded-2xl border border-border p-4" data-testid="company-profile">
         <h2 className="text-lg font-semibold">Your company</h2>

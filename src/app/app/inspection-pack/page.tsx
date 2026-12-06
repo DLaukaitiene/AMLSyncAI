@@ -51,7 +51,7 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
     <div className="max-w-5xl space-y-8">
       <div className="space-y-2">
         <h1 className="text-3xl">Inspection pack</h1>
-        <p className="text-muted">Everything your supervisor may ask for during an inspection. Fix the gaps first, then download.</p>
+        <p className="text-muted">Fix the gaps first, then download.</p>
         <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Period">
           {tab("today", "As of today")}{tab("12m", "Last 12 months")}
           <form className="flex flex-wrap items-center gap-2" action="/app/inspection-pack">
@@ -62,7 +62,7 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
             <button type="submit" className={`rounded-full border px-3 py-1 ${p.kind === "custom" ? "border-accent bg-accent text-white" : "border-border hover:border-accent"}`}>Custom range</button>
           </form>
         </div>
-        <p className="text-xs text-muted">Period: {periodLabel(p)}. Applies to the registers and the summary.</p>
+        <p className="text-xs text-muted">Period: {periodLabel(p)}</p>
       </div>
 
       {/* A. Readiness */}
@@ -84,7 +84,6 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
             </li>
           ); })}
         </ul>
-        <p className="text-xs text-muted">Gaps don&apos;t stop the download: they&apos;re listed in the summary under &quot;Open items&quot;.</p>
       </section>
 
       {/* B. Download */}
@@ -104,13 +103,12 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
             <span className="text-muted">{periodOfRow(prepared)} · prepared {fmt(prepared.finishedAt ?? prepared.createdAt)} by {prepared.by} · kept for {PACK_KEEP_DAYS} days</span>
           </p>
         )}
-        <p className="text-xs text-muted">Summary PDF + all registers + firm documents + {data.clients} client file{data.clients === 1 ? "" : "s"} with {data.documents} document{data.documents === 1 ? "" : "s"}, in one ZIP. Suspicion report content is never included. The pack is prepared in the background and we email you when it&apos;s ready.</p>
+        <p className="text-xs text-muted">Summary, registers, firm documents and {data.clients} client file{data.clients === 1 ? "" : "s"}, in one ZIP. Suspicion reports are never included.</p>
       </section>
 
       {/* C. Registers */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Registers</h2>
-        <p className="text-sm text-muted">Each register on its own, as a spreadsheet (CSV, opens in Excel), for the selected period.</p>
         {pillars.map((pl) => (
           <div key={pl} className="space-y-2">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">{pl}</h3>
@@ -133,7 +131,6 @@ export default async function InspectionPackPage({ searchParams }: { searchParam
       {/* D. History */}
       <section className="space-y-2" data-testid="export-history">
         <h2 className="text-xl font-semibold">Download history</h2>
-        <p className="text-sm text-muted">Every download is recorded and the Owner is told by email.</p>
         {data.history.length === 0 ? <p className="text-sm text-muted">Nothing downloaded yet.</p> : (
           <div className="overflow-x-auto rounded-2xl border border-border">
             <table className="w-full text-sm">

@@ -11,7 +11,7 @@ export default async function SampleDataSettingsPage() {
   const me = await adminDb.user.findUniqueOrThrow({ where: { id: s.user.id }, select: { sampleHintHiddenAt: true } });
   return (
     <div className="max-w-2xl space-y-6">
-      <PageTitle className="text-3xl" help={<>Made-up clients, a company with owners, and a case with payments that raise red flags, so you can try the app safely. Remove them before you add real clients.</>}>Sample data</PageTitle>
+      <PageTitle className="text-3xl" help={<>Made-up clients and a case to try the app safely. Remove them before you add real clients.</>}>Sample data</PageTitle>
       <section className={`space-y-3 rounded-2xl border p-4 text-sm ${sample ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-border"}`} data-testid="settings-sample-data">
         {sample ? (
           <>

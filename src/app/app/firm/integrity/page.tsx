@@ -28,11 +28,11 @@ export default async function IntegrityPage() {
   }
   return (
     <div className="max-w-3xl space-y-8">
-      <PageTitle className="text-3xl" help={<>Integrity and conflict-of-interest declarations, on joining and every year, and screening of staff against sanctions and PEP lists.</>}>Staff Checks</PageTitle>
+      <PageTitle className="text-3xl">Staff Checks</PageTitle>
       <p className="text-sm">{data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
       <ActionForm action={integrityAction} className="space-y-4">
         <h2 className="text-lg font-semibold" data-testid="declaration-for">Your declaration: {s.user.name}</h2>
-        <p className="text-sm text-muted">These questions are about you personally. Each person in the firm makes their own declaration when they join and every year.</p>
+        <p className="text-sm text-muted">These questions are about you personally.</p>
         {INTEGRITY_QUESTIONS.map((q) => (
           <fieldset key={q.id} className="space-y-1 text-sm">
             <legend className="font-medium">{q.text.replace("{name}", s.user.name)}</legend>

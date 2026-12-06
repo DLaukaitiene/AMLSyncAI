@@ -39,7 +39,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <h1 className="text-3xl">Compliance Calendar</h1>
         <Link href={show === "done" ? "/app/calendar" : "/app/calendar?show=done"} className="text-sm text-accent underline">{show === "done" ? "Show open" : "Show done"}</Link>
       </div>
-      <p className="text-sm text-muted">Every deadline uses your Country Profile&apos;s working days and holidays.</p>
       {tasks.length === 0 && <EmptyState icon={CalendarCheck} title="Nothing due" text="Refresh dates, report deadlines, reviews and reminders appear here as soon as they are due. You're all caught up." />}
       {(["overdue", "due-30-days", "later", "done"] as CalendarBucket[]).filter((b) => groups.has(b)).map((b) => (
         <section key={b}>

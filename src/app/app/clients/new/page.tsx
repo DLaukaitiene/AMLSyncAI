@@ -18,7 +18,7 @@ export default async function NewClientPage() {
         <PartyFields chooser canOverrideRisk={can(s.user.roles, "risk.override")} />
         <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-sm">
           <input type="checkbox" name="sendLink" defaultChecked className="mt-1" />
-          <span><span className="font-semibold">Send the client their secure link now</span><span className="block text-xs text-muted">Sent to the address above, if given: the client fills in the rest, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.</span></span>
+          <span><span className="font-semibold">Send the client their secure link now</span><span className="block text-xs text-muted">Sent to the address above, if given: the client fills in the rest, uploads documents and verifies their identity.</span></span>
         </label>
         <Submit>Create client</Submit>
       </ActionForm>

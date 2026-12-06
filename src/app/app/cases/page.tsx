@@ -21,12 +21,11 @@ export default async function SuspicionsPage() {
     };
   });
   const open = cases.filter((c) => c.status === "open" || (c.status === "decided" && c.decision === "report"));
-  const isOwnerToo = s.user.roles.includes("OWNER");
   return (
     <div className="max-w-4xl space-y-8">
       <ReportsTabs active="suspicions" counts={counts} />
       <p className="text-sm text-muted" data-testid="suspicions-access">
-        Only the Compliance Officer sees this tab{isOwnerToo ? ": you see it because you are also the Compliance Officer" : ""}. Every assessment is kept, including decisions not to report.
+        Only the Compliance Officer sees this tab.
       </p>
 
       {holds.length > 0 && (
@@ -39,7 +38,7 @@ export default async function SuspicionsPage() {
 
       <section className="space-y-2" data-testid="flagged-to-assess">
         <h2 className="font-semibold">Flagged payments not yet assessed ({counts.flagged})</h2>
-        {flagged.length === 0 ? <p className="text-sm text-muted">No flagged payments waiting. The monitoring rules flag unusual payments here.</p> : (
+        {flagged.length === 0 ? <p className="text-sm text-muted">No flagged payments waiting.</p> : (
           <ul className="divide-y divide-border rounded-xl border border-border text-sm">
             {flagged.map((t) => (
               <li key={t.id} className="flex flex-wrap justify-between gap-2 px-4 py-2">

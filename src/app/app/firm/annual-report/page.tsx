@@ -16,7 +16,7 @@ export default async function AnnualReportPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-3xl">Annual Report</h1>
-          <p className="text-muted">Once a year the Compliance Officer reports to management on how anti-money-laundering work went: clients checked, alerts, reports, training and what to improve. AMLSync builds it from the data in the app; the Compliance Manager approves it.</p>
+          <p className="text-muted">Built from the data in the app. The Compliance Manager approves it.</p>
         </div>
         {can(s.user.roles, "approve.compliance") && <ActionButton action={annualReportAction} variant="primary">Generate from system data</ActionButton>}
       </div>

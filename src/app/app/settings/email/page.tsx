@@ -12,7 +12,7 @@ export default async function EmailSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <PageTitle className="text-3xl" help={<>What AMLSync App emails you, and how often. These settings are personal: each colleague sets their own.</>}>Email settings</PageTitle>
+        <PageTitle className="text-3xl" help={<>Personal: each colleague sets their own.</>}>Email settings</PageTitle>
       </div>
       <ActionForm action={saveEmailSettingsAction} className="space-y-5">
         <fieldset className="space-y-2 rounded-2xl border border-border p-4">

@@ -19,7 +19,7 @@ export default async function FirmDocumentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <PageTitle className="text-3xl" help={<>Your firm&apos;s own compliance evidence in one place. Supervisors usually ask for these first: keep them filed and current before an inspection notice arrives.</>}>Firm Documents</PageTitle>
+        <PageTitle className="text-3xl" help={<>Supervisors usually ask for these first.</>}>Firm Documents</PageTitle>
       </div>
       {manage && (
         <ActionForm action={uploadFirmDocumentAction} className="grid gap-3 rounded-2xl border border-border p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

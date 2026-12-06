@@ -29,7 +29,7 @@ export default async function ToSendPage() {
   return (
     <div className="max-w-4xl space-y-8">
       <ReportsTabs active="send" counts={counts} />
-      {pending.length === 0 && <p className="text-sm text-muted" data-testid="nothing-to-send">Nothing to send. Reports appear here when the Compliance Officer decides to report a suspicion, a payment needs a cash or threshold report, a register entry is wrong, or the supervisor must be told about a change.</p>}
+      {pending.length === 0 && <p className="text-sm text-muted" data-testid="nothing-to-send">Nothing to send.</p>}
       {ORDER.map((rec) => {
         const items = pending.filter((r) => RECIPIENT_OF[r.type] === rec);
         if (!items.length) return null;

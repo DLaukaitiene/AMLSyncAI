@@ -18,16 +18,16 @@ export default async function SharedFilesPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <PageTitle className="text-3xl" help={<>Send a client&apos;s file to another firm that uses AMLSync App, or import a file another firm sent you, for example when a client moves to you or two firms work on the same deal. Only the Owner and Compliance Officer can send and import files.</>}>Shared Files</PageTitle>
+        <PageTitle className="text-3xl" help={<>Send a client&apos;s file to another firm that uses AMLSync App, or import one sent to you.</>}>Shared Files</PageTitle>
       </div>
       <section className="space-y-2 rounded-2xl border border-border p-4" data-testid="share-code">
         <h2 className="text-lg font-semibold">Your firm code</h2>
         <p className="font-mono text-2xl tracking-wider">{code}</p>
-        <p className="text-sm text-muted">Give this code to a firm that wants to send you a client file. It only lets them send files to you; it doesn&apos;t give access to anything.</p>
+        <p className="text-sm text-muted">Give this code to a firm that wants to send you a client file. It gives no access to anything.</p>
       </section>
       <section className="space-y-3 rounded-2xl border border-border p-4">
         <h2 className="text-lg font-semibold">Received</h2>
-        <div className="flex items-start gap-2 text-sm text-muted"><p>Review an imported file before you accept the client.</p><Help>Importing creates a new client file with the client&apos;s data, ownership structure, check summary and documents. Everyone is screened again under your account. Under the AML rules you may rely on another firm&apos;s checks, but your firm stays responsible.</Help></div>
+        <div className="flex items-start gap-2 text-sm text-muted"><p>Review an imported file before you accept the client.</p><Help>Importing creates a new client file with the client&apos;s data, ownership structure, check summary and documents. Everyone is screened again under your account. Your firm stays responsible for the checks.</Help></div>
         {incoming.length ? (
           <ul className="divide-y divide-border rounded-lg border border-border" data-testid="shares-in">
             {incoming.map((x) => (

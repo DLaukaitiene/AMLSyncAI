@@ -32,7 +32,7 @@ export default async function ObligationsPage() {
     <div className="max-w-4xl space-y-8">
       <div className="space-y-2">
         <h1 className="text-3xl">My Obligations</h1>
-        <p className="text-muted">The EU Anti-Money Laundering Regulation applies to your firm as a &ldquo;gatekeeper&rdquo;: a firm that money and deals pass through. These are the duties it gives you, in plain words: what, when, and how to do each one in AMLSync App. Supervisors can fine firms and their managers that don&apos;t meet them.</p>
+        <p className="text-muted">These are your duties, and how to do each one in the app.</p>
         <nav aria-label="Obligations" className="flex flex-wrap gap-2 pt-2 text-sm">
           {OBLIGATIONS.map((o) => <a key={o.id} href={`#${o.id}`} className="rounded-full border border-border px-3 py-1 hover:border-accent">{o.title}</a>)}
         </nav>
@@ -76,11 +76,7 @@ export default async function ObligationsPage() {
           </section>
         );
       })}
-      <dl className="rounded-2xl border border-border p-4 text-sm" data-testid="glossary">
-        <dt className="font-semibold">Inspection pack</dt>
-        <dd className="text-muted">Everything your supervisor may ask for during an inspection, in one download. <a href="/app/inspection-pack" className="text-accent underline">Open the Inspection pack</a></dd>
-      </dl>
-      <p className="text-xs text-muted">This guide explains the EU rules in general terms and is not legal advice. National rules can add to them: your Country Profile holds your country&apos;s details.</p>
+      <p className="text-xs text-muted">This is a general guide, not legal advice.</p>
     </div>
   );
 }

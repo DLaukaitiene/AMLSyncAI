@@ -33,7 +33,7 @@ export default async function MyTrainingPage() {
     <div className="max-w-4xl space-y-6">
       <div className="space-y-1">
         <h1 className="text-3xl">My Training</h1>
-        <p className="text-muted">Short illustrated lessons, a real-life scenario and a quiz. Every completed course is saved as proof for inspections. {manage && <Link href="/app/inspection-pack#staff-training" className="text-accent underline">Download training register →</Link>}</p>
+        <p className="text-muted">{manage && <Link href="/app/inspection-pack#staff-training" className="text-accent underline">Download training register →</Link>}</p>
       </div>
       <section className={`rounded-2xl border p-4 text-sm ${data.open.some((a) => statusOf(a) === "overdue") ? "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950" : data.open.length ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950"}`} data-testid="training-status">
         {data.open.length

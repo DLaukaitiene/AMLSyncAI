@@ -29,7 +29,7 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <PageTitle className="text-3xl" help={<>Engagements, sales, lettings and transactions. Completed and cancelled cases stay here as your register.</>}>Cases</PageTitle>
+          <PageTitle className="text-3xl">Cases</PageTitle>
         </div>
         {can(s.user.roles, "client.edit") && <Link href="/app/matters/new" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105">New matter</Link>}
       </div>
@@ -41,7 +41,7 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
           </Link>
         ))}
       </nav>
-      {matters.length === 0 && counts.all > 0 ? <p className="text-sm text-muted">No matters in this view.</p> : matters.length === 0 ? <EmptyState icon={Briefcase} title="No matters yet" text="A matter is an engagement, a property sale, a letting, a sale of goods or a transaction. Each party in it gets its own due diligence, and payments are checked against cash limits." action={{ href: "/app/matters/new", label: "Open a matter" }} /> : (
+      {matters.length === 0 && counts.all > 0 ? <p className="text-sm text-muted">No matters in this view.</p> : matters.length === 0 ? <EmptyState icon={Briefcase} title="No matters yet" text="A case is a deal, sale, letting or other engagement with a client." action={{ href: "/app/matters/new", label: "Open a matter" }} /> : (
         <ul className="divide-y divide-border rounded-xl border border-border text-sm">
           {matters.map((m) => (
             <li key={m.id} className="flex flex-wrap justify-between gap-2 px-4 py-2">

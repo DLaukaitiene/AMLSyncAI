@@ -46,7 +46,7 @@ export default async function RequestsPage() {
       <section className="space-y-2">
         <h2 className="font-semibold">Open requests ({open.length})</h2>
         {open.length ? <ul className="divide-y divide-border rounded-xl border border-border text-sm">{open.map((r) => <Row key={r.id} r={r} />)}</ul>
-          : <p className="text-sm text-muted">No open requests. When {fiuName} or {supName} asks you for information, log it here so the deadline is counted for you.</p>}
+          : <p className="text-sm text-muted">No open requests. Log each request here so the deadline is counted for you.</p>}
       </section>
       {done.length > 0 && (
         <section className="space-y-2"><h2 className="font-semibold">Answered</h2><ul className="divide-y divide-border rounded-xl border border-border text-sm">{done.map((r) => <Row key={r.id} r={r} />)}</ul></section>

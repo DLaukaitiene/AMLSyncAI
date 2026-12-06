@@ -31,7 +31,7 @@ export default async function AuditTrailPage({ searchParams }: { searchParams: P
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <PageTitle className="text-3xl" help={<>Every action in your firm&apos;s account, newest first. It can&apos;t be edited or deleted by anyone. Field names are recorded, never their values.</>}>Audit Trail</PageTitle>
+          <PageTitle className="text-3xl" help={<>It can&apos;t be edited or deleted by anyone.</>}>Audit Trail</PageTitle>
         </div>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not navigation */}
         {can(s.user.roles, "approve.compliance") && <a href="/api/registers/audit" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent"><Download aria-hidden className="h-4 w-4" />Export CSV</a>}

@@ -18,7 +18,7 @@ export default async function ImportTransactionsPage({ searchParams }: { searchP
     <div className="max-w-4xl space-y-6">
       <div>
         <p className="text-sm"><Link href="/app/transactions" className="text-accent underline">Transaction Monitoring</Link></p>
-        <PageTitle className="text-3xl" help={<>Upload payments from your accounting software or bank as a .csv or .xlsx file (up to {MAX_ROWS.toLocaleString("en")} rows and 5 MB). You see every row checked before anything is saved, and you can undo an import for 24 hours. Importing never starts a paid check.</>}>Import transactions</PageTitle>
+        <PageTitle className="text-3xl" help={<>A .csv or .xlsx file, up to {MAX_ROWS.toLocaleString("en")} rows and 5 MB. You can undo an import for 24 hours.</>}>Import transactions</PageTitle>
       </div>
       {sp.cancelled && <p role="status" className="rounded-lg border border-border p-3 text-sm">Import cancelled. Nothing was saved.</p>}
       <section className="space-y-3 rounded-2xl border border-border p-4">

@@ -111,7 +111,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl">Clients</h1>
-          <p className="text-sm text-muted">Your AML client register: {total} client{total === 1 ? "" : "s"}{filtered ? ` · ${files.length} shown` : ""}</p>
+          <p className="text-sm text-muted">{total} client{total === 1 ? "" : "s"}{filtered ? ` · ${files.length} shown` : ""}</p>
         </div>
         {can(s.user.roles, "client.edit") && (
           <div className="flex gap-2">

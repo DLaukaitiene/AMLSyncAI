@@ -26,7 +26,7 @@ export async function ExternalTrainingSection() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Training outside the app</h2>
-          <p className="text-sm text-muted">Workshops, seminars and courses your team attended. Training done in the app is recorded automatically.</p>
+          <p className="text-sm text-muted">Workshops, seminars and courses outside the app.</p>
         </div>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not navigation */}
         {manage && <a href="/api/registers/training" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent"><Download aria-hidden className="h-4 w-4" />Export CSV</a>}

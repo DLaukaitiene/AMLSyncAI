@@ -19,7 +19,7 @@ export default async function IdentityVerificationPage() {
   return (
     <div className="space-y-6">
       <div>
-        <PageTitle className="text-3xl" help={<>Every identity check across your clients and the people behind them. Start a new check from the client&apos;s file.</>}>Identity Checks</PageTitle>
+        <PageTitle className="text-3xl" help={<>Start a new check from the client&apos;s file.</>}>Identity Checks</PageTitle>
       </div>
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">In progress <span className="text-sm font-normal text-muted">({data.sessions.length})</span></h2>

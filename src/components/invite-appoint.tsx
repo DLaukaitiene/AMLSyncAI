@@ -23,7 +23,7 @@ export function InviteAppoint({ action, label, withReason = false, title = "Not 
           </label>
         )}
         <Submit variant="secondary">Invite and appoint</Submit>
-        <p className="basis-full text-xs text-muted">They get an email to set up their sign-in. They&apos;re appointed from today; the appointment is linked to them when they accept.</p>
+        <p className="basis-full text-xs text-muted">They get an email to set up their sign-in.</p>
       </ActionForm>
     </details>
   );

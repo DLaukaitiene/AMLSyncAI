@@ -11,11 +11,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   const due = await withTenant(s.firm.id, (tx) => partiesDueForDeletion(tx));
   return (
     <div className="space-y-6">
-      <PageTitle className="text-3xl" help={<>
-        Client records are kept for 5 years (or longer if your Country Profile says so) from the end of the relationship, the occasional
-        transaction or the refusal, then deleted. Records under a legal hold are not listed. Deletion is permanent. Afterwards the
-        audit log shows only that a record was deleted, by whom and when. It contains no client data.
-      </>}>Records & Retention</PageTitle>
+      <PageTitle className="text-3xl" help={<>Deletion is permanent. Records under a legal hold are not listed.</>}>Records & Retention</PageTitle>
       {Number.isInteger(deleted) && deleted >= 0 && (
         <p role="status" className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100">
           {deleted} client record(s) permanently deleted. The audit log keeps only that a deletion happened.

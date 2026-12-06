@@ -21,7 +21,7 @@ export const SCOPE_REASONS: Record<string, ScopeReason> = {
   "litigation-only": { label: "Litigation-only mandate: representing the client in court or arbitration proceedings (not a listed activity)", article: "Art. 3(3)(b)", sectors: ["LEGAL"] },
   "occasional-below-threshold": { label: "One-off occasional transaction below €10,000, with no ongoing relationship and no suspicion", article: "Art. 19(1)(b)", oneOffOnly: true },
   other: { label: "Other (describe)", article: "Art. 3" },
-  "firm-default": { label: "Firm default: our services to new clients are outside AMLR scope", article: "Art. 3" },
+  "firm-default": { label: "Firm default: our services to new clients are outside the AML rules", article: "Art. 3" },
   // No longer offered; kept so older files still show their reason.
   "legal-proceedings": { label: "Representation in court or arbitration proceedings (recorded before 23 Nov 2026)", article: "Art. 3(3)(b)", legacy: true },
   "below-threshold": { label: "Occasional transaction below the AMLR threshold (recorded before 23 Nov 2026)", article: "Art. 19", legacy: true },

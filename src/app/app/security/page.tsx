@@ -67,7 +67,7 @@ export default async function SecurityLogPage() {
           })}
         </ul>
       </section>
-      <p className="text-sm text-muted">Sign-ins, failed sign-ins, new devices, exports, role changes and AMLSync staff access for your firm (latest 200).</p>
+      <p className="text-sm text-muted">Latest 200 events.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-muted">

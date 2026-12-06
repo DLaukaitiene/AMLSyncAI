@@ -149,7 +149,7 @@ export function openMatterItems(m: MatterState): GateItem[] {
   }
   for (const f of m.files) {
     if (f.scope === "identification-only" && AMLR_MATTER_TYPES.includes(m.type)) {
-      items.push({ id: `${f.partyId}:out-of-scope-matter`, message: `${f.role}: the client is recorded as outside AMLR scope, but this case is an AMLR service. Switch the client to full due diligence.`, article: "Art. 3, 19" });
+      items.push({ id: `${f.partyId}:out-of-scope-matter`, message: `${f.role}: the client is recorded as identification only, but this case needs full checks. Switch the client to full due diligence.`, article: "Art. 3, 19" });
     }
     for (const i of openCddItems(f)) items.push({ ...i, id: `${f.partyId}:${i.id}`, message: `${f.role}: ${i.message}` });
   }

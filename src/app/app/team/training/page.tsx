@@ -42,7 +42,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-3xl">Team Training</h1>
-        <p className="text-muted">Required training is assigned automatically from each person&apos;s role, with an annual refresher; it can&apos;t be removed. Completed training is part of your <Link href="/app/inspection-pack#staff-training" className="text-accent underline">Inspection pack</Link>.</p>
+        <p className="text-muted">Assigned automatically from each person&apos;s role.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3" data-testid="training-kpis">
         <Kpi label="Staff fully trained" value={`${pct}%`} sub={`${d.counts.fully} of ${d.counts.total}`} />

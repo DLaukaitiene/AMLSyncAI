@@ -51,7 +51,7 @@ export function KybSearch({ fileId, name, registrationNumber, country, litePrice
         <details className="text-xs">
           <summary className="cursor-pointer text-muted">Your recent searches ({search.recent.length})</summary>
           <ul className="mt-1 space-y-1">{search.recent.map((r, i) => <li key={i}><span className="text-muted">{r.at} · {r.country} · </span>{r.query}: {r.results.map((c) => c.name + (c.registrationNumber ? ` (${c.registrationNumber})` : "")).join("; ") || "no result"}</li>)}</ul>
-          <p className="mt-1 text-muted">To order one of these, search again: register results can only be ordered right after a search.</p>
+          <p className="mt-1 text-muted">To order one, search again.</p>
         </details>
       )}
       {state?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.error}</p>}

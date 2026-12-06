@@ -53,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
             {c.suspicionFormedAt && (<><dt className="text-muted">Suspicion formed (decision to report)</dt><dd>{fmtTime(c.suspicionFormedAt)}</dd></>)}
             {c.decidedAt && (<><dt className="text-muted">Decision recorded</dt><dd>{fmtTime(c.decidedAt)}</dd></>)}
           </dl>
-          <p className="mt-2 text-xs text-muted">Set by the server clock when the decision was recorded and cannot be edited, so the supervisor can see the report was made promptly.</p>
+          <p className="mt-2 text-xs text-muted">Set automatically and cannot be edited.</p>
         </section>
       )}
 

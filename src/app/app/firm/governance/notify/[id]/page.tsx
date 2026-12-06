@@ -54,7 +54,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
     <div className="max-w-3xl space-y-6" data-testid="inform-regulator">
       <div className="space-y-1">
         <Link href="/app/firm/governance" className="text-sm text-accent underline">← Roles and duties</Link>
-        <PageTitle className="text-3xl" help={<>The AML rules require your firm to inform its AML supervisor who your Compliance Officer and your Compliance Manager are, and to inform them when either changes. When the Compliance Officer is replaced, give the reason.</>}>Inform your supervisor</PageTitle>
+        <PageTitle className="text-3xl" help={<>When the Compliance Officer is replaced, give the reason.</>}>Inform your supervisor</PageTitle>
         <p className="text-muted">{person.name}, {ROLE_NAME[fn]}, from {iso(a.fromDate)}.</p>
       </div>
 
@@ -84,7 +84,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
         ) : (
           <p>Your AML supervisor isn&apos;t in your Country Profile yet. Add it in <Link href="/app/settings/country-profile" className="text-accent underline">Settings → Country Profile</Link> (supervisors), then come back here. It is the authority that supervises your sector for AML in {countryName(firm.homeState)}.</p>
         )}
-        <p className="text-muted">Send it by email, or through the supervisor&apos;s portal if they ask for that. Some supervisors also want a signed letter: if so, attach this text as a PDF signed by management.</p>
+        <p className="text-muted">Send it by email, or through the supervisor&apos;s portal if they ask for that.</p>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-border p-4 text-sm">
@@ -93,7 +93,6 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
         <p className="rounded-xl bg-surface p-3 font-medium">{subject}</p>
         <div className="flex items-center justify-between gap-3"><span className="font-medium">Email text</span><CopyButton text={body} label="Copy email text" /></div>
         <pre className="whitespace-pre-wrap rounded-xl bg-surface p-3 font-[inherit]">{body}</pre>
-        <p className="text-muted">Check the text before you send it, and keep a copy of what you sent.</p>
       </section>
 
       {!a.notifiedAt && (

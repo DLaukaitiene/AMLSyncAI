@@ -67,10 +67,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
 
   return (
     <div className="max-w-3xl space-y-8">
-      {/* 1. What this page is, in two sentences */}
       <div className="space-y-2">
         <h1 className="text-3xl">Country Profile · {country}{office ? ` · ${office.name} (host state)` : " · home state"}</h1>
-        <p className="text-muted">The anti-money-laundering rules are the same across the EU, but each country may add its own details: such as which authorities to report to, cash limits and local deadlines. Fill them in for your country; the app will then use them for your reports, deadlines and client checks.</p>
         {offices.length > 0 && (
           <nav className="flex flex-wrap gap-3 text-sm" aria-label="Offices">
             <Link className={office ? "text-accent underline" : "font-semibold"} href="/app/settings/country-profile">Home state</Link>

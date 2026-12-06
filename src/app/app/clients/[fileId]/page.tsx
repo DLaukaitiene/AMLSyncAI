@@ -256,7 +256,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       {tab === "transactions" && (
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="client-transactions">
           <div className="flex items-center justify-between"><h2 className="font-semibold">Transactions</h2><Link href={`/app/transactions?client=${cf.party.id}`} className="text-sm text-accent underline">Open in Transaction Monitoring</Link></div>
-          {transactions.length === 0 ? <p className="text-sm text-muted">No transactions recorded for this client. Record them on a case or with Log Transaction.</p> : (
+          {transactions.length === 0 ? <p className="text-sm text-muted">No transactions recorded for this client.</p> : (
             <ul className="divide-y divide-border rounded-lg border border-border text-sm">
               {transactions.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -361,13 +361,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">Not verified yet. Order of preference: national eID (eIDAS substantial/high), in person, remote document + NFC + liveness.</p>
+              <p className="text-sm text-muted">Not verified yet.</p>
             )}
             {diditEnabled() ? (
               <div className="space-y-2 rounded border border-border p-3" data-testid="didit-idv">
                 <p className="text-sm font-medium">Remote identity check (Didit, EU)</p>
-                <p className="text-xs text-muted">National eID where available, otherwise ID document with chip read, liveness and face match. Images, video and the report are saved to this file.</p>
-                {idvSessions.map((x) => (
+                                {idvSessions.map((x) => (
                   <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span>{x.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {x.status}{x.sandbox ? " · sandbox" : ""}{x.importedAt ? " · imported" : ""}</span>
                     {!x.importedAt && <ActionButton action={diditRefreshAction.bind(null, fileId, x.diditSessionId)}>Refresh result</ActionButton>}
@@ -377,7 +376,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 {edit && <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>}
               </div>
             ) : (
-              <p className="text-xs text-muted">Remote identity checks aren&apos;t set up for this installation. Record the result of the check here.</p>
+              <p className="text-xs text-muted">Record the result of the identity check here.</p>
             )}
             {edit && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
@@ -386,7 +385,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <ActionForm action={recordVerificationAction.bind(null, fileId)}>
                 <Field label="Method" name="method" required>
                   <select name="method" className={sel} aria-label="Method" defaultValue="IN_PERSON">
-                    <option value="EID">National eID (eIDAS)</option>
+                    <option value="EID">National eID</option>
                     <option value="IN_PERSON">In person with ID document</option>
                     <option value="DOCUMENT_NFC_LIVENESS">Remote: document + NFC chip + liveness</option>
                   </select>
@@ -461,7 +460,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 })}
               </ul>
             ) : (
-              <p className="text-sm text-muted">No register extract yet. Check the company register below, or record an extract you obtained yourself.</p>
+              <p className="text-sm text-muted">No register extract yet.</p>
             )}
             {edit && aiOn && (
               <details className="rounded border border-border p-3" data-testid="ai-ownership">
@@ -740,8 +739,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       <Card title="Checks per person" id="checks" hide={!show("checks")}>
-        <p className="text-xs text-muted">What each person or company in the structure needs, from their role. Several roles: the strictest applies. Unknown role: the strictest check.</p>
-        <ul className="divide-y divide-border rounded-lg border border-border text-sm" data-testid="checks-per-person">
+                <ul className="divide-y divide-border rounded-lg border border-border text-sm" data-testid="checks-per-person">
           {cf.checks.map((c) => (
             <li key={c.partyId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <span>
@@ -790,7 +788,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               {x.decision === "NO_MATCH" ? "no match" : x.decision.toLowerCase().replace("_", " ")}
             </li>
           ))}
-          {latestChecks.size === 0 && <li className="text-muted">No screening lists are loaded. Ask AMLSync to load the EU and UN lists, or upload your national list.</li>}
+          {latestChecks.size === 0 && <li className="text-muted">No screening lists are loaded. Contact AMLSync.</li>}
         </ul>
         {decidedHits.length > 0 && (
           <details className="text-sm">
@@ -833,7 +831,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <p className="text-sm text-muted">No risk factors found in the data collected.</p>
         )}
         <p className="text-xs text-muted">
-          Rule set {cf.risk.rulesetVersion} · Country Profile v{cf.profileVersion}. Low = SDD possible; High = EDD. Calculated from collected data; AI never sets a risk rating.
+          Calculated from the data collected.
         </p>
         {lastRisk?.overrideReason && <p className="text-sm">Override to {lastRisk.final}: {lastRisk.overrideReason}</p>}
         {can(r, "risk.override") && (
@@ -895,10 +893,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         {cf.file.scope === "identification-only" ? (
           <p className="text-sm">
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Identification only</span>{" "}
-            {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply; a case that is an AMLR service can&apos;t complete until you switch to full due diligence.
+            {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply.
           </p>
         ) : (
-          <p className="text-sm text-muted">Full due diligence.{decided ? "" : " If this client only receives services outside the scope of the AML rules, a Compliance Officer can record them as identification only."}</p>
+          <p className="text-sm text-muted">Full due diligence.</p>
         )}
         {cf.file.scope === "identification-only" && can(r, "client.edit") && (
           <ActionForm action={setScopeAction.bind(null, fileId)}>
@@ -985,7 +983,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {approvals.map((a) => (
               <li key={a.id}>
                 {a.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {a.objectType.replace("CddFile:", "")} · {a.user.name} ({a.role.toLowerCase().replace("_", " ")})
-                {a.reason ? ` — ${a.reason}` : ""} <span className="text-muted">· EU Core {a.euCoreVersion}, Country Profile v{a.countryProfileVersion}</span>
+                {a.reason ? ` — ${a.reason}` : ""}
               </li>
             ))}
           </ul>

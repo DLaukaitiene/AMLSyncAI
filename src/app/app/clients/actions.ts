@@ -631,8 +631,8 @@ export async function setScopeAction(fileId: string, _: ActionState, fd: FormDat
   const reason = String(fd.get("scopeReason") ?? "");
   const note = String(fd.get("scopeNote") ?? "").trim().slice(0, 1000);
   if (scope === "identification-only") {
-    if (!scopeReasonsFor(s.firm.sectors ?? []).some(([k]) => k === reason)) return { error: "Choose why the service is outside AMLR scope.", fieldErrors: { scopeReason: ["Required."] } };
-    if (reason === "other" && note.length < 10) return { error: "Describe why the service is outside AMLR scope.", fieldErrors: { scopeNote: ["Describe it."] } };
+    if (!scopeReasonsFor(s.firm.sectors ?? []).some(([k]) => k === reason)) return { error: "Choose why the service is outside the AML rules.", fieldErrors: { scopeReason: ["Required."] } };
+    if (reason === "other" && note.length < 10) return { error: "Describe why the service is outside the AML rules.", fieldErrors: { scopeNote: ["Describe it."] } };
     if (SCOPE_REASONS[reason].oneOffOnly && fd.get("oneOff") !== "on") return { error: "This reason is only for a one-off occasional transaction. Confirm there is no ongoing relationship with this client, or choose full due diligence.", fieldErrors: { scopeReason: ["Not for an ongoing client."] } };
   }
   let reopened = false;

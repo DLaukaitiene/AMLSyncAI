@@ -19,7 +19,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-1">
-        <PageTitle className="text-3xl" help={<>Guides for every part of the app, and a direct line to the AMLSync team.</>}>Help Centre</PageTitle>
+        <PageTitle className="text-3xl">Help Centre</PageTitle>
       </div>
       <form role="search" aria-label="Search help articles" className="flex gap-2">
         <input name="q" defaultValue={q} placeholder="Search help, e.g. screening, invoice, trust" aria-label="Search help articles" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />

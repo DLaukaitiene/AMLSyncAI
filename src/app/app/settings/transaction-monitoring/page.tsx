@@ -21,7 +21,7 @@ export default async function TransactionMonitoringSettings() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <PageTitle className="text-3xl" help={<>The amounts and rules used to check every payment you record or import. {edit ? "" : "Only the Owner or Compliance Officer can change them."}</>}>Transaction Monitoring settings</PageTitle>
+        <PageTitle className="text-3xl" help={edit ? undefined : <>Only the Owner or Compliance Officer can change them.</>}>Transaction Monitoring settings</PageTitle>
       </div>
       <ActionForm action={monitoringSettingsAction} className="space-y-6">
         <fieldset className="space-y-4 rounded-2xl border border-border p-4" disabled={!edit}>
