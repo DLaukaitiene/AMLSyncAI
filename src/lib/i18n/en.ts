@@ -31,7 +31,7 @@ export const en = {
   "bwra.s0.title": "Are all your clients and deals in AMLSync and up to date?",
   "bwra.s0.new": "We're a new firm: no clients or deals yet",
   "bwra.s0.notYet": "We have clients, but haven't added them yet",
-  "bwra.s0.intro": "Why we ask: your risk assessment is based on who your clients are and what you do for them.",
+  "bwra.s0.pick": "Choose the option that fits your firm to start.",
   "bwra.s0.yes": "Yes, all our clients and deals are in AMLSync",
   "bwra.s0.some": "Some are, but not all",
   "bwra.s0.no": "No / we're just starting",

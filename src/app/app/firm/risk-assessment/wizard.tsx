@@ -77,8 +77,7 @@ export function BwraWizard(props: {
     return (
       <section className="space-y-5" data-testid="bwra-step0">
         <p className="text-sm font-medium">Step 1 of 7 · Data check</p>
-        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.intro")}</p>
-          <p className="text-sm">If they are, we work out most answers from them and you answer <strong>about {fromDataCount} questions</strong>. If not, or if you&apos;re a new firm, we ask <strong>all {fullCount}</strong> and you answer from your own knowledge: rough estimates are fine.</p></div>
+        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.pick")}</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
           <Stat label="Payments recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
@@ -86,11 +85,22 @@ export function BwraWizard(props: {
           <Stat label="Ownership recorded" value={`${summary.companiesWithOwners} of ${summary.companies}`} sub="companies" />
         </div>
         {props.unchanged && canEdit && <button type="button" onClick={() => startSaving(async () => { const x = await props.unchanged!(); if (x?.error) setError(x.error); else setStep(0); })} className="text-sm text-accent underline">Unchanged since the last review: use the same answer</button>}
-        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("bwra.s0.title")}>
+        <div className={`grid gap-3 ${summary.clients === 0 ? "md:grid-cols-2" : "md:grid-cols-3"}`} role="radiogroup" aria-label={t("bwra.s0.title")}>
           {(summary.clients === 0
-            ? ([["NONE", t("bwra.s0.new")], ["NONE_LATER", t("bwra.s0.notYet")]] as const)
-            : ([["COMPLETE", t("bwra.s0.yes")], ["PARTIAL", t("bwra.s0.some")], ["NONE", t("bwra.s0.no")]] as const)).map(([k, l]) => (
-            <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)} className={`rounded-2xl border p-4 text-left text-sm font-semibold ${choice === k ? "border-accent ring-2 ring-accent" : "border-border hover:border-accent"}`}>{l}</button>
+            ? ([
+                ["NONE", t("bwra.s0.new"), `You'll answer all ${fullCount} questions yourself. Rough estimates are fine.`],
+                ["NONE_LATER", t("bwra.s0.notYet"), "Add them first to answer fewer questions, or carry on and answer them all yourself."],
+              ] as const)
+            : ([
+                ["COMPLETE", t("bwra.s0.yes"), `We fill in most answers from your data. You answer about ${fromDataCount} questions.`],
+                ["PARTIAL", t("bwra.s0.some"), "Tell us roughly how many, and we'll fill in what we can."],
+                ["NONE", t("bwra.s0.no"), `You'll answer all ${fullCount} questions yourself. Rough estimates are fine.`],
+              ] as const)).map(([k, l, sub]) => (
+            <button key={k} type="button" role="radio" aria-checked={choice === k} disabled={!canEdit} onClick={() => setChoice(k)}
+              className={`flex gap-3 rounded-2xl border p-4 text-left transition hover:shadow-[var(--shadow)] disabled:cursor-not-allowed ${choice === k ? "border-accent bg-accent/5 ring-2 ring-accent" : "border-border hover:border-accent"}`}>
+              <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${choice === k ? "border-accent" : "border-muted"}`}>{choice === k && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}</span>
+              <span className="space-y-1"><span className="block text-sm font-semibold">{l}</span><span className="block text-sm text-muted">{sub}</span></span>
+            </button>
           ))}
         </div>
         {choice === "PARTIAL" && (
