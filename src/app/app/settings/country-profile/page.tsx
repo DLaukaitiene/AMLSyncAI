@@ -5,8 +5,8 @@ import { setupChecklist, belowNationalDefaults } from "@/lib/rules/country-profi
 import { EU_FIELDS } from "@/lib/country-pack/data";
 import { nraCards, nraFor, ratingTone } from "@/lib/country-pack/nra";
 import { can } from "@/lib/auth/permissions";
-import { ActionForm, CountryField, Field, Submit } from "@/components/form";
-import { addOfficeAction, saveProfileAction } from "./actions";
+import { ActionForm, Field, Submit } from "@/components/form";
+import { saveProfileAction } from "./actions";
 import Link from "next/link";
 import { Help } from "@/components/help";
 import { nationalSuggestions } from "@/lib/rules/national-suggestions";
@@ -171,7 +171,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {nra ? (
               <>
                 <p className="text-sm text-muted">National Risk Assessment should be reviewed annually. Please review {nra.periodCovered} assessment · {nra.publisher.replace(/ \(.*\)$/, "")} <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
-                {nraCardList.length === 0 && <p className="text-sm">The national risk assessment doesn&apos;t rate your sector separately. Skim the full report for risks that also apply to your business, and cover them in your Business Risk Assessment.</p>}
                 {nraCardList.map((c) => (
                   <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -261,17 +260,6 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         </ul>
       </details>
 
-      {edit && !office && (
-        <details className="rounded-xl border border-border p-4 text-sm">
-          <summary className="cursor-pointer font-semibold">Office in another country</summary>
-          <p className="mt-2 text-muted">If you have a branch or work in another country, inside or outside the EU, add it: work there follows that country&apos;s details, with its own Country Profile.</p>
-          <ActionForm action={addOfficeAction} className="mt-3 grid gap-3 sm:grid-cols-3">
-            <Field label="Office name" name="name" required />
-            <CountryField label="Country of the office" name="memberState" required euFirst />
-            <div className="flex items-end gap-2"><Submit variant="secondary">Add office</Submit></div>
-          </ActionForm>
-        </details>
-      )}
     </div>
   );
 }

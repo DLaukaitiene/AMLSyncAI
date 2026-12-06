@@ -30,6 +30,6 @@ export async function addExternalTrainingAction(_: ActionState, fd: FormData): P
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "ExternalTraining", objectId: row.id });
   });
-  revalidatePath("/app/team/training-register");
+  revalidatePath("/app/team/training");
   return { message: "Training recorded." };
 }

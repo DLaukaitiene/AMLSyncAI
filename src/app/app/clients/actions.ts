@@ -88,9 +88,9 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
         taxIdEnc: taxId ? encryptField(s.firm.id, taxId) : null,
       },
     });
-    const firmDefault = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { defaultCddScope: true } })).defaultCddScope;
+    // New client files always start with full due diligence; identification only is chosen per file [6 Dec 2026].
     const file = await tx.cddFile.create({
-      data: { firmId: s.firm.id, partyId: party.id, role: "CLIENT", purpose: purpose || null, ...(firmDefault === "identification-only" ? { scope: "identification-only", scopeReason: "firm-default", scopeSetById: s.user.id, scopeSetAt: new Date() } : {}) },
+      data: { firmId: s.firm.id, partyId: party.id, role: "CLIENT", purpose: purpose || null },
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "Party", objectId: party.id, fields: Object.keys(parsed.data) });
     await runScreening(tx, s.firm.id, [party.id]);
@@ -630,16 +630,6 @@ export async function setScopeAction(fileId: string, _: ActionState, fd: FormDat
   return { message: scope === "full" ? (reopened ? "Full due diligence applies: the file is open again until it is complete." : "Full due diligence applies to this client.") : "Recorded as identification only. Identification and sanctions screening still apply." };
 }
 
-export async function setDefaultScopeAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireUser("gate.override");
-  const scope = String(fd.get("defaultCddScope") ?? "full") === "identification-only" ? "identification-only" : "full";
-  await withTenant(s.firm.id, async (tx) => {
-    await tx.firm.update({ where: { id: s.firm.id }, data: { defaultCddScope: scope } });
-    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["defaultCddScope"] });
-  });
-  revalidatePath("/app/settings/firm");
-  return { message: scope === "full" ? "New clients get full due diligence." : "New clients start as identification only (outside AMLR scope). Switch a client to full due diligence when an AMLR service starts." };
-}
 
 // ---------------------------------------------------------------------------
 // Ownership tracing per branch: "no further look-through" declarations

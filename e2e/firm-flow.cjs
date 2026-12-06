@@ -62,8 +62,7 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
   await sec.getByRole("button", { name: "Save section" }).last().click();
   await p.getByText("plus a sector module for HVG sales staff").first().waitFor();
   log("section edited");
-  await p.goto(BASE + "/app/settings/firm");
-  await submit(p, "Switch AI drafting on", "AI drafting switched on.");
+  // AI drafting is on by default.
   await p.goto(BASE + "/app/firm/policies");
   await sec.getByText("Edit sections").click();
   await sec.getByRole("button", { name: "Improve with AI" }).first().click();

@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const r = s.user.roles;
   // Menu [restructured 24 Nov 2026]: daily work first (clients, alerts, cases), then reporting, then the firm's
   // programme, team, settings and help. Pages that belong together share one entry with sub-items; there is no second menu across the top [27 Nov 2026].
+  // Sub-items are ordered by how often they are used day to day, most used first [6 Dec 2026].
   const entries: Entry[] = [
     { href: "/app", label: "Dashboard", icon: "dashboard" },
     {
@@ -26,9 +27,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/app/clients", label: "All Clients", icon: "list" },
         { href: "/app/clients/new", label: "Add Client", icon: "add", show: can(r, "client.edit") },
         { href: "/app/identity-verification", label: "Identity Checks", icon: "idv" },
-        { href: "/app/remediation", label: "Import Clients", icon: "upload", show: can(r, "client.edit") },
         { href: "/app/clients/shared", label: "Shared Files", icon: "upload" },
-        { href: "/app/tools/ownership-calculator", label: "Ownership Calculator", icon: "list" },
+        { href: "/app/remediation", label: "Import Clients", icon: "upload", show: can(r, "client.edit") },
       ],
     },
     { href: "/app/monitoring-alerts", label: "Alerts", icon: "alerts", show: can(r, "client.view") },
@@ -48,28 +48,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
     {
-      href: "/app/obligations", label: "Compliance Hub", icon: "firm",
+      href: "/app/calendar", label: "Compliance Hub", icon: "firm",
       children: [
-        { href: "/app/obligations", label: "My Obligations", icon: "obligations" },
         { href: "/app/calendar", label: "Compliance Calendar", icon: "calendar" },
+        { href: "/app/obligations", label: "My Obligations", icon: "obligations" },
+        { href: "/app/firm/documents", label: "Firm Documents", icon: "folder" },
         { href: "/app/firm/risk-assessment", label: "Business Risk Assessment", icon: "risk" },
         { href: "/app/firm/policies", label: "AML Program", icon: "policies" },
         { href: "/app/firm/governance", label: "Roles and Duties", icon: "firm" },
-        { href: "/app/firm/annual-report", label: "Annual Report", icon: "report" },
-        { href: "/app/firm/outsourcing", label: "Outsourcing", icon: "outsourcing" },
         { href: "/app/firm/whistleblowing", label: "Whistleblowing", icon: "whistle" },
         { href: "/app/firm/privacy", label: "Data Protection", icon: "privacy" },
-        { href: "/app/firm/documents", label: "Firm Documents", icon: "folder" },
-        { href: "/app/firm/review-pack", label: "Review Pack", icon: "report" },
+        { href: "/app/firm/outsourcing", label: "Outsourcing", icon: "outsourcing" },
+        { href: "/app/firm/annual-report", label: "Annual Report", icon: "report" },
         { href: "/app/audit-trail", label: "Audit Trail", icon: "audit", show: can(r, "securityLog.view") },
+        { href: "/app/firm/review-pack", label: "Review Pack", icon: "report" },
       ],
     },
     {
-      href: "/app/team", label: "Team", icon: "team",
+      href: "/app/firm/training", label: "Team", icon: "team",
       children: [
-        { href: "/app/team", label: "Members", icon: "team" },
         { href: "/app/firm/training", label: "My Training", icon: "training" },
         { href: "/app/team/training", label: "Team Training", icon: "training", show: can(r, "approve.compliance") },
+        { href: "/app/team", label: "Members", icon: "team" },
         { href: "/app/firm/integrity", label: "Staff Checks", icon: "integrity" },
       ],
     },
@@ -77,19 +77,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // The rules the app applies to your compliance work [28 Nov 2026]; app/account settings stay under Settings.
       href: "/app/settings/country-profile", label: "Compliance Settings", icon: "obligations",
       children: [
+        { href: "/app/settings/transaction-monitoring", label: "Transaction Monitoring", icon: "transactions", show: can(r, "client.view") },
+        { href: "/app/settings/screening-lists", label: "Screening Lists", icon: "screening", show: can(r, "countryProfile.view") },
         { href: "/app/settings/country-profile", label: "Country Profile", icon: "country", show: can(r, "countryProfile.view") },
         { href: "/app/settings/firm", label: "Firm Settings", icon: "settings" },
-        { href: "/app/settings/screening-lists", label: "Screening Lists", icon: "screening", show: can(r, "countryProfile.view") },
-        { href: "/app/settings/transaction-monitoring", label: "Transaction Monitoring", icon: "transactions", show: can(r, "client.view") },
         { href: "/app/records", label: "Records & Retention", icon: "records", show: can(r, "records.purge") },
       ],
     },
     {
       href: "/app/settings", label: "Settings", icon: "settings",
       children: [
-        { href: "/app/billing", label: "Billing", icon: "billing", show: can(r, "approve.compliance") },
         { href: "/app/security", label: "Security", icon: "security" },
         { href: "/app/settings/email", label: "Email Settings", icon: "mail" },
+        { href: "/app/billing", label: "Billing", icon: "billing", show: can(r, "approve.compliance") },
         { href: "/app/settings/sample-data", label: "Sample Data", icon: "folder", show: can(r, "approve.compliance") },
       ],
     },

@@ -13,13 +13,13 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   // My Firm Compliance
   await p.goto(BASE + "/app/firm/documents");
   await p.getByRole("heading", { name: "Firm Documents" }).waitFor();
-  await p.locator("select[name=kind]").selectOption("firm:approvals");
+  await p.locator("select[name=kind]").selectOption("firm:audit");
   await p.locator("input[type=file][name=file]").setInputFiles([{ name: "board-approval.png", mimeType: "image/png", buffer: PNG }]);
   await submit(p, "Upload", "board-approval.png: uploaded");
   await p.reload();
-  await p.getByTestId("firm-folder").filter({ hasText: "Approvals & Sign-offs" }).getByRole("link", { name: "board-approval.png" }).waitFor();
-  if ((await p.getByTestId("firm-folder").count()) !== 4) throw new Error("✘ the Owner should see all 4 folders");
-  log("My Firm Compliance: file uploaded to Approvals & Sign-offs; 4 folders");
+  await p.getByTestId("firm-folder").filter({ hasText: "Audit & Reviews" }).getByRole("link", { name: "board-approval.png" }).waitFor();
+  if ((await p.getByTestId("firm-folder").count()) !== 3) throw new Error("✘ the Owner should see all 3 folders");
+  log("My Firm Compliance: file uploaded to Audit & Reviews; 3 folders");
 
   // Responsibilities: now on "Roles and duties" (the old address redirects)
   await p.goto(BASE + "/app/team/responsibilities");
@@ -33,8 +33,8 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await training.getByText("Reassigned").waitFor();
   log("Duties: filled in from the roles; training reassigned to a colleague");
 
-  // Training Register
-  await p.goto(BASE + "/app/team/training-register");
+  // Training outside the app (section of Team Training)
+  await p.goto(BASE + "/app/team/training");
   await p.locator("summary", { hasText: "Record training" }).click();
   await p.getByLabel("Title *").fill("AMLR changes for accountants");
   await p.getByLabel("Provider").fill("Chamber of Auditors");
