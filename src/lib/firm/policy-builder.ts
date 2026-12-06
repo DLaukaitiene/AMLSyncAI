@@ -77,6 +77,8 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
       i.firm.onePersonFirm
         ? "If the Compliance Officer is unavailable for a long period, client work that needs AML checks stops until they return or a replacement is appointed."
         : "When the Compliance Officer is away, the Compliance Manager acts as deputy, unless management names another deputy in writing.",
+      "Other AML duties are assigned to named people in our Roles and Duties register, which management keeps up to date.",
+      "We do not accept clients whose risk we cannot manage: clients who won't explain the purpose of the work or the source of their money, whose ownership we cannot see through, or who are subject to sanctions.",
       "We apply measures in proportion to risk. Client risk is calculated from the client, the countries involved, the service and how we deal with the client, and rated Low, Medium or High; the reasons are recorded. Only the Compliance Officer may override a rating, with written reasons.",
     ],
     cdd: [
@@ -176,8 +178,8 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
       { id: "contacts", heading: "Who to contact", blocks: [
         { p: `Compliance Officer: ${co}.${deputy ? ` When they are away: ${deputy} (Compliance Manager).` : ""} If you are unsure about anything in these procedures, ask before you act.` },
       ] },
-      { id: "new-client", heading: "1. New client or new matter", blocks: steps([
-        "Create the client (or the matter and each party) in AMLSync App with at least the name and email.",
+      { id: "new-client", heading: "1. New client or new case", blocks: steps([
+        "Create the client (or the case and each party) in AMLSync App with at least the name and email.",
         "Send the client the secure portal link, or enter the information yourself.",
         "Verify identity: national eID first; otherwise in person or remote document + NFC + liveness, with the reason recorded.",
         "For companies: record the register extract and the ownership structure until you reach the people who own or control it. If no such person can be found, record the company's most senior managers and what you tried.",
@@ -200,19 +202,19 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
         ] },
       ] },
       { id: "transactions", heading: "3. Payments and transactions", blocks: steps([
-        "Record each payment on the matter. AMLSync App flags when client checks are needed, including for linked payments.",
+        "Record each payment on the case. AMLSync App flags when client checks are needed, including for linked payments.",
         `Refuse cash of ${cash} or more, including several smaller payments that add up to it.`,
         "If a payment doesn't fit what you know about the client, report it internally before going ahead.",
       ]) },
       { id: "suspicion", heading: "4. If something feels wrong", blocks: steps([
-        "Use 'Report a suspicion to the Compliance Officer' on the client or matter. Don't investigate further on your own.",
+        "Use 'Report a suspicion to the Compliance Officer' on the client, case or payment. Don't investigate further on your own.",
         "Don't tell the client or anyone else. If the client asks why things are delayed, say only that internal checks are still in progress.",
         "Don't complete the transaction until the Compliance Officer tells you it may go ahead.",
       ]) },
       { id: "edd", heading: "5. Politically exposed persons and high-risk clients", blocks: steps([
-        "Complete the enhanced checks checklist in AMLSync App.",
+        "Complete the enhanced checks on the client's 'Risk & EDD' tab.",
         "Ask where the client's wealth comes from (for example salary, business sale, inheritance) and where the money for this transaction comes from, and keep the evidence.",
-        "Get approval from senior management in AMLSync App before you start or continue the relationship.",
+        "Record approval from senior management on the same tab before you start or continue the relationship.",
         "Review the client at least once a year and check their payments more closely.",
       ]) },
       { id: "sanctions", heading: "6. Possible sanctions match", blocks: steps([
@@ -227,7 +229,7 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
         "Tell the Compliance Officer, who decides whether to report and records the decision.",
       ]) },
       { id: "ending", heading: "8. Ending a client relationship", blocks: steps([
-        "Use 'End the relationship' on the client and record the reason.",
+        "Use 'End relationship' on the client and record the reason.",
         "If the reason is a suspicion, report it to the Compliance Officer first (section 4).",
         "Don't delete anything: the file is kept for the retention period, and AMLSync App reminds us when it is due for deletion.",
       ]) },

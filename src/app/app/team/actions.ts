@@ -7,6 +7,7 @@ import { createInvitation, inviteSchema, resetUserMfa } from "@/lib/server/auth/
 import { adminDb } from "@/lib/server/db";
 import { withTenant } from "@/lib/server/db";
 import { audit, securityEvent } from "@/lib/server/audit";
+import { syncAppointmentTasks } from "@/lib/server/governance";
 import { formToObject, zodErrors } from "@/lib/server/form";
 import { EMAIL_FAILED, EmailDeliveryError } from "@/lib/server/email";
 
@@ -41,6 +42,7 @@ export async function removeUserAction(userId: string, fd?: FormData): Promise<A
     // Records and approvals stay attributed to the user (§8C.3 leavers).
     await tx.user.update({ where: { id: userId }, data: { deactivatedAt: new Date() } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "User", objectId: userId, fields: ["deactivatedAt"] });
+    await syncAppointmentTasks(tx, s.firm.id); // they may have held the Compliance Officer or Manager function
   });
   await revokeAllSessions(userId);
   await securityEvent({ firmId: s.firm.id, userId: s.user.id, kind: "user-removed", details: { target: userId } });

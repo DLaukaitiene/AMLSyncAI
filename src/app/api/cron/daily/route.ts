@@ -16,6 +16,7 @@ import { OPS_ALERT_EMAIL } from "@/lib/billing/plans";
 import { createBackup } from "@/lib/server/backup";
 import { sendEmail } from "@/lib/server/email";
 import { sendDueSummaries } from "@/lib/server/summary-email";
+import { syncAppointmentTasks } from "@/lib/server/governance";
 
 export const maxDuration = 300;
 
@@ -64,6 +65,10 @@ export async function GET(req: Request) {
       sent += r.sent;
     }
     return { due, sent };
+  });
+  await run("appointments", async () => {
+    for (const f of firms) await withTenant(f.id, (tx) => syncAppointmentTasks(tx, f.id));
+    return { firms: firms.length };
   });
   await run("portalReminders", () => sendPortalReminders());
   await run("training", async () => {
