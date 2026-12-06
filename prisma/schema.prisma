@@ -1079,6 +1079,7 @@ model ExternalTraining {
   mappedModuleKey String? // counts as the refresher for this module, if the Compliance Officer mapped it
   mappedById      String?  @db.Uuid
   mappingReason   String?
+  certificateIds  String[] @default([]) @db.Uuid // Document ids (kind "training-certificate")
   createdById     String   @db.Uuid
   createdAt       DateTime @default(now())
 
