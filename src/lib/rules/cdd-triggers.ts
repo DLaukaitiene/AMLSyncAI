@@ -165,7 +165,7 @@ export function checkCashPayment(amountEUR: number, profile: CountryProfile): Ca
     blocked,
     capEUR: cap,
     message: blocked
-      ? national ? `Cash payments above €${fmt(cap)} are not allowed (national cash limit in your Country Profile). Ask for a bank transfer.` : `Cash payments of €${fmt(cap)} or more are not allowed. Ask for a bank transfer.`
+      ? national ? `Cash payments above €${fmt(cap)} are not allowed. Ask for a bank transfer.` : `Cash payments of €${fmt(cap)} or more are not allowed. Ask for a bank transfer.`
       : undefined,
     nationalReportRequired,
   };

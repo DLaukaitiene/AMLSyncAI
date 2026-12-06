@@ -25,6 +25,8 @@ export interface Obligation {
   article: string;
   /** Short "Your duty" note shown on the related pages. */
   duty: string;
+  /** Label for that note when it isn't really a duty (default "Your duty"). */
+  dutyLabel?: string;
   action: { href: string; label: string };
   secondary?: { href: string; label: string };
   /** Extra sentence per sector (Sector enum values). */
@@ -36,12 +38,12 @@ export interface Obligation {
 export const OBLIGATIONS: Obligation[] = [
   {
     id: "compliance-officer", group: "Set up your firm",
-    title: "Appoint a Compliance Officer",
+    title: "Appoint Compliance Officer & Compliance Manager",
     what: "Name one person who runs AML compliance day to day (the Compliance Officer) and one member of management who is responsible for it. In a one-person firm you can hold both roles.",
-    when: "Before you take on clients. Tell your supervisor when the Compliance Officer changes.",
-    how: ["Team → Members: invite colleagues if needed.", "Compliance Hub → Governance: appoint the Compliance Officer and the responsible manager.", "Team → Responsibilities: tick who does each AML duty."],
+    when: "Before you take on clients. Inform your supervisor when the Compliance Officer changes.",
+    how: ["Team → Members: invite colleagues if needed.", "Compliance Hub → Governance: appoint the Compliance Officer and the Compliance Manager.", "Team → Responsibilities: tick who does each AML duty."],
     article: "AMLR Art. 11",
-    duty: "Your firm must have a named Compliance Officer and a responsible manager, and every AML duty must have someone accountable for it.",
+    duty: "Your firm must have a named Compliance Officer and a Compliance Manager, and every AML duty must have someone accountable for it.",
     action: { href: "/app/firm/governance", label: "Roles and duties" },
   },
   {
@@ -51,7 +53,7 @@ export const OBLIGATIONS: Obligation[] = [
     when: "Once at the start, then review at least every year and whenever your business changes.",
     how: ["Compliance Hub → Business Risk Assessment: answer the questions.", "Review the draft AMLSync App writes for you and approve it."],
     article: "AMLR Art. 10",
-    duty: "Your firm's risk assessment decides how strict your client checks must be. Keep it approved and review it every year.",
+    duty: "Your firm's risk assessment decides how strict your client checks must be. Review it annually.",
     action: { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
   },
   {
@@ -61,17 +63,18 @@ export const OBLIGATIONS: Obligation[] = [
     when: "After your risk assessment; review every year. Staff confirm they have read it.",
     how: ["Compliance Hub → AML Program: generate it from your risk assessment.", "Edit where needed, approve, and ask staff to acknowledge it.", "Compliance Hub → Review Pack: give your lawyer or accountant the list of rules the app applies, to confirm they fit your firm."],
     article: "AMLR Art. 9",
-    duty: "Everyone in the firm must follow the approved AML Program.",
+    duty: "Your AML Program is your firm's written rulebook against money laundering: how you check clients, spot and report anything suspicious, train staff and keep records. AMLSync writes it from your risk assessment; the Compliance Manager approves it and everyone in the firm follows it.",
     action: { href: "/app/firm/policies", label: "AML Program" },
   },
   {
     id: "national-rules", group: "Set up your firm",
-    title: "Know your supervisor and FIU",
+    title: "Country Profile",
     what: "The EU rules are built in. Add your country's details: who supervises your firm, your Financial Intelligence Unit (FIU) and how to send it reports, and any stricter national limits.",
     when: "At the start, and when your national rules change.",
     how: ["Settings → Country Profile: fill in the required items."],
     article: "AMLR Art. 3, 69, 80; national law",
-    duty: "You need your supervisor's and FIU's details before you can report.",
+    duty: "The app uses these details to send your reports to the right authorities, apply your country's cash limits and deadlines, and check clients against your country's risk assessment.",
+    dutyLabel: "Why it matters",
     action: { href: "/app/settings/country-profile", label: "Country Profile" },
   },
   {
@@ -104,13 +107,13 @@ export const OBLIGATIONS: Obligation[] = [
   },
   {
     id: "high-risk", group: "Every client",
-    title: "Enhanced checks for high-risk clients and PEPs",
-    what: "For high-risk clients and politically exposed persons, do more: find out where their money and wealth come from, get approval from senior management, and watch the relationship more closely.",
+    title: "Enhanced checks for high-risk clients",
+    what: "For high-risk clients, do more: find out where their money and wealth come from, get approval from senior management, and watch the relationship more closely. Politically exposed persons (PEPs), their family and close associates always count as high risk.",
     when: "Whenever a client is rated high risk or is a PEP, before you accept them, and at each review.",
     how: ["Risk Assessments: filter on High.", "On each client: complete the enhanced due diligence checklist and record senior management approval."],
     article: "AMLR Art. 34, 42",
     duty: "High-risk and PEP clients need enhanced checks and senior management approval before you accept them.",
-    action: { href: "/app/risk-assessments?risk=HIGH", label: "High-risk clients" },
+    action: { href: "/app/clients?risk=HIGH", label: "High-risk clients" },
   },
   {
     id: "deals", group: "Every deal",
@@ -140,16 +143,16 @@ export const OBLIGATIONS: Obligation[] = [
     id: "reporting", group: "Report",
     title: "Report suspicions to the FIU",
     what: "If anyone in the firm suspects money laundering or terrorist financing, they tell the Compliance Officer at once. The Compliance Officer decides and, if there are grounds, reports to the FIU promptly. Never tell the client.",
-    when: "As soon as a suspicion arises, before carrying out the transaction where possible. Answer FIU requests within the deadline (5 working days unless the FIU sets a shorter one). A reported transaction is held for 3 working days.",
+    when: "As soon as a suspicion arises, before carrying out the transaction where possible. Answer FIU requests within the deadline (5 working days unless the FIU sets a shorter one). Don't carry out a suspicious transaction until you've reported it; then it may go ahead if the FIU gives no instruction within 3 working days.",
     how: [
       "Anyone: on a case or payment, choose 'Report a suspicion to the Compliance Officer'.",
-      "Compliance Officer: FIU Reporting → Investigations: decide to report, not report (with reasons) or apply legal privilege.",
-      "Complete the report in the Report Queue, send it through your FIU's channel and record the reference.",
+      "Compliance Officer: Reports & authorities → Suspicions: decide to report, not report (with reasons) or apply legal privilege.",
+      "Complete the report under Reports & authorities → To send, send it through your FIU's channel and record the reference.",
     ],
     article: "AMLR Art. 69–73",
     duty: "Suspicious? Tell the Compliance Officer now, through the app. The Compliance Officer reports to the FIU promptly. Never tell the client (tipping-off is an offence).",
-    action: { href: "/app/cases", label: "Investigations" },
-    secondary: { href: "/app/reports", label: "Report Queue" },
+    action: { href: "/app/cases", label: "Suspicions" },
+    secondary: { href: "/app/reports", label: "To send" },
     sectorNotes: {
       LEGAL: "Lawyers don't report information received while defending a client or advising on their legal position (legal privilege), unless the client seeks advice for money laundering.",
       ACCOUNTANT: "Tax advisers and auditors have the same privilege only where national law grants it.",
@@ -160,9 +163,9 @@ export const OBLIGATIONS: Obligation[] = [
     title: "Train your staff every year",
     what: "Everyone who deals with clients must know the AML rules and how to spot and report suspicions. Keep a record of the training.",
     when: "When someone joins, and at least every year.",
-    how: ["My Compliance: assign and complete the in-app training.", "Team → Training Register: record workshops and courses attended elsewhere."],
+    how: ["My Training: complete the in-app training; Team Training shows everyone's progress.", "Team Training → Record external training: record workshops and courses attended elsewhere."],
     article: "AMLR Art. 12",
-    duty: "Everyone completes AML training on joining and every year.",
+    duty: "Everyone must complete AML training upon joining and redo it annually.",
     action: { href: "/app/firm/training", label: "Training" },
   },
   {
@@ -195,7 +198,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["Nothing to do day to day: every action is recorded.", "Reports: download the registers for an inspection.", "Settings → Records & Retention: delete files when their period ends."],
     article: "AMLR Art. 77",
     duty: "Records are kept 5 years after the relationship ends, then deleted.",
-    action: { href: "/app/registers", label: "Registers & Exports" },
+    action: { href: "/app/inspection-pack", label: "Inspection pack" },
     secondary: { href: "/app/records", label: "Records & Retention" },
   },
 ];
@@ -204,7 +207,9 @@ export const obligation = (id: ObligationId) => OBLIGATIONS.find((o) => o.id ===
 
 /** Dashboard boxes [24 Nov 2026]: the duties grouped the way a firm thinks about them. */
 export const OBLIGATION_BOXES: { id: string; title: string; ids: ObligationId[] }[] = [
-  { id: "company", title: "Your company", ids: ["compliance-officer", "risk-assessment", "policies", "national-rules", "records"] },
+  { id: "company", title: "Your company", ids: ["compliance-officer", "risk-assessment", "policies", "national-rules"] },
+  // "records" (keep records for 5 years) is not on the dashboard: the app does it for the firm. Files due for deletion
+  // still show in Needs your attention; the AML Program covers retention.
   { id: "team", title: "Your team", ids: ["training", "staff-integrity", "whistleblowing"] },
   { id: "clients", title: "Clients", ids: ["client-checks", "screening", "high-risk", "reviews"] },
   { id: "deals", title: "Deals and transactions", ids: ["deals"] },

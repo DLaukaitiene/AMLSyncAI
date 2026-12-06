@@ -2,21 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
-import { requireUser, hasRecentMfa, revokeAllSessions } from "@/lib/server/session";
+import { requireUser, revokeAllSessions, confirmFirst } from "@/lib/server/session";
 import { createInvitation, inviteSchema, resetUserMfa } from "@/lib/server/auth/flows";
 import { adminDb } from "@/lib/server/db";
 import { withTenant } from "@/lib/server/db";
 import { audit, securityEvent } from "@/lib/server/audit";
+import { syncAppointmentTasks } from "@/lib/server/governance";
 import { formToObject, zodErrors } from "@/lib/server/form";
 import { EMAIL_FAILED, EmailDeliveryError } from "@/lib/server/email";
 
-const STEP_UP = { error: "For security, confirm it's you first.", data: { stepUp: "/app/team" } };
 
 export async function inviteAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("team.invite");
-  if (!hasRecentMfa(s)) return STEP_UP;
   const raw = formToObject(fd);
-  const parsed = inviteSchema.safeParse({ ...raw, allowExternal: raw.allowExternal === "on" });
+  const parsed = inviteSchema.safeParse({ ...raw, allowExternal: true });
   if (!parsed.success) return zodErrors(parsed.error);
   if (parsed.data.role === "OWNER" && !s.user.roles.includes("OWNER")) return { error: "Only an Owner can invite another Owner." };
   let r: Awaited<ReturnType<typeof createInvitation>>;
@@ -31,9 +30,9 @@ export async function inviteAction(_: ActionState, fd: FormData): Promise<Action
   return { message: `Invitation sent to ${parsed.data.email}. It expires in 72 hours.` };
 }
 
-export async function removeUserAction(userId: string): Promise<ActionState> {
+export async function removeUserAction(userId: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("team.remove");
-  if (!hasRecentMfa(s)) return STEP_UP;
+  { const c = confirmFirst(fd, "This removes the person from your firm: they're signed out everywhere and can no longer sign in. Their past work stays in the records."); if (c) return c; }
   if (userId === s.user.id) return { error: "You can't remove yourself." };
   await withTenant(s.firm.id, async (tx) => {
     const target = await tx.user.findUniqueOrThrow({ where: { id: userId } });
@@ -43,6 +42,7 @@ export async function removeUserAction(userId: string): Promise<ActionState> {
     // Records and approvals stay attributed to the user (§8C.3 leavers).
     await tx.user.update({ where: { id: userId }, data: { deactivatedAt: new Date() } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "User", objectId: userId, fields: ["deactivatedAt"] });
+    await syncAppointmentTasks(tx, s.firm.id); // they may have held the Compliance Officer or Manager function
   });
   await revokeAllSessions(userId);
   await securityEvent({ firmId: s.firm.id, userId: s.user.id, kind: "user-removed", details: { target: userId } });
@@ -67,9 +67,9 @@ export async function signOutEverywhereAction(): Promise<ActionState> {
   return { message: "All your other sessions were signed out." };
 }
 
-export async function resetMfaAction(userId: string): Promise<ActionState> {
+export async function resetMfaAction(userId: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("team.remove");
-  if (!hasRecentMfa(s)) return STEP_UP;
+  { const c = confirmFirst(fd, "This resets the person's two-factor authentication and signs them out everywhere. They'll set it up again at their next sign-in."); if (c) return c; }
   try {
     await resetUserMfa(s.firm.id, s.user.id, userId);
   } catch (e) {

@@ -18,7 +18,6 @@ export async function createRequestAction(_: ActionState, fd: FormData): Promise
   if (g(fd, "problem").length < 10) return { error: "Describe the problem it solves.", fieldErrors: { problem: ["At least 10 characters."] } };
   if (!["nice-to-have", "important", "blocking"].includes(g(fd, "importance"))) return { error: "Choose how important it is." };
   const regulatory = fd.get("regulatory") === "on";
-  if (regulatory && g(fd, "legalReference").length < 3) return { error: "Give the legal reference.", fieldErrors: { legalReference: ["e.g. national AML law art. 15"] } };
   const r = await createRequest(s, {
     title: g(fd, "title").slice(0, 150), problem: g(fd, "problem").slice(0, 3000), frequency: g(fd, "frequency"), importance: g(fd, "importance"),
     module: g(fd, "module") || "General", regulatory, legalReference: g(fd, "legalReference"), confirmNoClientData: fd.get("confirmNoClientData") === "on",

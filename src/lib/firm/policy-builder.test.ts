@@ -12,7 +12,8 @@ describe("Policy Builder (§11.3)", () => {
   it("has a section for every Art. 9(2) item", () => {
     const doc = buildPolicy(input(["ACCOUNTANT"]), 1, "2027-07-01");
     for (const item of ART_9_2_ITEMS) expect(doc.sections.map((s) => s.heading).join("|")).toContain(item.heading);
-    expect(doc.sections).toHaveLength(ART_9_2_ITEMS.length);
+    expect(doc.sections).toHaveLength(ART_9_2_ITEMS.length + 1); // + Purpose and scope
+    expect(doc.sections[0].id).toBe("purpose");
   });
 
   it("is tailored to sector and Country Profile", () => {
@@ -32,7 +33,19 @@ describe("Policy Builder (§11.3)", () => {
     expect(text).not.toMatch(/Art\. 14/);
   });
 
-  it("procedures are generated", () => {
-    expect(buildProcedures(input(["ACCOUNTANT"]), 1, "x").sections.length).toBeGreaterThan(3);
+  it("procedures are generated and cover the key situations", () => {
+    const doc = buildProcedures(input(["ACCOUNTANT"]), 1, "x");
+    for (const id of ["red-flags", "edd", "sanctions", "incomplete", "ending", "staff"]) expect(doc.sections.map((s) => s.id)).toContain(id);
+    expect(JSON.stringify(doc)).not.toMatch(/Art\. \d/); // staff procedures: no law references
+  });
+
+  it("shows '(not yet appointed)' instead of a blank officer name", () => {
+    const text = JSON.stringify(buildPolicy({ ...input(["ACCOUNTANT"]), officers: { complianceManager: "", complianceOfficer: "" } }, 1, "x"));
+    expect(text).toMatch(/\(not yet appointed\) is the Compliance Officer/);
+  });
+
+  it("risk assessment actions are a list, not a run-on sentence", () => {
+    const doc = buildPolicy({ ...input(["ACCOUNTANT"]), riskActions: ["Do A.", "Do B."] }, 1, "x");
+    expect(doc.sections.find((s) => s.id === "risk-management")?.blocks).toContainEqual({ list: ["Do A.", "Do B."] });
   });
 });

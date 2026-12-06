@@ -196,6 +196,8 @@ model Firm {
   usesCash      Boolean  @default(false)
   crossBorderPct Int?
   sectorOther   String?  // description when the sector is OTHER
+  trainingDueDays Int    @default(14) // days to complete newly assigned training (7–30)
+  profession    String?  // finer than sector (e.g. advocate vs notary); decides supervisor and report route via the Country Pack
   defaultCddScope String @default("full") // scope for new client files: full | identification-only
   // Subscription ended: records stay read-only (archive) until archiveUntil, then retention deletes them.
   status        String    @default("active") // active | paused | suspended (Backoffice) | cancelled
@@ -205,7 +207,7 @@ model Firm {
   plan          String   @default("starter") // solo | starter | custom (src/lib/billing/plans.ts)
   trialEndsOn   String?  // YYYY-MM-DD; no subscription fee before this date
   // Screening limits (adjusted by AMLSyncAI on request, within 1 business day)
-  aiDrafting       Boolean @default(false) // the firm switched on AI drafting (STR narratives, policy text)
+  aiDrafting       Boolean @default(true) // AI drafting allowed (on by default; switch off in Security) (STR narratives, policy text)
   responsibilities Json @default("{}") // AML duty → user ids (Team → Responsibilities)
   txCashThresholdEUR      Int @default(3000) // transaction monitoring: cash at or above this is flagged
   txHighValueThresholdEUR Int @default(50000) // any payment at or above this is flagged
@@ -283,6 +285,8 @@ model User {
   failedLogins  Int       @default(0)
   lockedUntil   DateTime?
   guideHiddenAt DateTime? // dashboard guide dismissed
+  trainingRole  String? // client_facing | compliance_officer | approver | back_office (default from roles)
+  sampleHintHiddenAt DateTime? // dashboard "Load sample data" box closed (only possible while no sample data is loaded)
   emailSummary  String    @default("auto") // auto (weekly for Owner/Compliance Officer, off for others) | weekly | monthly | off
   newsConsent   Boolean? // may AMLSync email AML rule updates and product news? null = not asked yet
   newsConsentAt DateTime?
@@ -346,6 +350,15 @@ model FirmRiskAssessment {
   euCoreVersion   String
   countryProfileVersion Int
   aiSections      Json? // AI-drafted sections and human edits (§11.12)
+  // Run details (BwraRun) [28 Nov 2026]: whether the firm's data in AMLSync is complete, and so which path was used.
+  readiness       String? // COMPLETE | PARTIAL | NONE
+  coveragePct     Int? // firm's estimate of the share of clients in AMLSync (PARTIAL)
+  dataSnapshotAt  DateTime? // when calculated answers were taken from the data
+  dataBasis       Json? // counts behind the snapshot, e.g. { clients: 142, people: 98, companies: 44 }
+  path            String? // A (from data) | B (best knowledge)
+  checkedById     String?   @db.Uuid // Compliance Officer who checked it before management approval
+  checkedAt       DateTime?
+  answerMeta      Json      @default("{}") // per answer (BwraAnswer): source CALCULATED|PREFILLED|USER|NOT_APPLICABLE, calcValue, calcBasis, overrideReason, answeredBy, answeredAt
   approvalId      String?        @unique @db.Uuid
   createdAt       DateTime       @default(now())
 
@@ -974,10 +987,15 @@ model Appointment {
   id        String    @id @default(uuid()) @db.Uuid
   firmId    String    @db.Uuid
   function  String // compliance-manager | compliance-officer
-  userId    String    @db.Uuid
+  userId    String?   @db.Uuid // null while the appointed person hasn't accepted their invitation yet
+  name      String? // invited person's name (set when appointed by invitation)
+  email     String? // invited person's email; linked to their user when they accept
   fromDate  DateTime  @db.Date
   toDate    DateTime? @db.Date
   reason    String? // reason for ending the appointment
+  needsNotice Boolean @default(false) // set when someone appoints or changes the role; the automatic first appointment does not need one
+  notifiedAt DateTime? // the firm marked the supervisor as informed of this appointment (AMLR Art. 11)
+  notifiedBy String?   @db.Uuid
   createdAt DateTime  @default(now())
 
   @@index([firmId])
@@ -998,13 +1016,19 @@ model TrainingModule {
 model TrainingAssignment {
   id          String         @id @default(uuid()) @db.Uuid
   firmId      String         @db.Uuid
-  moduleId    String         @db.Uuid
-  module      TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  moduleId    String?        @db.Uuid // older firm-copied modules; catalogue modules use moduleKey
+  module      TrainingModule? @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  moduleKey   String? // catalogue module, e.g. "essentials", "suspicious:estate", "our_program" [28 Nov 2026]
+  moduleVersion Int?
+  reason      String? // JOINED | ROLE_CHANGE | ANNUAL | CONTENT_CHANGE | MANUAL
+  progress    Json? // where the person is in the module: { section, startedAt }
+  remindedAt  DateTime?
   userId      String         @db.Uuid
   assignedAt  DateTime       @default(now())
   dueOn       DateTime       @db.Date
   completedAt DateTime?
   attestation String? // "I completed this training and understood it" + name
+  completions TrainingCompletion[]
 
   @@unique([moduleId, userId, dueOn])
   @@index([firmId])
@@ -1052,6 +1076,9 @@ model ExternalTraining {
   durationMinutes Int
   attendeeIds     String[] @db.Uuid
   notes           String?
+  mappedModuleKey String? // counts as the refresher for this module, if the Compliance Officer mapped it
+  mappedById      String?  @db.Uuid
+  mappingReason   String?
   createdById     String   @db.Uuid
   createdAt       DateTime @default(now())
 
@@ -1606,4 +1633,58 @@ model HighRiskCountry {
   list      String   @default("EU high-risk third country")
   note      String?
   updatedAt DateTime @default(now())
+}
+
+/// "Report an error" on a Country Pack value (Settings → Country Profile). Reviewed by AMLSync in the Backoffice.
+model CountryPackErrorReport {
+  id          String   @id @default(uuid()) @db.Uuid
+  firmId      String   @db.Uuid
+  userId      String   @db.Uuid
+  memberState String   @db.Char(2)
+  fieldKey    String
+  message     String
+  source      String?
+  status      String   @default("open") // open | fixed | rejected
+  createdAt   DateTime @default(now())
+
+  @@index([status])
+}
+
+/// Evidence of one completed training (immutable): content version, time, quiz score, signed attestation.
+model TrainingCompletion {
+  id                 String             @id @default(uuid()) @db.Uuid
+  firmId             String             @db.Uuid
+  assignmentId       String             @db.Uuid
+  assignment         TrainingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  userId             String             @db.Uuid
+  moduleKey          String
+  moduleVersion      Int
+  moduleTitle        String
+  startedAt          DateTime
+  completedAt        DateTime           @default(now())
+  timeSpentSec       Int
+  score              Int // percent
+  passed             Boolean
+  attestationText    String
+  attestationName    String
+  countryPackVersion Int
+
+  @@index([firmId])
+  @@index([userId])
+}
+
+/// Inspection pack exports (history on /app/inspection-pack): whole pack, summary PDF, or one register.
+model InspectionExport {
+  id            String   @id @default(uuid()) @db.Uuid
+  firmId        String   @db.Uuid
+  type          String // PACK | SUMMARY | REGISTER
+  registerKey   String?
+  periodFrom    DateTime? @db.Date
+  periodTo      DateTime? @db.Date
+  requestedById String   @db.Uuid
+  createdAt     DateTime @default(now())
+  status        String   @default("done")
+  fileSize      Int?
+
+  @@index([firmId])
 }

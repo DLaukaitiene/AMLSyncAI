@@ -4,7 +4,7 @@ import { assess, CONTROL_QUESTIONS, RISK_QUESTIONS, riskAssessmentDoc, type Answ
 const all = (risk: number, control: number): Answers =>
   Object.fromEntries([...RISK_QUESTIONS.map((q) => [q.id, risk]), ...CONTROL_QUESTIONS.map((q) => [q.id, control])]);
 
-describe("firm risk assessment (§11.2)", () => {
+describe("Business Risk Assessment (§11.2)", () => {
   it("covers ML, TF and sanctions evasion and all Annex factor groups", () => {
     const r = assess(all(0, 2), true);
     expect(r.threats.map((t) => t.threat)).toEqual(["ML", "TF", "SE"]);
@@ -45,5 +45,16 @@ describe("firm risk assessment (§11.2)", () => {
     const doc = riskAssessmentDoc({ name: "JIP", sectors: ["ACCOUNTANT"], memberState: "LT" }, a, assess(a, true), { version: 3, date: "2027-07-01", euCoreVersion: "x", countryProfileVersion: 2, status: "Draft" });
     expect(doc.sections.map((s) => s.heading)).toEqual(expect.arrayContaining(["1. Summary", "4. Controls", "5. Action plan"]));
     expect(doc.meta[0]).toMatch(/Version 3 · 2027-07-01/);
+  });
+});
+
+describe("I'm not sure", () => {
+  it("counts on the cautious side (as high) and is named in the document", async () => {
+    const { assess, NOT_SURE, answerText, RISK_QUESTIONS } = await import("./risk-assessment");
+    const none = Object.fromEntries(RISK_QUESTIONS.map((q) => [q.id, 0]));
+    const unsure = { ...none, "c-pep": NOT_SURE };
+    expect(assess(none, true).groups.find((g) => g.group === "Customers")!.inherent).toBe("Low");
+    expect(assess(unsure, true).groups.find((g) => g.group === "Customers")!.inherent).not.toBe("Low");
+    expect(answerText(RISK_QUESTIONS.find((q) => q.id === "c-pep")!, NOT_SURE)).toBe("Not sure (counted as high)");
   });
 });

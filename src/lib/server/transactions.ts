@@ -6,6 +6,13 @@ import { raiseSuspicion } from "./cases";
 import { normalizeFlags, runRules, statusFor, type MonitoringFlag, type RuleContext, type RuleTx } from "@/lib/monitoring/rules";
 import { EU_HIGH_RISK_THIRD_COUNTRIES } from "@/lib/rules/high-risk-countries";
 import { toIsoDate } from "@/lib/rules/dates";
+import { currentProfile } from "./country-profile";
+
+/** The cash limit comes from the Country Profile (Country Pack facts plus any stricter firm value); the old firm setting is only a fallback. */
+export async function cashLimitFor(tx: Tx, firmId: string): Promise<number> {
+  try { return (await currentProfile(tx, firmId)).profile.cashCapEUR; }
+  catch { return (await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { txCashLegalLimitEUR: true } })).txCashLegalLimitEUR; }
+}
 
 type Ctx = { firmId: string; userId: string };
 
@@ -25,7 +32,7 @@ export async function ruleContextFor(tx: Tx, firmId: string, customerId: string,
   const from = new Date(Date.parse(date) - 366 * 86_400_000), to = new Date(Date.parse(date) + 31 * 86_400_000);
   const history = await tx.transaction.findMany({ where: { customerId, date: { gte: from, lte: to }, ...(excludeId ? { id: { not: excludeId } } : {}) } });
   return {
-    settings: { cashThresholdEUR: firm.txCashThresholdEUR, cashLegalLimitEUR: firm.txCashLegalLimitEUR, highValueThresholdEUR: firm.txHighValueThresholdEUR, occasionalThresholdEUR: 10_000, rulesOff: firm.txRulesOff ?? [] },
+    settings: { cashThresholdEUR: Math.min(firm.txCashThresholdEUR, 3_000), cashLegalLimitEUR: await cashLimitFor(tx, firmId), highValueThresholdEUR: firm.txHighValueThresholdEUR, occasionalThresholdEUR: 10_000, rulesOff: firm.txRulesOff ?? [] },
     highRiskCountries: highRisk ?? (await highRiskCountrySet()),
     kycComplete,
     clientHighRisk: files.some((f) => f.riskAssessments[0]?.final === "HIGH"),

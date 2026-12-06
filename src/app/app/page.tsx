@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
-import { BellRing, ShieldCheck, UserPlus } from "lucide-react";
+import { readinessChecks } from "@/lib/server/readiness";
+import { BellRing, ShieldCheck, UserPlus, X } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -11,13 +12,17 @@ import { RiskChip, StatusChip } from "@/components/chips";
 import { adminDb } from "@/lib/server/db";
 import { firmObligations } from "@/lib/server/obligations";
 import { OBLIGATION_BOXES, OBLIGATIONS } from "@/lib/obligations/catalog";
-import { obligationSummary } from "@/lib/obligations/evaluate";
+import { byCompletion, obligationSummary } from "@/lib/obligations/evaluate";
 import { ObligationBox, ObligationItem } from "@/components/obligations";
 import { AppointInline } from "@/components/appoint-inline";
-import { appointAction } from "@/app/app/firm/records-actions";
+import { appointAction, inviteAndAppointAction } from "@/app/app/firm/records-actions";
+import { InviteAppoint } from "@/components/invite-appoint";
+import { ROLE_HELP } from "@/components/role-help";
 import { newsConsentAction } from "./settings/email/actions";
 import { hasSampleData } from "@/lib/server/sample-data";
-import { loadSampleAction, removeSampleAction } from "./sample-actions";
+import { calculate } from "@/lib/server/bwra-calc";
+import { QUESTIONS, type Meta } from "@/lib/firm/bwra";
+import { loadSampleAction, removeSampleAction, setSampleHintAction } from "./sample-actions";
 import { ActionButton } from "@/components/action-button";
 import { screeningUsage } from "@/lib/server/screening-limits";
 import { ScreeningUsage } from "@/components/screening-usage";
@@ -75,18 +80,32 @@ export default async function Dashboard() {
       userNames: new Map(users.map((u) => [u.id, u.name])),
       timeline: await tx.task.findMany({ where: { ...taskWhere, dueOn: { lte: new Date(addCalendarDays(today, 30)) } }, orderBy: { dueOn: "asc" }, take: 8 }),
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
+      readiness: can(r, "approve.compliance") ? await readinessChecks(tx, s.firm.id) : null,
       usage: await screeningUsage(tx, s.firm.id),
       sample: await hasSampleData(tx),
+      // A calculated risk-assessment answer moved to another band since approval → suggest a review.
+      riskDrift: seeStaff ? await (async () => {
+        const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE", path: "A" }, orderBy: { version: "desc" }, select: { answerMeta: true } });
+        if (!ra) return [] as string[];
+        const meta = ra.answerMeta as unknown as Meta;
+        const now = await calculate(tx);
+        return QUESTIONS.filter((q) => meta[q.key]?.calcValue !== undefined && now[q.key]?.sufficient && JSON.stringify(meta[q.key].calcValue) !== JSON.stringify(now[q.key].value)).map((q) => q.label);
+      })() : [],
+      uninformed: seeStaff ? await tx.appointment.findMany({ where: { toDate: null, notifiedAt: null, needsNotice: true }, select: { id: true, function: true, userId: true, name: true } }) : [],
     };
   });
   const riskTotal = data.risk.HIGH + data.risk.MEDIUM + data.risk.LOW;
   const card = "rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]";
-  const me = await adminDb.user.findUnique({ where: { id: s.user.id }, select: { newsConsent: true } });
+  const me = await adminDb.user.findUnique({ where: { id: s.user.id }, select: { newsConsent: true, sampleHintHiddenAt: true } });
   const ob = data.obligations;
-  const sum = obligationSummary(ob.statuses);
+  const onDashboard = new Set(OBLIGATION_BOXES.flatMap((b) => b.ids));
+  const sum = obligationSummary(ob.statuses.filter((x) => onDashboard.has(x.id)));
   const statusOf = new Map(ob.statuses.map((x) => [x.id, x]));
   const canAppoint = can(r, "approve.management");
-  // Everything that needs a person now, in one list.
+  // Everything that needs a person now, in one list: red = overdue or a possible breach, amber = waiting
+  // for someone or due within 30 days. One-off setup duties (appointing a Compliance Officer, writing the
+  // risk assessment for the first time, Country Profile) stay in the obligations section below.
+  const oi = ob.input;
   const attention: { key: string; text: React.ReactNode; href: string; tone: "red" | "amber" }[] = [
     ...data.pendingHits.map((a) => {
       const f = data.alertFiles.get(a.partyId);
@@ -98,8 +117,24 @@ export default async function Dashboard() {
     ...data.reviewQueue.map((f) => ({ key: f.id, tone: "red" as const, href: `/app/clients/${f.id}`, text: <><strong>{f.party.displayName}</strong> · client review overdue since {toIsoDate(f.nextRefreshOn!)} ({f.status === "EDD" ? "high risk: yearly" : "every 5 years"})</> })),
     ...(data.reviewQueueCount > data.reviewQueue.length ? [{ key: "more-reviews", tone: "red" as const, href: "/app/clients?status=overdue", text: <>{data.reviewQueueCount - data.reviewQueue.length} more overdue client reviews</> }] : []),
     ...(data.overdue ? [{ key: "deadlines", tone: "red" as const, href: "/app/calendar", text: <><strong>{data.overdue} deadline(s)</strong> passed</> }] : []),
-    ...(!data.setup.billing && seeStaff ? [{ key: "billing", tone: "amber" as const, href: "/app/billing#invoice-details", text: <>Add your invoice details before your first invoice</> }] : []),
-    ...(!data.setup.team && seeStaff ? [{ key: "team", tone: "amber" as const, href: "/app/team", text: <>Invite your colleagues so each has their own sign-in</> }] : []),
+    ...(oi.clientsStale ? [{ key: "stale", tone: "red" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsStale} client file(s)</strong> in progress for more than 30 days</> }] : []),
+    ...(seeStaff && oi.whistleblowingLate ? [{ key: "wb-late", tone: "red" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingLate} whistleblowing report(s)</strong> not acknowledged within 7 days</> }] : []),
+    ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
+    // Amber: waiting for someone, or due soon.
+    ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
+    ...data.uninformed.map((x) => ({ key: `inform-${x.id}`, tone: "amber" as const, href: `/app/firm/governance/notify/${x.id}`, text: <>Inform your supervisor: <strong>{(x.userId ? data.userNames.get(x.userId) : null) ?? x.name ?? "someone"}</strong> is your {x.function === "compliance-officer" ? "Compliance Officer" : "Compliance Manager"}</> })),
+    ...(oi.highRiskOrPepAwaitingApproval ? [{ key: "hr-approval", tone: "amber" as const, href: "/app/clients?risk=HIGH", text: <><strong>{oi.highRiskOrPepAwaitingApproval} high-risk or PEP client(s)</strong> waiting for senior management approval</> }] : []),
+    ...(oi.clientsInProgress - oi.clientsStale > 0 ? [{ key: "in-progress", tone: "amber" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsInProgress - oi.clientsStale} client file(s)</strong> not yet decided: finish the checks before you start work</> }] : []),
+    ...(oi.internalReportsOpen ? [{ key: "internal-reports", tone: "amber" as const, href: "/app/cases", text: <><strong>{oi.internalReportsOpen} internal suspicion report(s)</strong> to decide</> }] : []),
+    ...(oi.reportDrafts ? [{ key: "report-drafts", tone: "amber" as const, href: "/app/reports", text: <><strong>{oi.reportDrafts} report(s)</strong> drafted but not yet sent</> }] : []),
+    ...(seeStaff && oi.whistleblowingUnacknowledged - oi.whistleblowingLate > 0 ? [{ key: "wb", tone: "amber" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingUnacknowledged - oi.whistleblowingLate} whistleblowing report(s)</strong> to acknowledge</> }] : []),
+    ...(canAppoint && oi.riskAssessmentDraft && !oi.riskAssessmentInForce ? [{ key: "ra-draft", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Business Risk Assessment draft waiting for management approval</> }] : []),
+    ...(canAppoint && oi.policyDraft && !oi.policyInForce ? [{ key: "policy-draft", tone: "amber" as const, href: "/app/firm/policies", text: <>AML Program draft waiting for management approval</> }] : []),
+    ...(oi.reviewsDue30 ? [{ key: "reviews-soon", tone: "amber" as const, href: "/app/clients?status=refresh", text: <><strong>{oi.reviewsDue30} client review(s)</strong> due in the next 30 days</> }] : []),
+    ...(data.due30 ? [{ key: "deadlines-soon", tone: "amber" as const, href: "/app/calendar", text: <><strong>{data.due30} deadline(s)</strong> in the next 30 days</> }] : []),
+    ...(seeStaff && oi.staffWithoutTraining ? [{ key: "untrained", tone: "amber" as const, href: "/app/team/training", text: <><strong>{oi.staffWithoutTraining} colleague(s)</strong> without AML training in the last 12 months</> }] : []),
+    ...(seeStaff && oi.integrityDue ? [{ key: "integrity", tone: "amber" as const, href: "/app/firm/integrity", text: <><strong>{oi.integrityDue} integrity declaration(s)</strong> due</> }] : []),
+    ...(can(r, "records.purge") && oi.retentionDue ? [{ key: "retention", tone: "amber" as const, href: "/app/records", text: <><strong>{oi.retentionDue} client file(s)</strong> past the 5-year retention period: review for deletion</> }] : []),
   ];
 
   return (
@@ -122,9 +157,15 @@ export default async function Dashboard() {
         </section>
       )}
 
-      {seeStaff && (data.sample || data.total === 0) && (
-        <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${data.sample ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-dashed border-border"}`} data-testid="sample-data">
-          <p>{data.sample ? <><strong>Sample data is loaded.</strong> The clients and case marked &ldquo;(sample)&rdquo; are made up, so you can try everything safely. Remove them before you add real clients.</> : <><strong>New here?</strong> Load sample data to see how the app works: made-up clients, a company with owners, and a case with payments that raise red flags.</>}</p>
+      {seeStaff && (data.sample || (data.total === 0 && !me?.sampleHintHiddenAt)) && (
+        <section className={`relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${data.sample ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-dashed border-border pr-10"}`} data-testid="sample-data">
+          {/* Can be closed only while no sample data is loaded; it can be loaded later from Settings → Sample Data. */}
+          {!data.sample && (
+            <form action={setSampleHintAction.bind(null, true)} className="absolute right-2 top-2">
+              <button type="submit" aria-label="Close" title="Close. You can load sample data later in Settings → Sample Data." className="rounded-full p-1 text-muted hover:bg-surface hover:text-foreground" data-testid="sample-data-close"><X aria-hidden className="h-4 w-4" /></button>
+            </form>
+          )}
+          <p>{data.sample ? <><strong>Sample data is loaded.</strong> The clients and cases are made up and marked &ldquo;sample&rdquo;, so you can safely try the app out. We recommend removing them before adding real clients.</> : <><strong>New here?</strong> Load sample data to see how the app works: made-up clients, a company with owners, and a case with payments that raise red flags.</>}</p>
           {data.sample ? <ActionButton action={removeSampleAction}>Remove sample data</ActionButton> : <ActionButton action={loadSampleAction} variant="primary">Load sample data</ActionButton>}
         </section>
       )}
@@ -133,20 +174,26 @@ export default async function Dashboard() {
 
       {/* Key numbers */}
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="metrics">
-        {([
-          ["Clients", String(data.total), "/app/clients", "Active client files"],
-          ["Not yet decided", String(data.pendingReviews), "/app/clients?status=open", "Client files in progress"],
-          ["Up to date", data.portfolioHealth == null ? "—" : `${data.portfolioHealth}%`, "/app/clients?status=accepted", "Clients with complete, current checks"],
-          ["High risk", String(data.risk.HIGH), "/app/risk-assessments?risk=HIGH", riskTotal ? `${data.risk.MEDIUM} medium · ${data.risk.LOW} low` : "Clients rated high risk"],
-        ] as const).map(([label, value, href, hint]) => (
-          <li key={label}>
-            <Link href={href} className="block h-full rounded-2xl border border-border bg-surface p-4 hover:border-accent">
-              <span className="block text-sm text-muted">{label}</span>
-              <span className={`block font-[family-name:var(--font-heading)] text-3xl font-extrabold ${label === "High risk" && value !== "0" ? "text-red-700 dark:text-red-300" : ""}`}>{value}</span>
-              <span className="block text-xs text-muted">{hint}</span>
-            </Link>
-          </li>
-        ))}
+        {(() => {
+          // Number colour = how urgent: red needs action now, orange/amber needs work soon, black (default) is fine.
+          const tone = { red: "text-red-700 dark:text-red-300", orange: "text-orange-600 dark:text-orange-300", amber: "text-amber-600 dark:text-amber-300", ok: "" };
+          const health = data.portfolioHealth;
+          const cards: [string, string, string, string, string][] = [
+            ["Clients", String(data.total), "/app/clients", "Active client files", tone.ok],
+            ["Not yet decided", String(data.pendingReviews), "/app/clients?status=open", "Client files in progress", data.pendingReviews > 0 ? tone.amber : tone.ok],
+            ["Up to date", health == null ? "—" : `${health}%`, "/app/clients?status=accepted", "Clients with complete, current checks", health == null || health === 100 ? tone.ok : health >= 80 ? tone.amber : health >= 50 ? tone.orange : tone.red],
+            ["High risk", String(data.risk.HIGH), "/app/clients?risk=HIGH", riskTotal ? `${data.risk.MEDIUM} medium · ${data.risk.LOW} low` : "Clients rated high risk", data.risk.HIGH > 0 ? tone.red : tone.ok],
+          ];
+          return cards.map(([label, value, href, hint, cls]) => (
+            <li key={label}>
+              <Link href={href} className="block h-full rounded-2xl border border-border bg-surface p-4 hover:border-accent">
+                <span className="block text-sm text-muted">{label}</span>
+                <span className={`block font-[family-name:var(--font-heading)] text-3xl font-extrabold ${cls}`}>{value}</span>
+                <span className="block text-xs text-muted">{hint}</span>
+              </Link>
+            </li>
+          ));
+        })()}
       </ul>
 
       {/* Needs your attention */}
@@ -166,12 +213,27 @@ export default async function Dashboard() {
         )}
       </section>
 
+      {data.readiness && (() => {
+        const ok = data.readiness.filter((c) => c.status === "OK").length, n = data.readiness.length;
+        const gaps = data.readiness.filter((c) => c.status !== "OK").sort((a, b) => (a.status === "FAIL" ? 0 : 1) - (b.status === "FAIL" ? 0 : 1)).slice(0, 2);
+        return (
+          <section className={`${card} space-y-2`} data-testid="readiness-card">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Inspection readiness</h2>
+              <span className="text-sm font-semibold">{ok === n ? <span className="text-green-700 dark:text-green-400">Ready for inspection ✓</span> : `${ok} of ${n} ready`}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden><div className="h-full bg-green-600" style={{ width: `${(ok / n) * 100}%` }} /></div>
+            {gaps.length > 0 && <ul className="space-y-1 text-sm">{gaps.map((g) => <li key={g.key}><strong>{g.label}:</strong> {g.finding} · <Link href={g.fixUrl} className="text-accent underline">Fix →</Link></li>)}</ul>}
+            <Link href="/app/inspection-pack" className="inline-flex text-sm font-semibold text-accent underline">Open Inspection pack</Link>
+          </section>
+        );
+      })()}
+
       {/* Your obligations */}
       <section aria-labelledby="obligations" className="space-y-3" data-testid="obligations">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="obligations" className="text-2xl">Your obligations</h2>
-            <p className="text-sm text-muted"><strong className="text-foreground">{sum.done} of {sum.total}</strong> in order{sum.overdue ? <> · <strong className="text-red-800 dark:text-red-300">{sum.overdue} need action now</strong></> : null}{sum.todo ? ` · ${sum.todo} to do` : ""}. Each line is a duty the AML rules give your firm: press <span aria-hidden>(?)</span> for what it means, and the link below it to do it.</p>
           </div>
           <Link href="/app/obligations" className="text-sm text-accent underline">All obligations explained</Link>
         </div>
@@ -180,15 +242,17 @@ export default async function Dashboard() {
         </div>
         {(() => {
           const box = (b: (typeof OBLIGATION_BOXES)[number]) => (
-            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending"].includes(statusOf.get(id)!.state)).length}>
-              {b.ids.map((id) => {
+            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length}>
+              {b.ids.map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
                 const o = OBLIGATIONS.find((x) => x.id === id)!;
                 return (
                   <ObligationItem key={id} o={o} status={statusOf.get(id)!}>
                     {id === "compliance-officer" && canAppoint && (!ob.input.complianceOfficer || !ob.input.responsibleManager) && (
                       <div className="mt-2 space-y-2">
-                        {!ob.input.complianceOfficer && <AppointInline staff={ob.input.staff} action={appointAction.bind(null, "compliance-officer")} label="Compliance Officer" current={ob.input.complianceOfficer} />}
-                        {!ob.input.responsibleManager && <AppointInline staff={ob.input.staff} action={appointAction.bind(null, "compliance-manager")} label="Responsible manager (management body)" current={ob.input.responsibleManager} />}
+                        {!ob.input.complianceOfficer && <AppointInline staff={ob.input.staff} action={appointAction.bind(null, "compliance-officer")} label="Compliance Officer" current={ob.input.complianceOfficer} help={ROLE_HELP["compliance-officer"]} />}
+                        {!ob.input.complianceOfficer && <InviteAppoint action={inviteAndAppointAction.bind(null, "compliance-officer")} label="Compliance Officer" />}
+                        {!ob.input.responsibleManager && <AppointInline staff={ob.input.staff} action={appointAction.bind(null, "compliance-manager")} label="Compliance Manager" current={ob.input.responsibleManager} help={ROLE_HELP["compliance-manager"]} />}
+                        {!ob.input.responsibleManager && <InviteAppoint action={inviteAndAppointAction.bind(null, "compliance-manager")} label="Compliance Manager" />}
                       </div>
                     )}
                   </ObligationItem>

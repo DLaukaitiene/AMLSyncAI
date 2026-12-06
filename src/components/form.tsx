@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, useActionState, useContext, useId, useState, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useId, useRef, useState, type ReactNode } from "react";
 import { countryName, countryOptions, normalizeCountries, normalizeCountry } from "@/lib/geo/countries";
 
 export type ActionState = { error?: string; fieldErrors?: Record<string, string[]>; message?: string; data?: unknown } | null;
@@ -22,6 +22,11 @@ export function ActionForm({
   render?: (state: ActionState) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  // Actions with consequences answer { data: { confirm: "what will happen" } } first: we show that warning and
+  // send the same form again with confirmed=yes when the person confirms (no re-authentication anywhere) [28 Nov 2026].
+  const last = useRef<FormData | null>(null);
+  const [dismissed, setDismissed] = useState<ActionState>(null);
+  const confirm = state && state !== dismissed ? (state.data as { confirm?: string } | undefined)?.confirm : undefined;
   return (
     <Ctx.Provider value={state}>
      <PendingCtx.Provider value={pending}>
@@ -33,44 +38,43 @@ export function ActionForm({
           e.preventDefault();
           // Include the clicked button's name/value (e.g. intent=save vs intent=submit).
           const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+          last.current = fd;
           startTransition(() => formAction(fd));
         }}
         className={className ?? "space-y-4"}
         noValidate
       >
+        {children}
+        {render?.(state)}
+        {/* Messages always go below, on a line of their own, so nothing the person just clicked moves [28 Nov 2026]. */}
         {state?.error && (
-          <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+          <p role="alert" className="col-span-full w-full basis-full rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
             {state.error}
           </p>
         )}
         {state?.message && (
-          <p role="status" className="rounded border border-border px-3 py-2 text-sm">
+          <p role="status" className="col-span-full w-full basis-full rounded border border-border bg-background px-3 py-2 text-sm">
             {state.message}
           </p>
         )}
-        {children}
-        {render?.(state)}
+        {confirm && (
+          <div role="alertdialog" aria-label="Please confirm" className="col-span-full w-full basis-full space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="confirm-box">
+            <p>{confirm}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={pending} className="rounded-full bg-brand px-4 py-1.5 font-semibold text-brand-ink hover:brightness-105 disabled:opacity-60"
+                onClick={() => {
+                  const fd = new FormData();
+                  for (const [k, v] of last.current?.entries() ?? []) fd.append(k, v);
+                  fd.set("confirmed", "yes");
+                  startTransition(() => formAction(fd));
+                }}>{pending ? "Working…" : "Confirm"}</button>
+              <button type="button" className="rounded-full border border-current/30 px-4 py-1.5" onClick={() => setDismissed(state)}>Cancel</button>
+            </div>
+          </div>
+        )}
       </form>
      </PendingCtx.Provider>
     </Ctx.Provider>
-  );
-}
-
-/** "?" button that shows or hides a field's grey hint. The hint stays in the page for screen readers. */
-function HintButton({ open, onToggle, controls, label }: { open: boolean; onToggle: () => void; controls: string; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-controls={controls}
-      // Generic name on purpose: a name containing the field label would also match getByLabel(label).
-      aria-label="Show help"
-      title={`Help: ${label}`}
-      className="ml-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-border align-middle text-[10px] font-normal text-muted hover:border-accent hover:text-accent"
-    >
-      ?
-    </button>
   );
 }
 
@@ -104,7 +108,6 @@ export function Field({
 }) {
   const id = useId();
   const state = useContext(Ctx);
-  const [hintOpen, setHintOpen] = useState(false);
   const errors = state?.fieldErrors?.[name];
   const describedBy = [hint ? `${id}-hint` : null, errors ? `${id}-err` : null].filter(Boolean).join(" ") || undefined;
   return (
@@ -114,7 +117,6 @@ export function Field({
           {label}
           {required && <span aria-hidden="true" className="text-muted"> *</span>}
         </label>
-        {hint && <HintButton open={hintOpen} onToggle={() => setHintOpen((o) => !o)} controls={`${id}-hint`} label={label} />}
       </div>
       {children ? (
         <div id={id}>{children}</div>
@@ -139,7 +141,7 @@ export function Field({
         </datalist>
       )}
       {hint && (
-        <p id={`${id}-hint`} hidden={!hintOpen} className="text-xs text-muted">
+        <p id={`${id}-hint`} className="text-xs text-muted">
           {hint}
         </p>
       )}
@@ -194,6 +196,7 @@ export function CountryField({
   required,
   multiple,
   euFirst,
+  euOnly,
 }: {
   label: string;
   name: string;
@@ -202,6 +205,8 @@ export function CountryField({
   required?: boolean;
   multiple?: boolean;
   euFirst?: boolean;
+  /** Only the 27 EU member states in the list. */
+  euOnly?: boolean;
 }) {
   const id = useId();
   const listId = `${id}-countries`;
@@ -210,7 +215,6 @@ export function CountryField({
   const initial = normalizeCountries(defaultValue ?? []);
   const [values, setValues] = useState<string[]>(initial);
   const [draft, setDraft] = useState(multiple ? "" : initial[0] ? label(initial[0]) : "");
-  const [hintOpen, setHintOpen] = useState(false);
   const describedBy = [`${id}-hint`, errors ? `${id}-err` : null].filter(Boolean).join(" ");
   const add = () => {
     const v = normalizeCountry(draft);
@@ -225,10 +229,9 @@ export function CountryField({
           {text}
           {required && <span aria-hidden="true" className="text-muted"> *</span>}
         </label>
-        <HintButton open={hintOpen} onToggle={() => setHintOpen((o) => !o)} controls={`${id}-hint`} label={text} />
       </div>
       <datalist id={listId}>
-        {countryOptions(euFirst).map((c) => <option key={c.code} value={c.name} />)}
+        {countryOptions(euFirst).filter((c) => !euOnly || c.eu).map((c) => <option key={c.code} value={c.name} />)}
       </datalist>
       {multiple ? (
         <>
@@ -277,7 +280,7 @@ export function CountryField({
           <input type="hidden" name={name} value={normalizeCountry(draft) ?? ""} />
         </>
       )}
-      <p id={`${id}-hint`} hidden={!hintOpen} className="text-xs text-muted">
+      <p id={`${id}-hint`} className="text-xs text-muted">
         {hint ?? "Pick from the list, or type the name if it isn't listed."}
       </p>
       {errors?.map((e) => (
@@ -320,7 +323,6 @@ export function SelectWithOther({
   const state = useContext(Ctx);
   const errors = [...(state?.fieldErrors?.[name] ?? []), ...(state?.fieldErrors?.[`${name}Other`] ?? [])];
   const [value, setValue] = useState(defaultValue ?? "");
-  const [hintOpen, setHintOpen] = useState(false);
   const cls = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
   return (
     <div className="space-y-1">
@@ -329,7 +331,6 @@ export function SelectWithOther({
           {text}
           {required && <span aria-hidden="true" className="text-muted"> *</span>}
         </label>
-        {hint && <HintButton open={hintOpen} onToggle={() => setHintOpen((o) => !o)} controls={`${id}-hint`} label={text} />}
       </div>
       <select id={id} name={name} value={value} onChange={(e) => setValue(e.target.value)} required={required} className={cls} aria-invalid={errors.length ? true : undefined} aria-describedby={hint ? `${id}-hint` : undefined}>
         {placeholder !== undefined && <option value="" disabled={required}>{placeholder}</option>}
@@ -347,7 +348,7 @@ export function SelectWithOther({
           className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm focus:outline-2 focus:outline-accent"
         />
       )}
-      {hint && <p id={`${id}-hint`} hidden={!hintOpen} className="text-xs text-muted">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
       {errors.map((e) => <p key={e} className="text-xs text-red-700 dark:text-red-300">{e}</p>)}
     </div>
   );

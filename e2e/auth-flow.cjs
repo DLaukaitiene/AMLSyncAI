@@ -9,6 +9,7 @@ function b32d(s){let bits=0,v=0,o=[];for(const c of s.replace(/\s/g,'')){v=(v<<5
 function totp(secret, offset=0){const ctr=Math.floor(Date.now()/30000)+offset;const b=Buffer.alloc(8);b.writeBigUInt64BE(BigInt(ctr));const h=crypto.createHmac('sha1',b32d(secret)).update(b).digest();const o=h[h.length-1]&15;return String((h.readUInt32BE(o)&0x7fffffff)%1e6).padStart(6,'0');}
 async function lastMail(page, to){await page.goto(BASE+'/dev/mailbox');const t=await page.locator(`article[data-to="${to}"] pre`).first().innerText();return t.match(/http\S+/)[0];}
 const log=(...a)=>console.log('✔',...a);
+const { submit } = require('./helpers.cjs');
 
 (async()=>{
   const b = await chromium.launch();
@@ -20,8 +21,8 @@ const log=(...a)=>console.log('✔',...a);
   // 1. Free email refused
   await p.goto(BASE+'/signup');
   const fill = async (data) => { for (const [l,v] of Object.entries(data)) await p.getByLabel(l, {exact:true}).fill(v); };
-  await fill({'Invitation code *':process.env.CODE,'Company name *':'Jonaitis ir partneriai','Your name *':'Anna Jonaitė','Company email *':'anna@gmail.com','Password *':'correct horse battery staple'});
-  await p.getByLabel('Country where your firm is established').fill('LT'); await p.locator('select[name=sector]').selectOption('ACCOUNTANT');
+  await fill({'Invitation code *':process.env.CODE,'Company name *':'Jonaitis ir partneriai','Your name *':'Anna Jonaitė','Company email *':'anna@gmail.com','Password *':'correct horse battery staple','Number of staff (including you) *':'1'});
+  await p.getByLabel('EU country where your firm is established').fill('LT'); await p.locator('select[name=sector]').selectOption('ACCOUNTANT');
   await p.getByRole('button',{name:'Create account'}).click();
   await p.getByText('Free email providers are not accepted').first().waitFor();
   log('free email refused');
@@ -60,23 +61,19 @@ const log=(...a)=>console.log('✔',...a);
   log('MFA on,', recovery.length, 'recovery codes');
   await p.getByRole('link',{name:/continue/}).click();
   await p.getByRole('heading',{name:'Dashboard'}).waitFor();
-  await p.getByTestId('obligation-national-rules').getByText(/required items? missing/).waitFor();
-  log('dashboard shows country-profile checklist');
+  // Lithuania: AMLSync's Country Pack supplies the authorities, so nothing required is missing.
+  if ((await p.getByTestId('obligation-national-rules').getAttribute('data-state')) !== 'done') throw new Error('country pack should complete the country profile duty');
+  log('dashboard: country profile complete from the Country Pack');
   
 
-  // 6. Country profile: relaxing rejected, tightening saved
+  // 6. Country profile: Lithuania's national values are locked facts with "Report an error"
   await p.goto(BASE+'/app/settings/country-profile');
-  await p.getByLabel('Cash cap (EUR)').fill('15000');
-  await p.getByRole('button',{name:'Save new version'}).click();
-  await p.getByText('cannot exceed the EU cap').first().waitFor(); log('cash cap 15,000 rejected');
-  await p.getByLabel('Cash cap (EUR)').fill('5000');
-  await p.getByLabel('FIU name').fill('FNTT');
-  await p.getByLabel('FIU reporting channel').fill('https://www.fntt.lt');
-  await p.getByLabel('Public holidays').fill('2027-12-24\n2027-12-25');
-  await p.getByRole('button',{name:'Save new version'}).click();
-  await p.getByText('Saved as version 2').first().waitFor();
-  log('country profile v2:', await p.getByText('Saved as version 2').first().innerText());
-  
+  if ((await p.getByTestId('pack-authority').count()) < 4) throw new Error('country pack authorities not shown');
+  await p.getByRole('heading', { name: 'Cash limit' }).waitFor();
+  if (await p.getByLabel('Cash limit (EUR)').count()) throw new Error('Lithuanian cash limit should be locked');
+  await p.getByText('days in 2026').waitFor();
+  await submit(p, 'Save and confirm', /Confirmed \(version 2\)|No changes to save/);
+  log('country profile: national values locked');
 
   // 7. Invite: other domain refused, same domain ok
   await p.goto(BASE+'/app/team');

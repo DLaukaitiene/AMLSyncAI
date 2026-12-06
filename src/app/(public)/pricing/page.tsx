@@ -19,8 +19,8 @@ const INCLUDED = [
   "Risk scoring, enhanced due diligence and approvals",
   "Client portal: clients fill in their details and sign",
   "Cases, transaction monitoring and FIU reporting",
-  "AML policy, firm risk assessment and training records",
-  "Audit trail, supervisor file and review pack",
+  "AML Program, Business Risk Assessment and training records",
+  "Audit trail, Inspection pack and review pack",
   "Data stored in the EU, two-factor sign-in for everyone",
 ];
 
@@ -38,7 +38,7 @@ export default async function Pricing() {
     { icon: Fingerprint, title: "Identity check", price: eur(pr?.idv), text: "National eID or ID document with its chip, liveness and face match. If the client uses Smart-ID or Mobile-ID, the lower price applies and the difference comes back as credit." },
     { icon: ShieldCheck, title: "PEP, sanctions and adverse-media screening", price: eur(pr?.screen), text: "A deeper check with our provider, on top of the EU and UN list screening that is always included." },
     { icon: Building2, title: "Company register: company and status", price: eur(pr?.kybLite), text: "Official identifiers, status, legal form, address and officers." },
-    { icon: Building2, title: "Company register: full ownership", price: eur(pr?.kybFull("LT")), text: "Adds shareholders and beneficial owners (Lithuanian companies; registers in other countries may differ). If the register has no owner data, you pay the lower price." },
+    { icon: Building2, title: "Company register: full ownership", price: eur(pr?.kybFull("LT")), text: "Adds shareholders and beneficial owners (where the national company register provides them; registers differ by country). If the register has no owner data, you pay the lower price." },
   ];
   const rows: [string, string, string, string][] = [
     ["Users", `Up to ${PLANS.solo.users}`, `Up to ${PLANS.starter.users}`, "Agreed with you"],
@@ -52,7 +52,7 @@ export default async function Pricing() {
     ["How am I billed?", `Once a month, by invoice: the plan fee plus the paid checks you used. Pay by bank transfer within ${PAYMENT_TERMS_DAYS} days. Each check has a statement with your client reference, so you can re-bill it to the client.`],
     ["What if a check fails or expires?", "You're not charged. A check that delivers less than ordered (for example, no owner data in the register) is charged at the lower price."],
     ["Why can the check prices change?", "Our provider charges in US dollars. We convert at the European Central Bank's daily rate and add a fixed margin, so prices move by a few cents at most."],
-    ["Is VAT included?", "No, prices are excluding VAT. Lithuanian firms pay 21% VAT. Firms in other EU countries with a valid VAT number are invoiced under the reverse charge."],
+    ["Is VAT included?", "No, prices are excluding VAT. 21% VAT is added, except for firms in other EU countries with a valid VAT number are invoiced under the reverse charge."],
     ["What happens if we stop?", "Your records stay available read-only for as long as AML law requires you to keep them, so you can still show them to a supervisor. You can download everything at any time."],
   ];
 

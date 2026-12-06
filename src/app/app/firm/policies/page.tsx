@@ -7,6 +7,11 @@ import { ActionButton } from "@/components/action-button";
 import { DocView } from "@/components/doc-view";
 import { acknowledgeAction, aiSectionAction, approvePolicyAction, editSectionAction, generatePoliciesAction } from "../actions";
 import { aiForFirm } from "@/lib/server/ai";
+import { GenerateProgram, type SourceCheck } from "@/components/generate-program";
+import { currentProfile } from "@/lib/server/country-profile";
+import { setupChecklist } from "@/lib/rules/country-profile";
+import { programChanges } from "@/lib/server/program-changes";
+import Link from "next/link";
 
 export default async function PoliciesPage() {
   const s = await requireUser();
@@ -17,15 +22,35 @@ export default async function PoliciesPage() {
     return rows.map((r) => ({ ...r, doc: r.content as unknown as GeneratedDoc, missingAck: users.filter((u) => !r.acknowledgements.some((a) => a.userId === u.id)).map((u) => u.name), mine: r.acknowledgements.some((a) => a.userId === s.user.id) }));
   });
   const edit = can(s.user.roles, "approve.compliance");
+  const changes = await withTenant(s.firm.id, (tx) => programChanges(tx, s.firm.id));
+  // What the AML Program is written from, with a quick status for each (shown before generating).
+  const sources: SourceCheck[] = await withTenant(s.firm.id, async (tx) => {
+    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, services: true, size: true } });
+    const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
+    let missing = 0;
+    try { missing = setupChecklist((await currentProfile(tx, s.firm.id)).profile).filter((c) => c.status === "required-missing").length; } catch { missing = 1; }
+    return [
+      { key: "firm", label: "Company Profile", href: "/app/settings/company-profile", linkText: "Settings → Company Profile", warn: !firm.sectors.length || firm.size == null,
+        detail: `Sectors: ${firm.sectors.length ? firm.sectors.length : "none"} · services: ${firm.services.length || "none"} · staff: ${firm.size ?? "not given"}` },
+      { key: "ra", label: "Business Risk Assessment", href: "/app/firm/risk-assessment", linkText: "Business Risk Assessment", warn: !ra,
+        detail: ra ? `Version ${ra.version} in force` : "Not approved yet: the AML Program will use default answers" },
+      { key: "country", label: "Country Profile", href: "/app/settings/country-profile", linkText: "Settings → Country Profile", warn: missing > 0,
+        detail: missing ? `${missing} required item(s) missing` : "Complete" },
+    ];
+  });
   const inForce = docs.filter((d) => d.status === "IN_FORCE");
   const drafts = docs.filter((d) => d.status === "DRAFT");
   return (
     <div className="max-w-4xl space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">AML Program</h1>
-        <p className="text-sm text-muted">Generated from your firm profile, risk assessment and Country Profile. The policy needs management approval; procedures need at least the compliance manager.</p>
-      </div>
-      {edit && <ActionButton action={generatePoliciesAction} variant="primary">{drafts.length ? "Regenerate drafts" : "Generate new version"}</ActionButton>}
+      <h1 className="text-3xl">AML Program</h1>
+      {changes.length > 0 && (
+        <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="program-out-of-date">
+          <p className="font-semibold">Changed since this AML Program was approved:</p>
+          <ul className="list-disc pl-5">{changes.map((c) => <li key={c.key}><Link href={c.href} className="underline">{c.text}</Link></li>)}</ul>
+          <p>{edit ? "Generate a new version below and approve it." : "The Owner or Compliance Officer needs to generate a new version."}</p>
+        </div>
+      )}
+      {edit && <GenerateProgram action={generatePoliciesAction} label={drafts.length ? "Regenerate drafts" : "Generate new version"} sources={sources} />}
 
       {inForce.map((d) => (
         <section key={d.id} className="space-y-3 rounded-xl border border-border p-4">

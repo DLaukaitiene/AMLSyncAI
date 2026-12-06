@@ -49,8 +49,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await c.getByLabel("6-digit code *").fill(code);
   await c.getByRole("button", { name: "Continue" }).click();
   await c.getByRole("heading", { name: "Has anything changed?" }).waitFor();
-  await c.getByLabel(/Nothing has changed since I last gave/).check();
-  await c.getByLabel("Type your full name to confirm").fill("Rūta Klientė");
+  await c.getByLabel(/nothing has changed since I last gave/i).check();
   await c.getByRole("button", { name: "Confirm nothing has changed" }).click();
   await c.getByRole("heading", { name: "Thank you" }).waitFor();
   await p.goto(fileUrl);

@@ -1,3 +1,4 @@
+import { cashLimitFor } from "@/lib/server/transactions";
 import Link from "next/link";
 import { ArrowLeftRight } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
@@ -10,6 +11,7 @@ import { toIsoDate } from "@/lib/rules/dates";
 import { normalizeFlags, RULES, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
 import { logTransactionAction, reviewTransactionAction } from "./actions";
+import { PageTitle } from "@/components/help";
 
 /**
  * Transaction Monitoring (ClearAML's layout; AMLR Art. 26): every payment in
@@ -36,7 +38,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const severity = ["high", "medium", "low"].includes(sp.severity ?? "") ? sp.severity! : "";
   const r = s.user.roles;
   const data = await withTenant(s.firm.id, async (tx) => {
-    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txCashLegalLimitEUR: true, txRulesOff: true } });
+    const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txRulesOff: true } });
     const parties = await tx.party.findMany({ where: q ? { displayName: { contains: q, mode: "insensitive" } } : {}, select: { id: true, displayName: true } });
     const all = await tx.transaction.findMany({
       where: {
@@ -55,7 +57,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const counts = Object.fromEntries((await tx.transaction.groupBy({ by: ["monitorStatus"], _count: true })).map((g) => [g.monitorStatus, g._count]));
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
     const links = await tx.matterParty.findMany({ where: { matter: { status: { not: "COMPLETED" } } }, include: { party: { select: { displayName: true } }, matter: { select: { title: true } } }, take: 300 });
-    return { firm, all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { firm, cashLimit: await cashLimitFor(tx, s.firm.id), all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -65,8 +67,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Transaction Monitoring</h1>
-          <p className="text-sm text-muted">Every payment you record — here or on a case — is checked against red-flag rules. Each flag needs a review with a written reason. Escalate anything suspicious to your Compliance Officer.</p>
+          <PageTitle className="text-3xl" help={<>Every payment you record — here or on a case — is checked against red-flag rules. Each flag needs a review with a written reason. Escalate anything suspicious to your Compliance Officer.</>}>Transaction Monitoring</PageTitle>
         </div>
       </div>
 
@@ -74,7 +75,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <li className={card}><span className="block text-sm text-muted">Total volume</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{eur(Number(data.sums._sum.amountEUR ?? 0))}</span><span className="text-xs text-muted">{data.sums._count} transaction(s)</span></li>
         <li><Link href={qs("flagged")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Flagged (high)</span><span className={`block font-[family-name:var(--font-heading)] text-2xl font-extrabold ${data.counts.flagged ? "text-red-700 dark:text-red-300" : ""}`}>{data.counts.flagged ?? 0}</span><span className="text-xs text-muted">Need a review</span></Link></li>
         <li><Link href={qs("pending")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">To review</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{data.counts.pending ?? 0}</span><span className="text-xs text-muted">Medium or low flags</span></Link></li>
-        <li className={card}><span className="block text-sm text-muted">Rules</span><span className="block text-sm font-semibold">Cash ≥ {eur(data.firm.txCashThresholdEUR)} · legal limit {eur(data.firm.txCashLegalLimitEUR)} · any ≥ {eur(data.firm.txHighValueThresholdEUR)}</span><span className="text-xs text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} rules on · <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Settings</Link></span></li>
+        <li className={card}><span className="block text-sm text-muted">Rules</span><span className="block text-sm font-semibold">Cash ≥ {eur(Math.min(data.firm.txCashThresholdEUR, 3000))} · cash limit {eur(data.cashLimit)} · any ≥ {eur(data.firm.txHighValueThresholdEUR)}</span><span className="text-xs text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} rules on · <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Settings</Link></span></li>
       </ul>
 
       <div className="flex flex-wrap gap-3">

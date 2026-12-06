@@ -7,7 +7,6 @@ import { firmObligations } from "@/lib/server/obligations";
 import { OBLIGATIONS } from "@/lib/obligations/catalog";
 import { sectorNote } from "@/lib/obligations/evaluate";
 import { StateBadge } from "@/components/obligations";
-import { LawRef } from "@/components/law-ref";
 
 /** Warning signs that should make anyone stop and report to the Compliance Officer (AMLR Annex III; FATF indicators). */
 const WARNING_SIGNS = [
@@ -33,7 +32,7 @@ export default async function ObligationsPage() {
     <div className="max-w-4xl space-y-8">
       <div className="space-y-2">
         <h1 className="text-3xl">My Obligations</h1>
-        <p className="text-muted">The EU Anti-Money Laundering Regulation (AMLR, Regulation (EU) 2024/1624) applies to your firm as an &ldquo;obliged entity&rdquo;. These are the duties it gives you, in plain words: what, when, and how to do each one in AMLSync App. Supervisors can fine firms and their managers that don&apos;t meet them.</p>
+        <p className="text-muted">The EU Anti-Money Laundering Regulation applies to your firm as a &ldquo;gatekeeper&rdquo;: a firm that money and deals pass through. These are the duties it gives you, in plain words: what, when, and how to do each one in AMLSync App. Supervisors can fine firms and their managers that don&apos;t meet them.</p>
         <nav aria-label="Obligations" className="flex flex-wrap gap-2 pt-2 text-sm">
           {OBLIGATIONS.map((o) => <a key={o.id} href={`#${o.id}`} className="rounded-full border border-border px-3 py-1 hover:border-accent">{o.title}</a>)}
         </nav>
@@ -51,24 +50,23 @@ export default async function ObligationsPage() {
               </div>
               <StateBadge state={st.state} />
             </div>
-            <p className="text-sm font-medium">{st.detail}</p>
+            <p className="whitespace-pre-line text-sm font-medium">{st.detail}</p>
             <dl className="grid gap-3 text-sm sm:grid-cols-[9rem_1fr]">
               <dt className="font-semibold">What the law asks</dt><dd>{o.what}</dd>
               <dt className="font-semibold">When</dt><dd>{o.when}</dd>
               {note && (<><dt className="font-semibold">For your sector</dt><dd>{note}</dd></>)}
               <dt className="font-semibold">How, in AMLSync App</dt>
               <dd><ol className="list-decimal space-y-1 pl-5">{o.how.map((h) => <li key={h}>{h}</li>)}</ol></dd>
-              <dt className="font-semibold">Legal basis</dt><dd className="text-muted"><LawRef basis={o.article} /></dd>
             </dl>
             {o.id === "reporting" && (
               <div className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm" data-testid="reporting-guide">
                 <p><strong>Your FIU: </strong>{fiu ? <>{fiu.name} · send reports via {fiu.channel}</> : <>not recorded yet. <Link href="/app/settings/country-profile" className="text-accent underline">Add it in your Country Profile</Link> so you know where to report.</>}</p>
-                <p><strong>Deadlines: </strong>report promptly once the Compliance Officer decides there are grounds; answer FIU requests within {data.profile.fiuRequestWorkingDays} working days; a reported transaction is held for 3 working days unless the FIU says otherwise. The app counts these for you in the Compliance Calendar.</p>
+                <p><strong>Deadlines: </strong>report promptly once the Compliance Officer decides there are grounds; answer FIU requests within {data.profile.fiuRequestWorkingDays} working days; don&apos;t carry out a suspicious transaction until you&apos;ve reported it; then it may go ahead if the FIU gives no instruction within 3 working days. The app counts these for you in the Compliance Calendar.</p>
                 <div>
                   <p className="font-semibold">Warning signs: stop and report if you see</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{WARNING_SIGNS.map((w) => <li key={w}>{w}</li>)}</ul>
                 </div>
-                <p><strong>Never tell the client</strong> that you reported or are thinking of reporting (tipping-off). <LawRef basis="Art. 73" /> Reporting in good faith is protected by law.</p>
+                <p><strong>Never tell the client</strong> that you reported or are thinking of reporting. Reporting in good faith is protected by law.</p>
               </div>
             )}
             <div className="flex flex-wrap gap-2 pt-1">
@@ -78,6 +76,10 @@ export default async function ObligationsPage() {
           </section>
         );
       })}
+      <dl className="rounded-2xl border border-border p-4 text-sm" data-testid="glossary">
+        <dt className="font-semibold">Inspection pack</dt>
+        <dd className="text-muted">Everything your supervisor may ask for during an inspection, in one download. <a href="/app/inspection-pack" className="text-accent underline">Open the Inspection pack</a></dd>
+      </dl>
       <p className="text-xs text-muted">This guide explains the EU rules in general terms and is not legal advice. National rules can add to them: your Country Profile holds your country&apos;s details.</p>
     </div>
   );
