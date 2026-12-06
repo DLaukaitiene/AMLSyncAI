@@ -63,7 +63,7 @@ export default async function ContentPage() {
   const errorReports = await adminDb.countryPackErrorReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <Page title="Rules content" intro={`EU Core ${EU_CORE_VERSION}. Rule changes are made in src/lib/rules/ through a reviewed pull request (four eyes) with tests, then released with release notes. Firms fill in Country Profiles themselves; AMLSync-maintained Country Packs are not built yet.`}>
-      <Section title="Source checks" note={`Every ${CHECK_EVERY_MONTHS} months (FATF and the EU list also after each FATF plenary), check each official source for new rules and lists, update the app if needed, and record the check. Firms see the date of the last check on their Business Risk Assessment. Sanctions and PEP lists are loaded separately.`}>
+      <Section title="Source checks" note={`Every ${CHECK_EVERY_MONTHS} months (FATF and the EU list also after each FATF plenary), check each official source for new rules and lists, update the app if needed, and record the check. Firms see the date of the last check on their Business Risk Assessment. The EU and UN sanctions lists download automatically every Monday.`}>
         <Table testId="source-checks" head={["Source", "Last checked", "Outcome", "Next due", ""]} rows={sources.map((x) => [
           <span key="t"><span className="block font-medium">{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-accent underline">{x.title}</a> : x.title}</span><span className="block text-xs text-muted">{x.what}</span></span>,
           x.lastCheckedAt ? `${fmtDateTime(x.lastCheckedAt)} · ${x.lastBy}` : "never",

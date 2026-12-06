@@ -2,7 +2,8 @@
  * Loads an official screening list shared by all firms (owner connection).
  *   npx tsx scripts/load-list.mts <amlsync|eu-fsf> <file.csv> "<list name>" <version> [SANCTIONS|PEP]
  * e.g.  npx tsx scripts/load-list.mts eu-fsf eu.csv "EU consolidated financial sanctions" 2026-11-13
- * Then call POST /api/cron/rescreen to re-screen every firm within 24 hours.
+ * Then call POST /api/cron/rescreen to re-screen every firm now (or the nightly job does it).
+ * The EU and UN lists are also downloaded automatically every Monday (src/lib/server/official-lists.ts).
  */
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";

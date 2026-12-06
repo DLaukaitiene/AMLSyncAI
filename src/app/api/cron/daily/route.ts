@@ -21,6 +21,7 @@ import { syncAppointmentTasks } from "@/lib/server/governance";
 import { cleanUpPreparedPacks } from "@/lib/server/inspection-pack-job";
 import { syncBwraReview } from "@/lib/server/bwra-drift";
 import { sourceRows } from "@/lib/server/source-checks";
+import { refreshOfficialLists } from "@/lib/server/official-lists";
 
 export const maxDuration = 300;
 
@@ -47,6 +48,8 @@ export async function GET(req: Request) {
   };
   // Archived (cancelled) firms: no re-screening, refreshes or reminders — records are read-only.
   const firms = await adminDb.firm.findMany({ where: { status: "active" }, select: { id: true } });
+  // Mondays: download the official EU and UN sanctions lists; a changed list is re-screened just below.
+  if (new Date().getUTCDay() === 1) await run("officialLists", () => refreshOfficialLists());
   await run("rescreen", async () => {
     let newHits = 0, rescreened = 0;
     for (const f of firms) { const r = await rescreenFirmIfListsChanged(f.id); newHits += r.newHits; if (!r.skipped) rescreened++; }
