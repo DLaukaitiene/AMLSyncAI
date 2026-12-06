@@ -6,6 +6,7 @@ import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { audit } from "@/lib/server/audit";
+import { flagProgramIfChanged } from "@/lib/server/program-changes";
 import { defaultCountryProfile, diffProfiles, parseCountryProfile, type CountryProfileInput } from "@/lib/rules/country-profile";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { upsertTask } from "@/lib/server/cdd";
@@ -108,6 +109,7 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
     });
     await tx.countryProfileVersion.update({ where: { id: row.id }, data: { approvalId: approval.id } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields: [...changes.map((c) => c.field), "confirmation"] });
+    if (changes.length) await flagProgramIfChanged(tx, s.firm.id);
     revalidatePath("/app", "layout");
     return { message: changes.length ? `Saved and confirmed (version ${version}). Changed: ${changes.map((c) => c.field).join(", ")}.` : `Confirmed (version ${version}).` };
   });

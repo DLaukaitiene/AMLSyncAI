@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/server/session";
 import { adminDb, withTenant, type Tx } from "@/lib/server/db";
 import { currentProfile } from "@/lib/server/country-profile";
 import { audit } from "@/lib/server/audit";
+import { flagProgramIfChanged } from "@/lib/server/program-changes";
 import { upsertTask } from "@/lib/server/cdd";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { addMonths, toIsoDate } from "@/lib/rules/dates";
@@ -31,6 +32,7 @@ async function newVersion(tx: Tx, s: { firm: { id: string }; user: { id: string 
   });
   await tx.countryProfileVersion.update({ where: { id: row.id }, data: { approvalId: approval.id } });
   await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CountryProfile", objectId: row.id, fields });
+  await flagProgramIfChanged(tx, s.firm.id);
   return { cur, version };
 }
 
