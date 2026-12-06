@@ -1,17 +1,18 @@
+import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/server/session";
 import { InPack } from "@/components/in-pack";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
-import { draftRiskAssessment, riskAssessmentAsDoc } from "@/lib/server/firm-docs";
+import { draftRiskAssessment, riskAssessmentAsDoc, saveRiskAnswers } from "@/lib/server/firm-docs";
 import { currentProfile } from "@/lib/server/country-profile";
-import { calculate, dataSummary } from "@/lib/server/bwra-calc";
+import { calculate, dataSummary, deriveControls } from "@/lib/server/bwra-calc";
 import { ActionButton } from "@/components/action-button";
 import { DocView } from "@/components/doc-view";
 import { Help } from "@/components/help";
 import { approveRiskAssessmentAction, startRiskAssessmentAction } from "../actions";
 import { checkAction, saveAnswerAction, setReadinessAction, unchangedSinceLastAction } from "./bwra-actions";
 import { BwraWizard, type Change } from "./wizard";
-import { QUESTIONS, type Meta } from "@/lib/firm/bwra";
+import { CONTROLS, QUESTIONS, toScoringAnswers, type Meta } from "@/lib/firm/bwra";
 import { professionOf } from "@/lib/country-pack/professions";
 
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -23,7 +24,22 @@ export default async function RiskAssessmentPage() {
   const data = await withTenant(s.firm.id, async (tx) => {
     // First visit: open the assessment straight away (no "Start" button).
     if (edit && !(await tx.firmRiskAssessment.count())) await draftRiskAssessment(tx, { firmId: s.firm.id, userId: s.user.id });
-    const draft = await tx.firmRiskAssessment.findFirst({ where: { status: { in: ["DRAFT", "PENDING_APPROVAL"] } }, orderBy: { version: "desc" } });
+    let draft = await tx.firmRiskAssessment.findFirst({ where: { status: { in: ["DRAFT", "PENDING_APPROVAL"] } }, orderBy: { version: "desc" } });
+    // Controls AMLSync sees (AML Program, training…) stay up to date in a draft without asking the firm.
+    if (edit && draft?.status === "DRAFT" && draft.path) {
+      const meta = { ...((draft.answerMeta ?? {}) as unknown as Meta) };
+      const derived = await deriveControls(tx, s.firm.id);
+      let changed = false;
+      for (const c of CONTROLS) {
+        const d = derived[c.key];
+        if (d && (meta[c.key]?.value !== d.value || meta[c.key]?.calcBasis !== d.basis)) { meta[c.key] = { source: "CALCULATED", value: d.value, calcValue: d.value, calcBasis: d.basis }; changed = true; }
+      }
+      if (changed) {
+        const prof = professionOf(await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { profession: true, sectors: true } }));
+        draft = await tx.firmRiskAssessment.update({ where: { id: draft.id }, data: { answerMeta: meta as unknown as Prisma.InputJsonValue } });
+        await saveRiskAnswers(tx, { firmId: s.firm.id, userId: s.user.id }, draft.id, toScoringAnswers(meta, prof));
+      }
+    }
     const current = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" } });
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { profession: true, sectors: true } });
     const checker = draft?.checkedById ? await tx.user.findUnique({ where: { id: draft.checkedById }, select: { name: true } }) : null;

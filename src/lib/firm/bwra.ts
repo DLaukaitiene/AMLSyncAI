@@ -12,7 +12,8 @@ export const AREAS: { id: Area; label: string; group: string }[] = [
   { id: "channels", label: "How you meet clients", group: "Delivery channels" },
   { id: "countries", label: "Countries", group: "Geography" },
 ];
-export const STEPS = ["customers", "services", "channels", "countries", "controls", "review"] as const;
+/** Controls have no step of their own: AMLSync fills them in; the one question it can't answer is on Review. */
+export const STEPS = ["customers", "services", "channels", "countries", "review"] as const;
 export type Step = (typeof STEPS)[number];
 
 export type AnswerSource = "CALCULATED" | "PREFILLED" | "USER" | "NOT_APPLICABLE";

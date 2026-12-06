@@ -20,21 +20,25 @@ const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cj
 
   // Risk assessment: Data check first; a new firm answers every question from its own knowledge
   await p.goto(BASE + "/app/firm/risk-assessment");
-  await p.getByText("Step 1 of 7 · Data check").waitFor();
+  await p.getByText("Step 1 of 6 · Data check").waitFor();
   await p.getByRole("radio", { name: /new firm/ }).click();
   await p.getByRole("button", { name: "Continue" }).click();
-  await p.getByText(/Step 2 of 7 ·/).waitFor();
-  for (let step = 0; step < 5; step++) {
+  await p.getByText(/Step 2 of 6 ·/).waitFor();
+  const answerCards = async () => {
     for (const card of await p.locator("[data-testid^=q-]").all()) {
       const id = await card.getAttribute("data-testid");
       if (id === "q-geo") await card.getByRole("button", { name: "Links to Russia or Belarus" }).click(); // one very high factor
-      else if (id.startsWith("q-k-")) await card.getByRole("radio", { name: "Fully in place" }).click();
+      else if (id.startsWith("q-k-")) await card.getByRole("radio", { name: "Yes" }).click();
       else await card.getByRole("radio").nth(1).click();
       await p.getByText("All answers saved").waitFor();
     }
+  };
+  for (let step = 0; step < 4; step++) {
+    await answerCards();
     await p.getByRole("button", { name: "Next" }).click();
   }
   await p.getByTestId("bwra-review").waitFor();
+  await answerCards(); // controls are filled in by AMLSync; only the independent review is asked here
   await p.getByTestId("risk-meter").first().waitFor();
   await submit(p, "Mark as checked", "Compliance Manager can now approve");
   await submit(p, "Approve", /In force: version 1/);
