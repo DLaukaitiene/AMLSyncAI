@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CheckCircle2, GraduationCap } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -29,10 +30,10 @@ export default async function MyTrainingPage() {
   const nextRefresher = data.done.length ? addMonths(toIsoDate(data.done[data.done.length - 1].completedAt), 12) : null;
   const manage = can(s.user.roles, "approve.compliance");
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div className="space-y-1">
         <h1 className="text-3xl">My Training</h1>
-        <p className="text-muted">Every completed course is saved as proof for inspections. {manage && <Link href="/app/inspection-pack#staff-training" className="text-accent underline">Download training register →</Link>}</p>
+        <p className="text-muted">Short illustrated lessons, a real-life scenario and a quiz. Every completed course is saved as proof for inspections. {manage && <Link href="/app/inspection-pack#staff-training" className="text-accent underline">Download training register →</Link>}</p>
       </div>
       <section className={`rounded-2xl border p-4 text-sm ${data.open.some((a) => statusOf(a) === "overdue") ? "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950" : data.open.length ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950"}`} data-testid="training-status">
         {data.open.length
@@ -42,18 +43,26 @@ export default async function MyTrainingPage() {
       {data.open.length === 0 ? (
         <p className="text-sm text-muted">Nothing assigned to you right now.{nextRefresher ? ` Your next refresher is due on ${day(nextRefresher)}.` : " New required training appears here automatically."}</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="space-y-3">
           {data.open.map((a) => {
             const m = moduleByKey(a.moduleKey!);
             const st = statusOf(a);
+            const steps = m ? m.sections.length + 2 : 1;
+            const at = ((a.progress ?? {}) as { section?: number }).section;
+            const pct = at === undefined ? 0 : Math.round(((at + 1) / steps) * 100);
             return (
-              <li key={a.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border p-4 text-sm" data-testid="training-card">
-                <div className="space-y-1">
+              <li key={a.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border p-5 shadow-[var(--shadow-card)]" data-testid="training-card">
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-accent"><GraduationCap aria-hidden className="h-6 w-6" /></span>
+                <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-semibold">{m?.title ?? a.moduleKey}</p>
-                  <p className="text-muted">{m?.lengthMin} min · due {day(a.dueOn)}{a.reason === "CONTENT_CHANGE" ? " · updated content" : a.reason === "ANNUAL" ? " · yearly refresher" : ""}{m?.legal === false ? " · product onboarding" : ""}</p>
-                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${CHIP[st].cls}`}>{CHIP[st].label}</span>
+                  {m?.summary && <p className="text-sm text-muted">{m.summary}</p>}
+                  <p className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted">
+                    <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${CHIP[st].cls}`}>{CHIP[st].label}</span>
+                    <span>{m?.lengthMin} min · {m?.sections.length} lessons · due {day(a.dueOn)}{a.reason === "CONTENT_CHANGE" ? " · updated content" : a.reason === "ANNUAL" ? " · yearly refresher" : ""}{m?.legal === false ? " · product onboarding" : ""}</span>
+                  </p>
+                  {pct > 0 && <div className="flex items-center gap-2 pt-1"><div className="h-1.5 w-40 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div><span className="text-xs tabular-nums text-muted">{pct}%</span></div>}
                 </div>
-                <Link href={`/app/firm/training/${a.id}`} className="self-start rounded-full bg-brand px-4 py-1.5 font-semibold text-brand-ink hover:brightness-105">{st === "in-progress" ? "Continue" : "Start"}</Link>
+                <Link href={`/app/firm/training/${a.id}`} className="w-28 shrink-0 rounded-full bg-brand px-4 py-2 text-center text-sm font-semibold text-brand-ink hover:brightness-105">{st === "in-progress" ? "Continue" : "Start"}</Link>
               </li>
             );
           })}
@@ -65,8 +74,11 @@ export default async function MyTrainingPage() {
           <ul className="mt-2 divide-y divide-border">
             {data.done.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{c.moduleTitle} <span className="text-muted">· version {c.moduleVersion} · {day(c.completedAt)} · score {c.score}%</span></span>
-                <a href={`/api/docs/training-certificate/${c.id}`} className="text-accent underline">Download certificate</a>
+                <span><CheckCircle2 aria-hidden className="mr-1.5 inline h-4 w-4 text-green-600" />{c.moduleTitle} <span className="text-muted">· version {c.moduleVersion} · {day(c.completedAt)} · score {c.score}%</span></span>
+                <span className="flex gap-4">
+                  {c.moduleKey && moduleByKey(c.moduleKey) && <Link href={`/app/firm/training/${c.assignmentId}`} className="text-accent underline">Read again</Link>}
+                  <a href={`/api/docs/training-certificate/${c.id}`} className="text-accent underline">Download certificate</a>
+                </span>
               </li>
             ))}
           </ul>

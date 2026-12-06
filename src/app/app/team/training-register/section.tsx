@@ -1,4 +1,4 @@
-import { MODULES, moduleByKey } from "@/lib/training/catalog";
+import { MODULES, moduleTitle } from "@/lib/training/catalog";
 import { mapExternalAction } from "../../firm/training/actions";
 import { GraduationCap, Download } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
@@ -79,7 +79,7 @@ export async function ExternalTrainingSection() {
                     </details>}
                   </td>
                   <td className="px-3 py-2 text-xs">
-                    {r.mappedModuleKey ? <span>Counts as: {moduleByKey(r.mappedModuleKey)?.title ?? r.mappedModuleKey}<span className="block text-muted">{r.mappingReason}</span></span> : <span className="text-muted">Not counted as a module</span>}
+                    {r.mappedModuleKey ? <span>Counts as: {moduleTitle(r.mappedModuleKey)}<span className="block text-muted">{r.mappingReason}</span></span> : <span className="text-muted">Not counted as a module</span>}
                     {manage && <details><summary className="cursor-pointer text-accent underline">{r.mappedModuleKey ? "Change" : "Count as a module"}</summary>
                       <ActionForm action={mapExternalAction.bind(null, r.id)} className="mt-1 space-y-1">
                         <select name="moduleKey" defaultValue={r.mappedModuleKey ?? ""} aria-label={`Counts as module: ${r.title}`} className="w-full rounded border border-border bg-background px-2 py-1"><option value="">Doesn&apos;t count as a module</option>{MODULES.filter((m) => m.legal !== false).map((m) => <option key={m.key} value={m.key}>{m.title}</option>)}</select>

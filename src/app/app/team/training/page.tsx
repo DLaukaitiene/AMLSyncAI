@@ -27,7 +27,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
   });
   const prof = professionOf(d.firm);
   const today = toIsoDate(new Date()), in30 = addCalendarDays(today, 30);
-  const cols = ["essentials", `suspicious:${variantFor(prof)}`, "sanctions_pep", "our_program", "data_tipping", "co_deep"];
+  const cols = ["essentials", `suspicious:${variantFor(prof)}`, "our_program", "co_deep"];
   const people = d.users.map((u) => ({ ...u, role: trainingRoleOf(u) })).filter((u) => u.role);
   const cell = (userId: string, key: string) => d.as.find((a) => a.userId === userId && a.moduleKey === key);
   const open = d.as.filter((a) => !a.completedAt);
@@ -56,7 +56,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm" data-testid="training-matrix">
           <thead className="bg-surface text-left text-xs text-muted">
-            <tr><th className="px-3 py-2 font-medium">Person</th>{cols.map((k) => <th key={k} className="px-3 py-2 font-medium">{moduleByKey(k)?.title.replace(/ under the EU AML Regulation| \(.*\)/g, "")}</th>)}<th className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
+            <tr><th className="px-3 py-2 font-medium">Person</th>{cols.map((k) => <th key={k} className="px-3 py-2 font-medium">{moduleByKey(k)?.title}</th>)}<th className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody className="divide-y divide-border">
             {shown.length === 0 && <tr><td colSpan={cols.length + 2} className="px-3 py-4 text-muted">Nobody matches this filter.</td></tr>}

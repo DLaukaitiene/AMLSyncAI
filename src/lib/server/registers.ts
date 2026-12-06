@@ -1,4 +1,4 @@
-import { moduleByKey } from "@/lib/training/catalog";
+import { moduleTitle } from "@/lib/training/catalog";
 import "server-only";
 import { normalizeFlags } from "@/lib/monitoring/rules";
 import type { Tx } from "./db";
@@ -81,8 +81,8 @@ export async function buildRegister(tx: Tx, id: RegisterId, only?: string[]): Pr
       const as = await tx.trainingAssignment.findMany({ orderBy: { assignedAt: "asc" }, include: { module: { select: { title: true } }, completions: { where: { passed: true }, take: 1 } } });
       const ext = await tx.externalTraining.findMany({ orderBy: { date: "asc" } });
       return [["Staff member", "Training", "Version", "Source", "Assigned / held", "Due", "Completed", "Status", "Quiz score", "Signed by", "Provider", "Minutes", "Counts as"],
-        ...as.map((a) => { const c = a.completions[0]; return [who(a.userId), a.module?.title ?? moduleByKey(a.moduleKey ?? "")?.title ?? a.moduleKey ?? "", a.moduleVersion ?? "", "In-app module", d(a.assignedAt), d(a.dueOn), d(a.completedAt), a.completedAt ? "Completed" : a.dueOn < new Date() ? "Overdue" : "Pending", c ? `${c.score}%` : "", c?.attestationName ?? "", "", "", ""]; }),
-        ...ext.flatMap((e) => e.attendeeIds.map((u) => [who(u), e.title, "", `External: ${e.type}`, d(e.date), "", d(e.date), "Attended", "", "", e.provider ?? "", e.durationMinutes, e.mappedModuleKey ? `${moduleByKey(e.mappedModuleKey)?.title ?? e.mappedModuleKey} (${e.mappingReason ?? ""})` : ""]))];
+        ...as.map((a) => { const c = a.completions[0]; return [who(a.userId), a.module?.title ?? moduleTitle(a.moduleKey ?? ""), a.moduleVersion ?? "", "In-app module", d(a.assignedAt), d(a.dueOn), d(a.completedAt), a.completedAt ? "Completed" : a.dueOn < new Date() ? "Overdue" : "Pending", c ? `${c.score}%` : "", c?.attestationName ?? "", "", "", ""]; }),
+        ...ext.flatMap((e) => e.attendeeIds.map((u) => [who(u), e.title, "", `External: ${e.type}`, d(e.date), "", d(e.date), "Attended", "", "", e.provider ?? "", e.durationMinutes, e.mappedModuleKey ? `${moduleTitle(e.mappedModuleKey)} (${e.mappingReason ?? ""})` : ""]))];
     }
     case "audit": {
       const ev = await tx.auditEvent.findMany({ orderBy: { at: "asc" }, take: 50_000 });

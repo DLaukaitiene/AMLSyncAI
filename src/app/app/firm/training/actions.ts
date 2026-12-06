@@ -8,9 +8,11 @@ import { audit } from "@/lib/server/audit";
 import { upsertTask } from "@/lib/server/cdd";
 import { appUrl, notify } from "@/lib/server/email";
 import { completeModule, saveProgress, syncAssignments, trainingContext, versionOf, trainingRoleOf } from "@/lib/server/training";
-import { MODULES, ROLE_LABEL, moduleByKey, requiredModules, type TrainingRole } from "@/lib/training/catalog";
+import { MODULES, ROLE_LABEL, moduleByKey, moduleTitle, requiredModules, type TrainingRole } from "@/lib/training/catalog";
 import { professionOf } from "@/lib/country-pack/professions";
 import { addCalendarDays, toIsoDate } from "@/lib/rules/dates";
+
+export type CompleteResult = { passed: boolean; score: number; error?: string; completionId?: string; review?: { id: string; correct: boolean; why: string }[] };
 
 const done = () => { revalidatePath("/app/firm/training"); revalidatePath("/app/team/training"); };
 
@@ -20,7 +22,7 @@ export async function saveProgressAction(assignmentId: string, section: number):
 }
 
 /** Quiz answers + typed name. The server marks the quiz; only a pass with a signature completes the module. */
-export async function completeModuleAction(assignmentId: string, answers: Record<string, number>, confirmed: boolean): Promise<{ passed: boolean; score: number; error?: string; completionId?: string }> {
+export async function completeModuleAction(assignmentId: string, answers: Record<string, number>, confirmed: boolean): Promise<CompleteResult> {
   const s = await requireUser();
   if (!confirmed) return { passed: false, score: 0, error: "Tick the box to confirm the statement." };
   try {
@@ -39,7 +41,7 @@ export async function sendReminderAction(userId: string): Promise<ActionState> {
   const open = await withTenant(s.firm.id, (tx) => tx.trainingAssignment.findMany({ where: { userId, completedAt: null, moduleKey: { not: null } }, select: { moduleKey: true, dueOn: true } }));
   const u = await adminDb.user.findFirst({ where: { id: userId, firmId: s.firm.id }, select: { email: true, name: true } });
   if (!u || !open.length) return { error: "Nothing open to remind about." };
-  await notify(u.email, "AMLSync App: training to complete", `Hello ${u.name},\n\nPlease complete your AML training:\n${open.map((a) => `- ${moduleByKey(a.moduleKey!)?.title ?? a.moduleKey} (due ${toIsoDate(a.dueOn)})`).join("\n")}\n\n${appUrl("/app/firm/training")}`);
+  await notify(u.email, "AMLSync App: training to complete", `Hello ${u.name},\n\nPlease complete your AML training:\n${open.map((a) => `- ${moduleTitle(a.moduleKey!)} (due ${toIsoDate(a.dueOn)})`).join("\n")}\n\n${appUrl("/app/firm/training")}`);
   return { message: `Reminder sent to ${u.name}.` };
 }
 

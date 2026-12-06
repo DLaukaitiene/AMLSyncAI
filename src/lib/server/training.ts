@@ -6,7 +6,7 @@ import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
 import { addCalendarDays, addMonths, toIsoDate } from "@/lib/rules/dates";
 import { professionOf, PACK_VERSION } from "@/lib/country-pack";
-import { ATTESTATION, PASS_MARK, moduleByKey, requiredModules, type Ctx, type TrainingRole } from "@/lib/training/catalog";
+import { ATTESTATION, PASS_MARK, RETIRED_MODULES, moduleByKey, moduleTitle, requiredModules, type Ctx, type TrainingRole } from "@/lib/training/catalog";
 
 /** A person's training role: chosen on Team Training, or derived from their app roles. null = not trained (external reviewer). */
 export function trainingRoleOf(u: { trainingRole: string | null; roles: string[]; external: boolean }): TrainingRole | null {
@@ -49,6 +49,13 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
   const prof = professionOf(firm);
   const today = toIsoDate(new Date());
   const users = await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, trainingRole: true, roles: true, external: true } });
+  // Modules merged into AML essentials: open assignments for them are withdrawn (completions stay).
+  const retired = await tx.trainingAssignment.findMany({ where: { completedAt: null, moduleKey: { in: Object.keys(RETIRED_MODULES) } }, select: { id: true } });
+  if (retired.length) {
+    const ids = retired.map((r) => r.id);
+    await tx.task.updateMany({ where: { objectId: { in: ids }, kind: "training", status: "OPEN" }, data: { status: "CANCELLED" } });
+    await tx.trainingAssignment.deleteMany({ where: { id: { in: ids } } });
+  }
   const all = await tx.trainingAssignment.findMany({ where: { moduleKey: { not: null } }, select: { id: true, userId: true, moduleKey: true, moduleVersion: true, completedAt: true } });
   const done = await tx.trainingCompletion.findMany({ where: { passed: true }, orderBy: { completedAt: "desc" }, select: { userId: true, moduleKey: true, moduleVersion: true, completedAt: true } });
   const external = await tx.externalTraining.findMany({ where: { mappedModuleKey: { not: null } }, select: { attendeeIds: true, mappedModuleKey: true, date: true } });
@@ -65,7 +72,7 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
       const lastDate = [last?.completedAt, ext?.date].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
       let reason: string | null = null, dueOn = addCalendarDays(today, firm.trainingDueDays);
       if (!lastDate) reason = mine.length ? "ROLE_CHANGE" : "JOINED";
-      else if (last && last.moduleVersion < version && (!ext || +last.completedAt >= +ext.date)) reason = "CONTENT_CHANGE";
+      else if (last && last.moduleVersion < (moduleByKey(key)?.retrainFrom ?? version) && (!ext || +last.completedAt >= +ext.date)) reason = "CONTENT_CHANGE";
       else {
         const anniversary = addMonths(toIsoDate(lastDate), 12);
         if (anniversary <= addCalendarDays(today, 30)) { reason = "ANNUAL"; dueOn = anniversary < today ? today : anniversary; }
@@ -108,12 +115,13 @@ export async function completeModule(tx: Tx, ctx: { firmId: string; userId: stri
   const pool = m.quiz(c);
   const asked = Object.keys(input.answers).filter((id) => pool.some((q) => q.id === id));
   if (asked.length < Math.min(5, pool.length)) throw new Error("Answer every question.");
-  const right = asked.filter((id) => pool.find((q) => q.id === id)!.answer === input.answers[id]).length;
+  const review = asked.map((id) => { const q = pool.find((x) => x.id === id)!; return { id, correct: q.answer === input.answers[id], why: q.why }; });
+  const right = review.filter((r) => r.correct).length;
   const score = Math.round((right / asked.length) * 100);
-  if (score < PASS_MARK) return { passed: false, score };
+  if (score < PASS_MARK) return { passed: false, score, review };
   const user = await tx.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { name: true } });
   const name = input.attestationName.trim();
-  if (name.toLowerCase() !== user.name.toLowerCase()) return { passed: true, score, error: "Type your full name exactly as it appears in the app to sign." };
+  if (name.toLowerCase() !== user.name.toLowerCase()) return { passed: true, score, review, error: "Type your full name exactly as it appears in the app to sign." };
   const startedAt = new Date(((a.progress ?? {}) as { startedAt?: string }).startedAt ?? a.assignedAt);
   const done = await tx.trainingCompletion.create({ data: {
     firmId: ctx.firmId, assignmentId, userId: ctx.userId, moduleKey: m.key, moduleVersion: a.moduleVersion ?? versionOf(m.key, c), moduleTitle: m.title,
@@ -123,7 +131,7 @@ export async function completeModule(tx: Tx, ctx: { firmId: string; userId: stri
   await tx.trainingAssignment.update({ where: { id: assignmentId }, data: { completedAt: done.completedAt, attestation: `${ATTESTATION} — ${name}` } });
   await tx.task.updateMany({ where: { objectId: assignmentId, kind: "training", status: "OPEN" }, data: { status: "DONE" } });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "TrainingCompletion", objectId: done.id, fields: ["score", "attestation"] });
-  return { passed: true, score, completionId: done.id };
+  return { passed: true, score, review, completionId: done.id };
 }
 
 /** "Fully trained": every required module completed (current version) within the last 12 months. */
@@ -159,7 +167,7 @@ export async function sendTrainingReminders(firmId: string, send: (to: string, s
       const daysLate = Math.floor((Date.parse(today) - Date.parse(due)) / 86400000);
       const why = !last ? "assigned" : due === addCalendarDays(today, 3) ? "due in 3 days" : due === today ? "due today" : daysLate > 0 && last <= addCalendarDays(today, -7) ? "overdue" : null;
       if (!why || last === today) continue;
-      const title = moduleByKey(a.moduleKey!)?.title ?? a.moduleKey;
+      const title = moduleTitle(a.moduleKey!);
       await send(u.email, `AMLSync App: training ${why === "assigned" ? "assigned" : why}`, `Hello ${u.name},\n\n“${title}” is ${why === "assigned" ? `assigned to you, due ${due}` : why === "overdue" ? `overdue since ${due}` : why}.\n\n${link}`);
       if (why === "overdue" && daysLate > 7 && coEmail && coEmail !== u.email) await send(coEmail, "AMLSync App: training overdue", `${u.name}'s training “${title}” is ${daysLate} days overdue.\n\n${link.replace("/app/firm/training", "/app/team/training")}`);
       await tx.trainingAssignment.update({ where: { id: a.id }, data: { remindedAt: new Date() } });
