@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { SECTORS } from "@/lib/server/auth/flows";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import { readinessChecks } from "@/lib/server/readiness";
-import { BellRing, CircleCheck, CircleDot, ShieldCheck, UserPlus, X } from "lucide-react";
+import { BellRing, ShieldCheck, UserPlus, X } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -15,7 +14,6 @@ import { firmObligations } from "@/lib/server/obligations";
 import { OBLIGATION_BOXES, OBLIGATIONS } from "@/lib/obligations/catalog";
 import { byCompletion, obligationSummary } from "@/lib/obligations/evaluate";
 import { ObligationBox, ObligationItem } from "@/components/obligations";
-import { FirmProfileForm } from "@/components/firm-profile-form";
 import { AppointInline } from "@/components/appoint-inline";
 import { appointAction, inviteAndAppointAction } from "@/app/app/firm/records-actions";
 import { InviteAppoint } from "@/components/invite-appoint";
@@ -83,7 +81,6 @@ export default async function Dashboard() {
       timeline: await tx.task.findMany({ where: { ...taskWhere, dueOn: { lte: new Date(addCalendarDays(today, 30)) } }, orderBy: { dueOn: "asc" }, take: 8 }),
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
       readiness: can(r, "approve.compliance") ? await readinessChecks(tx, s.firm.id) : null,
-      firmProfile: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, services: true, clientTypes: true, size: true, crossBorderPct: true, usesCash: true } }),
       usage: await screeningUsage(tx, s.firm.id),
       sample: await hasSampleData(tx),
       // A calculated risk-assessment answer moved to another band since approval → suggest a review.
@@ -101,7 +98,6 @@ export default async function Dashboard() {
   const card = "rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]";
   const me = await adminDb.user.findUnique({ where: { id: s.user.id }, select: { newsConsent: true, sampleHintHiddenAt: true } });
   const ob = data.obligations;
-  const profileMissing = [...(data.firmProfile.sectors.length ? [] : ["your sector"]), ...(data.firmProfile.size == null ? ["your number of staff"] : [])];
   const onDashboard = new Set(OBLIGATION_BOXES.flatMap((b) => b.ids));
   const sum = obligationSummary(ob.statuses.filter((x) => onDashboard.has(x.id)));
   const statusOf = new Map(ob.statuses.map((x) => [x.id, x]));
@@ -246,22 +242,7 @@ export default async function Dashboard() {
         </div>
         {(() => {
           const box = (b: (typeof OBLIGATION_BOXES)[number]) => (
-            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length + (b.id === "company" && profileMissing.length ? 1 : 0)}>
-              {b.id === "company" && (
-                <li className="py-3" id="firm-profile" data-testid="obligation-firm-profile" data-state={profileMissing.length ? "todo" : "done"}>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 font-semibold">Company Profile</span>
-                    {profileMissing.length
-                      ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-yellow-700 dark:text-yellow-300"><CircleDot aria-hidden className="h-5 w-5" />To do</span>
-                      : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400"><CircleCheck aria-hidden className="h-5 w-5" />Done</span>}
-                  </div>
-                  <p className="mt-1 text-sm text-muted">{profileMissing.length ? `Add ${profileMissing.join(" and ")}. Your risk assessment and AML Program are built from it.` : `${SECTORS.find(([v]) => v === data.firmProfile.sectors[0])?.[1] ?? data.firmProfile.sectors[0]} · ${data.firmProfile.size} staff`}</p>
-                  <details className="mt-1" data-testid="firm-profile-details" open={profileMissing.length > 0}>
-                    <summary className="cursor-pointer text-sm font-semibold text-accent">{profileMissing.length ? "Fill in" : "View or change"}</summary>
-                    <div className="mt-3"><FirmProfileForm firm={data.firmProfile} edit={can(r, "approve.compliance")} /></div>
-                  </details>
-                </li>
-              )}
+            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length}>
               {b.ids.map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
                 const o = OBLIGATIONS.find((x) => x.id === id)!;
                 return (

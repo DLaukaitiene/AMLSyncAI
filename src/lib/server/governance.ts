@@ -18,7 +18,7 @@ type Ctx = { firmId: string; userId: string };
 
 /**
  * One-person firm: decided by the firm's own answer to "Number of staff" in its Company Profile
- * (the Company Profile on the Dashboard), not by how many people use the app [27 Nov 2026].
+ * (the Company Profile in Firm Settings), not by how many people use the app [27 Nov 2026].
  */
 export async function isOnePersonFirm(tx: Tx, firmId: string): Promise<boolean> {
   return (await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { size: true } })).size === 1;

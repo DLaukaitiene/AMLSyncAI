@@ -18,6 +18,7 @@ async function signupFirm(browser, { code, company, email, sector, state = "LT" 
   await p.getByLabel("EU country where your firm is established").fill(state);
   await p.locator("select[name=sector]").selectOption(sector);
   if (sector === "OTHER") await p.locator("input[name=sectorOther]").fill("Compliance software provider");
+  await p.getByLabel("Number of staff (including you) *", { exact: true }).fill("1");
   await p.getByLabel("Your name *", { exact: true }).fill("Owner of " + company);
   await p.getByLabel("Company email *", { exact: true }).fill(email);
   await p.getByLabel("Password *", { exact: true }).fill("correct horse battery staple");

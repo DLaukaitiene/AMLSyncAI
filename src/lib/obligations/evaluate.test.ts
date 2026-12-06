@@ -59,7 +59,7 @@ describe("duties that wait for others", () => {
     const s = by({ ...fresh, firmProfileComplete: false, countryProfileMissing: 2 });
     expect(s.policies.state).toBe("blocked");
     expect(s.policies.detail).toBe("First: complete your Company Profile, the Business Risk Assessment and your Country Profile.");
-    expect(s.policies.fix?.href).toBe("/app#firm-profile");
+    expect(s.policies.fix?.href).toBe("/app/settings/firm#company-profile");
     expect(by({ ...fresh, firmProfileComplete: false, staffUnknown: true })["risk-assessment"].detail).toBe("First: add your number of staff to your Company Profile.");
     expect(s["risk-assessment"].state).toBe("blocked");
     const ready = by({ ...fresh, firmProfileComplete: true, countryProfileMissing: 0, riskAssessmentInForce: true });

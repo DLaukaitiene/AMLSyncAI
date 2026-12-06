@@ -6,12 +6,13 @@ import { ActionForm, Field, Submit } from "@/components/form";
 import { Help } from "@/components/help";
 import { setAiDraftingAction } from "@/app/app/firm/actions";
 import { setDefaultScopeAction } from "@/app/app/clients/actions";
+import { FirmProfileForm } from "@/components/firm-profile-form";
 
-/** Firm-wide settings: AI drafting and how new client files start. */
+/** Firm-wide settings: Company Profile (sector, staff), AI drafting and how new client files start. */
 export default async function FirmSettingsPage() {
   const s = await requireUser();
   const { firm, aiUsage } = await withTenant(s.firm.id, async (tx) => ({
-    firm: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { aiDrafting: true, defaultCddScope: true } }),
+    firm: await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { aiDrafting: true, defaultCddScope: true, sectors: true, size: true } }),
     aiUsage: await aiUsageThisMonth(tx, s.firm.id),
   }));
   const edit = can(s.user.roles, "approve.compliance");
@@ -21,6 +22,10 @@ export default async function FirmSettingsPage() {
         <h1 className="text-3xl">Firm Settings</h1>
         <p className="text-muted">Settings that apply to everyone in your firm.</p>
       </div>
+      <section id="company-profile" className="space-y-2 rounded-2xl border border-border p-4" data-testid="company-profile">
+        <h2 className="text-lg font-semibold">Company Profile</h2>
+        <FirmProfileForm firm={firm} edit={edit} />
+      </section>
       <section className="space-y-2 rounded-2xl border border-border p-4" data-testid="ai-drafting">
         <h2 className="text-lg font-semibold">AI drafting</h2>
         <div className="flex items-start gap-2 text-sm text-muted"><p>Drafts of report narratives, policy sections and owners from documents. A person always reviews them. This month: {aiUsage.str} of {aiUsage.strCap} report drafts.</p><Help>AI never decides anything: a person reviews and approves every text. What you ask it to draft is sent to the AI provider ({aiProviderLabel()}) and is not used to train AI models. Ownership drafts from documents: {Math.round((aiUsage.ownershipCents / aiUsage.ownershipCapCents) * 100)}% of this month&apos;s allowance used.</Help></div>

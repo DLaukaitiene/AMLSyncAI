@@ -68,6 +68,7 @@ export const signupSchema = z.object({
   }),
   sector: z.enum(SECTOR_VALUES, { error: "Choose your sector" }),
   sectorOther: z.string().trim().max(200).optional(),
+  size: z.coerce.number({ error: "Enter your number of staff" }).int("Enter a whole number").min(1, "Enter at least 1 (you)").max(100000),
   plan: z.enum(["solo", "starter"], { error: "Choose a plan" }).default("starter"),
   password: z.string(),
   signupCode: z.string().trim().optional(),
@@ -110,6 +111,7 @@ export async function startSignup(input: z.infer<typeof signupSchema>, ip: strin
         memberState: input.memberState,
         sector: input.sector,
         sectorOther: input.sector === "OTHER" ? input.sectorOther || null : null,
+        size: input.size,
         plan: input.plan,
         passwordHash: await hashPassword(input.password),
         codeId,
@@ -134,7 +136,7 @@ export async function confirmSignup(token: string): Promise<{ ok: true; user: { 
     return { ok: false, error: "This link is invalid or has expired. Sign up again to get a new one." };
   }
   const d = t.data as {
-    companyName: string; name: string; memberState: string; sector: string; sectorOther?: string | null; plan?: string; passwordHash: string; codeId: string | null;
+    companyName: string; name: string; memberState: string; sector: string; sectorOther?: string | null; size?: number; plan?: string; passwordHash: string; codeId: string | null;
     checks: { freeOrDisposable: boolean; hasMx?: boolean; domainAgeDays?: number | null };
   };
   const domain = emailDomain(t.email)!;
@@ -150,7 +152,7 @@ export async function confirmSignup(token: string): Promise<{ ok: true; user: { 
       const firm = await tx.firm.create({
         data: {
           name: d.companyName, emailDomain: domain, homeState: d.memberState, sectors: [d.sector as Sector],
-          sectorOther: d.sectorOther ?? null, plan: d.plan ?? "starter", trialEndsOn: new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString().slice(0, 10),
+          sectorOther: d.sectorOther ?? null, size: d.size ?? null, plan: d.plan ?? "starter", trialEndsOn: new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString().slice(0, 10),
         },
       });
       await tx.office.create({ data: { firmId: firm.id, name: "Head office", memberState: d.memberState, isHome: true } });
