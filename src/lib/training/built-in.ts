@@ -26,7 +26,7 @@ export const BUILT_IN_TRAINING: BuiltInModule[] = [
       "Warning signs: the client won't say where the money comes from; cash, or cash split into smaller amounts; someone else pays; money from or to high-risk countries; structures more complex than needed; a rush, or no interest in price; deals far from market value; documents that look false.",
       "What to do: stop, don't go ahead with the transaction if you can avoid it, and report to the Compliance Officer in AMLSync App ('Report a suspicion to the Compliance Officer' on the case or payment). Write down what you saw and why it worries you.",
       "What not to do: don't investigate further on your own, don't confront the client, and never tell the client or anyone else (tipping-off is an offence).",
-      "What happens next: the Compliance Officer decides whether to report to the FIU and does so promptly. A reported transaction is usually held for 3 working days. Reporting in good faith is protected by law.",
+      "What happens next: the Compliance Officer decides whether to report to the FIU and does so promptly. Don't carry out a suspicious transaction until it's reported; it may then go ahead if the FIU gives no instruction within 3 working days. Reporting in good faith is protected by law.",
     ].join("\n\n"),
   },
   {

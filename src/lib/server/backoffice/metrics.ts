@@ -19,7 +19,7 @@ type CountMap = Map<string, number>;
 const toMap = (rows: { firmId: string | null; _count: number | { _all: number } }[]): CountMap =>
   new Map(rows.filter((r) => r.firmId).map((r) => [r.firmId!, typeof r._count === "number" ? r._count : r._count._all]));
 
-export const MILESTONES = ["Firm risk assessment in force", "Policy approved", "First client accepted", "First ownership tree", "Second user", "First refresh handled"] as const;
+export const MILESTONES = ["Business Risk Assessment in force", "Policy approved", "First client accepted", "First ownership tree", "Second user", "First refresh handled"] as const;
 
 export interface FirmMetrics {
   users: number;

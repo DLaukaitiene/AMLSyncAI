@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InPack } from "@/components/in-pack";
 import { Users } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/server/session";
@@ -103,7 +104,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const filtered = status !== "all" || type !== "all" || risk !== "all" || !!q;
   const bulkMsg = sp.bulk === "links" ? `Secure links sent: ${Number(sp.sent) || 0}. Skipped: ${Number(sp.skipped) || 0} (already decided, no email on file, or a link is already open).`
     : sp.bulk === "idonly" ? `${Number(sp.n) || 0} client(s) marked identification only.`
-    : sp.bulk === "noreason" ? "Choose why the services are outside AMLR scope." : sp.bulk === "none" ? "Tick at least one client first." : null;
+    : sp.bulk === "noreason" ? "Choose why the services are outside the scope of the AML rules." : sp.bulk === "none" ? "Tick at least one client first." : null;
   const canBulkScope = can(s.user.roles, "gate.override");
   const select = "rounded-lg border border-border bg-background px-3 py-2 text-sm";
   return (
@@ -111,6 +112,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl">Clients</h1>
+          <InPack anchor="clients" />
           <p className="text-sm text-muted">Your AML client register: {total} client{total === 1 ? "" : "s"}{filtered ? ` · ${files.length} shown` : ""}</p>
         </div>
         {can(s.user.roles, "client.edit") && (
@@ -157,8 +159,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             {can(s.user.roles, "client.edit") && <button type="submit" formAction={bulkSendLinksAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Send secure links</button>}
             {canBulkScope && (
               <>
-                <select name="bulkScopeReason" aria-label="Reason the service is outside AMLR scope" defaultValue="" className="max-w-[16rem] rounded-lg border border-border bg-background px-2 py-1.5">
-                  <option value="">Outside AMLR scope because…</option>
+                <select name="bulkScopeReason" aria-label="Reason the service is outside the scope of the AML rules" defaultValue="" className="max-w-[16rem] rounded-lg border border-border bg-background px-2 py-1.5">
+                  <option value="">Outside the scope of the AML rules because…</option>
                   {scopeReasonsFor(s.firm.sectors ?? []).filter(([k, v]) => k !== "other" && !v.oneOffOnly).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                 </select>
                 <button type="submit" formAction={bulkIdOnlyAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Mark identification only</button>

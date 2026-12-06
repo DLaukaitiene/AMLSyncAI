@@ -24,12 +24,14 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   // Responsibilities: now on "Roles and duties" (the old address redirects)
   await p.goto(BASE + "/app/team/responsibilities");
   await p.waitForURL(/\/app\/firm\/governance/);
-  await p.getByText(/14 duties have nobody assigned/).waitFor();
-  await p.getByRole("checkbox", { name: /: Compliance Officer$/ }).first().check();
-  await submit(p, "Save responsibilities", "Responsibilities saved.");
-  await p.reload();
-  await p.getByText(/13 duties have nobody assigned/).waitFor();
-  log("Responsibilities: duty assigned and saved; unassigned count shown");
+  // Duties follow the two roles automatically; hand one to a colleague with Reassign.
+  await p.getByTestId("duties-covered").waitFor();
+  const training = p.getByTestId("responsibility").filter({ hasText: "Staff training" });
+  await training.getByText("Reassign").click();
+  await training.getByLabel("Reassign: Staff training").selectOption({ label: "Viktor Malenko" });
+  await training.getByRole("button", { name: "Save" }).click();
+  await training.getByText("Reassigned").waitFor();
+  log("Duties: filled in from the roles; training reassigned to a colleague");
 
   // Training Register
   await p.goto(BASE + "/app/team/training-register");
@@ -42,7 +44,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await submit(p, "Record training", "Training recorded.");
   await p.reload();
   await p.getByTestId("training-row").getByText("1 h 30 min").waitFor();
-  const csv = await (await ctx.request.get(BASE + "/api/registers/training", { maxRedirects: 0 })).text();
+  const csv = await (await ctx.request.get(BASE + "/api/registers/training?confirmed=1", { maxRedirects: 0 })).text();
   if (!csv.includes("AMLR changes for accountants") || !csv.includes("External: workshop")) throw new Error("✘ training CSV: " + csv.slice(0, 300));
   log("Training Register: external training recorded and in the Staff Training CSV");
 
@@ -84,7 +86,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 
   // Section tabs
   await p.goto(BASE + "/app/team");
-  await p.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Training Register" }).waitFor();
+  await p.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Team Training" }).waitFor();
   console.log("page errors:", errors);
   await b.close();
   if (errors.length) process.exit(1);

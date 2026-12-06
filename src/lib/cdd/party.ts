@@ -76,7 +76,7 @@ export function partyCountries(kind: string, d: Record<string, unknown>): string
   return [...new Set(c.filter((x): x is string => !!x))];
 }
 
-/** Product / service risk by sector (from the firm risk assessment; default values). */
+/** Product / service risk by sector (from the Business Risk Assessment; default values). */
 export const SECTOR_PRODUCT_RISK: Record<string, "low" | "medium" | "high"> = {
   ACCOUNTANT: "low",
   ESTATE_AGENT: "medium",

@@ -4,6 +4,7 @@ import { can } from "@/lib/auth/permissions";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { RULES, RULE_IDS } from "@/lib/monitoring/rules";
 import { monitoringSettingsAction } from "./actions";
+import { PageTitle, Help } from "@/components/help";
 
 export const metadata = { title: "Transaction Monitoring settings" };
 
@@ -15,8 +16,7 @@ export default async function TransactionMonitoringSettings() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl">Transaction Monitoring settings</h1>
-        <p className="text-sm text-muted">The amounts and rules used to check every payment you record or import. {edit ? "" : "Only the Owner or Compliance Officer can change them."}</p>
+        <PageTitle className="text-3xl" help={<>The amounts and rules used to check every payment you record or import. {edit ? "" : "Only the Owner or Compliance Officer can change them."}</>}>Transaction Monitoring settings</PageTitle>
       </div>
       <ActionForm action={monitoringSettingsAction} className="space-y-6">
         <fieldset className="space-y-4 rounded-2xl border border-border p-4" disabled={!edit}>
@@ -28,7 +28,7 @@ export default async function TransactionMonitoringSettings() {
                 hint="From 10 July 2027, the EU AML Regulation (2024/1624) requires you to identify and verify a customer who pays or receives cash of €3,000 or more, in one payment or linked payments. Default €3,000." />
               <div>
                 <Field label="Legal cash payment limit (EUR)" name="legal" type="number" defaultValue={String(firm.txCashLegalLimitEUR)}
-                  hint="Cash payments above this amount are not allowed. Lithuania: €5,000 under the Law on Restriction of Cash Payments (since 1 Nov 2022). A bill to lower it to €3,000 for business payments has been in the Seimas since March 2026, so check before relying on it. EU-wide cap from 10 July 2027: €10,000; the lower national limit still applies." />
+                  hint="The largest cash payment allowed in your country. Many EU countries set a lower limit than the EU-wide cap of €10,000 that applies from 10 July 2027; the lower national limit always applies. Cash above it is flagged." />
                 <p className="mt-1 text-xs text-muted" data-testid="legal-limit-checked">Last checked: {firm.txCashLimitCheckedAt ? firm.txCashLimitCheckedAt.toISOString().slice(0, 10) : "not yet"}</p>
                 <label className="mt-1 flex items-center gap-2 text-xs"><input type="checkbox" name="checkedNow" /> I checked the legal limit today</label>
               </div>
@@ -39,7 +39,7 @@ export default async function TransactionMonitoringSettings() {
         </fieldset>
         <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={!edit} data-testid="rule-toggles">
           <legend className="px-1 font-semibold">Rules</legend>
-          <p className="text-sm text-muted">All rules are on by default. Switch a rule off only if it doesn&apos;t fit your business, and record why in your risk assessment. Flags never close by themselves: a person reviews each one with a written note.</p>
+          <div className="flex items-start gap-2 text-sm text-muted"><p>All rules are on by default.</p><Help>Switch a rule off only if it doesn&apos;t fit your business, and record why in your risk assessment. Flags never close by themselves: a person reviews each one with a written note.</Help></div>
           {RULE_IDS.map((id) => (
             <label key={id} className="flex items-start gap-2 text-sm">
               <input type="checkbox" name={`rule_${id}`} defaultChecked={!off.has(id)} className="mt-1" />

@@ -8,18 +8,18 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const errors = [];
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Pareigos UAB", email: "owner@pareigos.lt", sector: "ESTATE_AGENT" });
   p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(BASE + "/app/settings/firm"); await p.getByLabel("Number of staff (including you)").fill("1"); await submit(p, "Save Company Profile", /^Saved/);
   await p.goto(BASE + "/app");
 
   // Obligations on the dashboard: open duties first, settled ones folded away
   const obl = p.getByTestId("obligations");
-  for (const t of ["Appoint a Compliance Officer", "Assess your firm's risks", "Check every client before you start", "Train your staff every year"]) await obl.getByText(t, { exact: true }).waitFor();
+  for (const t of ["Appoint Compliance Officer & Compliance Manager", "Assess your firm's risks", "Check every client before you start", "Train your staff every year"]) await obl.getByText(t, { exact: true }).waitFor();
   await p.getByTestId("attention").waitFor();
   for (const box of ["Your company", "Your team", "Clients", "Deals and transactions", "Reporting"]) await p.getByTestId(`box-${box}`).waitFor();
   await p.getByTestId("obligation-staff-integrity").getByText("Not needed for a one-person firm.").waitFor();
   if ((await p.getByTestId("obligation-staff-integrity").getAttribute("data-state")) !== "na") throw new Error("✘ staff integrity should be 'not needed'");
-  await p.getByTestId("obligation-risk-assessment").locator("summary").click();
-  await p.getByTestId("obligation-risk-assessment").getByText(/Once at the start, then review at least every year/).waitFor();
-  log("dashboard: 5 boxes (company, team, clients, deals, reporting); (?) opens the explanation; status per duty");
+  if (await p.getByTestId("obligation-risk-assessment").getByTestId("help").count()) throw new Error("✘ no (?) on dashboard duties");
+  log("dashboard: 5 boxes (company, team, clients, deals, reporting); status per duty; no (?) on duties");
 
   // Appoint the Compliance Officer from the box (fresh sign-in, so no step-up needed)
   const co = p.getByTestId("obligation-compliance-officer");
@@ -27,7 +27,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await co.getByLabel("Compliance Officer", { exact: true }).selectOption({ label: "Owner of Pareigos UAB" });
   await co.getByRole("button", { name: "Appoint" }).first().click();
   await p.reload();
-  await p.getByTestId("obligation-compliance-officer").getByText(/Responsible manager: Owner of Pareigos UAB|Compliance Officer: Owner of Pareigos UAB/).waitFor();
+  await p.getByTestId("obligation-compliance-officer").getByText(/Compliance Manager: Owner of Pareigos UAB|Compliance Officer: Owner of Pareigos UAB/).waitFor();
   log("Compliance Officer appointed from the dashboard box; the name shows");
   await p.getByTestId("obligation-compliance-officer").getByRole("link", { name: /Roles and duties/ }).click();
   await p.getByRole("heading", { name: "Roles and duties" }).waitFor();
@@ -36,9 +36,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
 
   // Explainer page
   await p.goto(BASE + "/app");
-  await p.getByTestId("obligation-reporting").locator("summary").click();
-  await p.getByTestId("obligation-reporting").getByRole("link", { name: "How to do it, step by step" }).click();
-  await p.waitForURL(/\/app\/obligations#reporting/);
+  await p.goto(BASE + "/app/obligations#reporting");
   await p.getByTestId("reporting-guide").getByText(/Never tell the client/).waitFor();
   await p.getByTestId("reporting-guide").getByText(/not recorded yet/).waitFor();
   if ((await p.getByTestId("obligation-explained").count()) !== 14) throw new Error("✘ expected 14 obligations explained");

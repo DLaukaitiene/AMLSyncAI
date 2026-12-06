@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 const { AxeBuilder } = require("@axe-core/playwright");
 const { execSync } = require("child_process");
 const fs = require("fs");
-const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, signupFirm, submit, generateProgram } = require("./helpers.cjs");
 const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stringify(q)}`).toString().trim();
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000100e221bc330000000049454e44ae426082", "hex");
 
@@ -33,9 +33,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await v.goto(BASE + "/app/matters/new"); await v.getByLabel("Title *").fill("Victim matter"); await v.getByRole("button", { name: "Create case" }).click();
   await v.getByRole("heading", { name: "Victim matter" }).waitFor();
   const matterUrl = v.url();
-  await v.goto(BASE + "/app/firm/policies"); await submit(v, "Generate new version", /Draft: AML\/CTF policy v1/);
-  await v.goto(BASE + "/app/firm/risk-assessment"); await submit(v, "Start the risk assessment", null); await v.getByRole("heading", { name: /Draft version 1/ }).waitFor();
-  await v.goto(BASE + "/app/feature-requests/new"); await v.getByLabel("Title *").fill("Victim feature idea"); await v.getByLabel("What problem does it solve? *").fill("Something long enough here."); await v.getByRole("button", { name: "Submit request" }).click(); await v.waitForURL(/feature-requests\/[0-9a-f-]{36}$/);
+  await v.goto(BASE + "/app/firm/policies"); await generateProgram(v, /Draft: AML\/CTF policy v1/);
+  await v.goto(BASE + "/app/firm/risk-assessment"); await v.getByText("Step 1 of 7 · Data check").waitFor();
+  await v.goto(BASE + "/app/feature-requests/new"); await v.getByLabel("Title *").fill("Victim feature idea"); await v.getByLabel("Explain the feature. What problem does it solve? *").fill("Something long enough here."); await v.getByRole("button", { name: "Submit request" }).click(); await v.waitForURL(/feature-requests\/[0-9a-f-]{36}$/);
 
   const firmB = sql(`SELECT id FROM "Firm" WHERE name = 'Victim Firm UAB'`);
   const ids = {
@@ -53,6 +53,8 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
     `/app/clients/${ids.file}`, `/app/matters/${ids.matter}`, `/app/cases/${ids.case}`,
     `/api/files/${ids.doc}`, `/api/reports/${ids.report}`, `/api/docs/policy/${ids.policy}`, `/api/docs/risk-assessment/${ids.ra}`,
     `/api/supervisor-file/client/${ids.file}`, `/api/explain/${ids.file}`,
+    // past the download confirmation too
+    `/api/reports/${ids.report}?confirmed=1`, `/api/supervisor-file/client/${ids.file}?confirmed=1`,
   ];
   for (const t of targets) {
     const r = await a.request.get(BASE + t, { maxRedirects: 0 });
@@ -70,9 +72,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   const pages = [
     "/", "/login", "/signup", "/forgot", "/recover", "/security", "/subprocessors", "/pricing",
     "/app", "/app/clients", "/app/clients/new", `/app/clients/${ids.file}`, "/app/matters", "/app/matters/new", `/app/matters/${ids.matter}`,
-    "/app/remediation", "/app/calendar", `/app/cases`, `/app/cases/${ids.case}`, "/app/reports", "/app/firm", "/app/firm/risk-assessment", "/app/firm/policies",
+    "/app/remediation", "/app/calendar", `/app/cases`, `/app/cases/${ids.case}`, "/app/reports", "/app/settings/firm", "/app/firm/risk-assessment", "/app/firm/policies",
     "/app/firm/governance", "/app/firm/training", "/app/firm/privacy", "/app/settings/country-profile", "/app/settings/screening-lists", "/app/team",
-    "/app/records", "/app/security", "/app/identity-verification", "/app/risk-assessments", "/app/monitoring-alerts", "/app/audit-trail", "/app/registers", "/app/transactions", "/app/firm/documents", "/app/team/training-register", "/app/support", "/app/help/first-steps", "/app/feature-requests", "/app/feature-requests/new",
+    "/app/records", "/app/security", "/app/identity-verification", "/app/risk-assessments", "/app/monitoring-alerts", "/app/audit-trail", "/app/registers", "/app/inspection-pack", "/app/transactions", "/app/firm/documents", "/app/team/training-register", "/app/support", "/app/help/first-steps", "/app/feature-requests", "/app/feature-requests/new",
   ];
   const summary = {};
   let critical = 0;

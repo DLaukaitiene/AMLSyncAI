@@ -1,3 +1,5 @@
+import { sendTrainingReminders } from "@/lib/server/training";
+import { appUrl } from "@/lib/server/email";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/server/db";
 import { safeEqual } from "@/lib/server/crypto";
@@ -64,6 +66,11 @@ export async function GET(req: Request) {
     return { due, sent };
   });
   await run("portalReminders", () => sendPortalReminders());
+  await run("training", async () => {
+    let sent = 0;
+    for (const f of firms) sent += await sendTrainingReminders(f.id, notify, appUrl("/app/firm/training")).catch(() => 0);
+    return { sent };
+  });
   await run("summaries", () => sendDueSummaries());
   await run("fxRate", async () => {
     const r = await refreshFxRate();

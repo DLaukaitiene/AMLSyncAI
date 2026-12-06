@@ -1,0 +1,423 @@
+{
+  "id": "LT-NRA-2019-2022",
+  "memberState": "LT",
+  "applyWhen": "office.memberState == 'LT' (fallback: firm.homeState == 'LT'). Never apply to offices in any other member state.",
+  "title": {
+    "en": "Lithuania – 3rd National ML/TF Risk Assessment (2019–2022)",
+    "lt": "Trečiasis Nacionalinis pinigų plovimo ir teroristų finansavimo rizikos vertinimas (2019–2022 m.)"
+  },
+  "publisher": "FNTT (Financial Crime Investigation Service)",
+  "publishedOn": "2024-10-30",
+  "periodCovered": "2019-2022",
+  "sourceUrl": "https://fntt.lrv.lt/public/canonical/1730270134/929/NRA_LT_final.pdf",
+  "sourcePageUrl": "https://fntt.lrv.lt/lt/pinigu-plovimo-prevencija/nacionalinis-pinigu-plovimo-ir-teroristu-finansavimo-rizikos-vertinimas/",
+  "nextExpected": "NRA is done at least every 4 years; next edition (covering ~2023–2026) expected ~2027–2028. Re-check FNTT page quarterly.",
+  "scale": { "1": "low", "2": "medium", "3": "high", "4": "very high" },
+  "contentVersion": 1,
+  "extractedOn": "2026-12-04",
+
+  "sectorCards": {
+    "ACCOUNTANT": {
+      "nraSector": "Apskaitos specialistai, auditoriai ir mokesčių konsultantai (accountants, auditors, tax advisers)",
+      "pages": "136-138",
+      "ml": { "threat": "very high", "vulnerability": "high", "overall": "high", "score": 3.4 },
+      "tf": { "threat": "medium", "vulnerability": "medium", "overall": "medium", "score": 2.0 },
+      "summary": {
+        "en": "One of the highest-rated non-financial sectors in Lithuania. Criminals use accountants, auditors and tax advisers to set up and run laundering schemes, hide companies registered in low-control jurisdictions, produce false invoices, loan agreements and financial statements, and buy property or luxury goods with illicit funds. Small firms (1–5 staff) often lack AML knowledge and screening tools, and only 13 suspicious transaction reports came from the sector in 2019–2022.",
+        "lt": "Vienas aukščiausiai įvertintų nefinansinių sektorių Lietuvoje. Nusikaltėliai pasitelkia apskaitininkus, auditorius ir mokesčių konsultantus PP schemoms kurti ir valdyti, juridiniams asmenims, įsteigtiems žemos kontrolės jurisdikcijose, slėpti, klastoti sąskaitas faktūras, paskolų sutartis ir finansines ataskaitas, įsigyti nekilnojamąjį turtą ar prabangos prekes neteisėtomis lėšomis. Mažos įmonės (1–5 darbuotojai) dažnai neturi pakankamų žinių ir tikrinimo priemonių; 2019–2022 m. sektorius pateikė tik 13 STR pranešimų."
+      },
+      "scenarios": [
+        "Helping create or run laundering schemes, or hiding companies set up in low-AML jurisdictions",
+        "Accountant as accomplice keeping books unlawfully",
+        "Buying real estate with illicit funds with an accountant's or tax adviser's help",
+        "Dishonest advice leading to false financial information, tax evasion or hidden illicit funds"
+      ],
+      "weaknessesNamed": [
+        "Identifying non-resident clients and foreign-registered legal entities, including their beneficial owners",
+        "Relationships and operations not monitored continuously",
+        "Small firms (1–5 staff or occasional services) with weak AML understanding",
+        "No access to PEP and sanctions screening tools because of cost",
+        "Very few STRs (13 in 2019–2022)"
+      ],
+      "nraRecommends": [
+        "Apply AML requirements precisely and have access to the needed systems and databases",
+        "Train AML staff (FNTT competence centre, supervisor training)"
+      ],
+      "suggestedRiskFactorIds": ["lt-nonresident-or-foreign-entity", "lt-shell-company-indicators", "lt-client-high-risk-sector", "lt-npo-client", "lt-cash-over-national-limit", "lt-third-party-payer"]
+    },
+
+    "ESTATE_AGENT": {
+      "nraSector": "Prekyba nekilnojamuoju turtu (real estate agents/brokers; developers)",
+      "pages": "176-179",
+      "ml": { "threat": "very high", "vulnerability": "high", "overall": "high", "score": 3.4 },
+      "tf": { "threat": "medium", "vulnerability": "high", "overall": "high", "score": 2.6 },
+      "summary": {
+        "en": "Rated high for both money laundering and terrorist financing. Criminals buy offices, homes, factories and hotels through relatives, straw men and complex or foreign company structures; work with valuers to under- or over-state prices; and use rentals to hide who really occupies a property. FNTT inspections in 2021–2022 found systemic failures (CDD, BO identification, PEP checks, internal procedures) at most agents checked and issued 29 fines and 4 warnings.",
+        "lt": "Įvertintas kaip didelės rizikos tiek PP, tiek TF požiūriu. Nusikaltėliai įsigyja biurus, namus, gamyklas ir viešbučius per šeimos narius, statytinius ir sudėtingas ar užsienio įmonių struktūras; su vertintojais sumažina ar padidina kainą; nuomą naudoja tikram nuomininkui nuslėpti. 2021–2022 m. FNTT patikrinimai nustatė sisteminių pažeidimų (klientų tikrinimas, naudos gavėjų nustatymas, PEP, vidaus procedūros) ir skyrė 29 baudas bei 4 įspėjimus."
+      },
+      "scenarios": [
+        "Criminal, family or associates buy property with illicit funds",
+        "Value deliberately understated with a valuer, then sold at market price so illicit money looks like profit",
+        "Value artificially inflated with a valuer to push illicit funds into the financial system",
+        "Purchase through legal entities, incl. fictitious firms with complex structures",
+        "Organised crime sets up development or renovation companies as a laundering vehicle",
+        "Property used as a bribe"
+      ],
+      "weaknessesNamed": [
+        "2 of 3 surveyed firms don't verify beneficial owners against independent sources",
+        "2 of 3 have no sanctions screening tool",
+        "No STRs from survey respondents; most firms didn't take part in the NRA",
+        "FNTT inspections 2021–2022: 22 of 24 agents breached CDD, record-keeping and internal-control rules",
+        "Payment method often not recorded, so the share of cash is unknown",
+        "Foreign entities with complex structures can buy property",
+        "Rentals may not reveal the real tenant or occupants",
+        "Higher risk when people from high-risk countries buy or rent"
+      ],
+      "nraRecommends": [
+        "Training and guidance on CDD and AML",
+        "Consider screening foreign investors",
+        "Continued supervision"
+      ],
+      "suggestedRiskFactorIds": ["lt-nonresident-or-foreign-entity", "lt-high-risk-country-buyer-tenant", "lt-price-off-market", "lt-shell-company-indicators", "lt-cash-over-national-limit", "lt-straw-man-or-family-transfer"]
+    },
+
+    "TCSP": {
+      "nraSector": "Bendrovių steigimo ar administravimo paslaugų teikėjai (company formation & administration providers)",
+      "pages": "179-182",
+      "ml": { "threat": "high", "vulnerability": "high", "overall": "high", "score": 3.0 },
+      "tf": { "threat": "low", "vulnerability": "low", "overall": "low", "score": 1.0 },
+      "summary": {
+        "en": "Rated high for money laundering. Providers form or sell companies – sometimes as a 'full package' with a registered address and bank access – that are then used for laundering, tax and VAT fraud, or to hide beneficial owners in complex local and international structures. All 5 providers FNTT sanctioned in 2021–2022 had inadequate internal controls, and 4 of 5 did no customer due diligence.",
+        "lt": "Įvertintas kaip didelės PP rizikos. Teikėjai steigia ar parduoda įmones – kartais „su pilnu paketu“ (buveinės adresas, prieiga prie banko sąskaitos), kurios vėliau naudojamos PP, mokesčių ir PVM sukčiavimui ar naudos gavėjams slėpti sudėtingose struktūrose. Visos 5 2021–2022 m. FNTT nubaustos įmonės turėjo netinkamas vidaus kontrolės procedūras, 4 iš 5 netaikė klientų tikrinimo."
+      },
+      "scenarios": [
+        "Complex structures with fictitious or shell companies to obscure traceability",
+        "Shells used to hide funds, avoid asset freezing or confiscation, evade tax",
+        "Assets moved using false ownership documents (fake trades, share deals, loans)",
+        "Shells used to multiply payments and hide the link to the beneficial owner"
+      ],
+      "weaknessesNamed": [
+        "Low AML knowledge; only 1 provider took part in the NRA",
+        "Failures in in-person and remote identification and BO identification",
+        "Weak monitoring of complex or unusual transactions",
+        "Too few staff and tools"
+      ],
+      "nraRecommends": [
+        "Training and guidance on compliance and recognising threats",
+        "More frequent inspections"
+      ],
+      "suggestedRiskFactorIds": ["lt-shell-company-indicators", "lt-nonresident-or-foreign-entity", "lt-full-package-company", "lt-complex-structure-no-reason"]
+    },
+
+    "LEGAL": {
+      "nraSector": "Advokatai (attorneys/advocates)",
+      "pages": "139-143",
+      "ml": { "threat": "high", "vulnerability": "medium", "overall": "medium", "score": 2.4 },
+      "tf": { "threat": "medium", "vulnerability": "low", "overall": "low", "score": 1.4 },
+      "summary": {
+        "en": "Rated medium overall: the threat is high but the Bar's rules and controls lower vulnerability. The main risks are setting up fictitious companies and multi-layer ownership structures linked to high-risk jurisdictions, and misuse of a lawyer's client or deposit account to move funds. Beneficial owners of foreign structures are hard to confirm, the source of cash used to pay fees isn't specifically checked, and only 3 STRs were filed in 2019–2022.",
+        "lt": "Bendra rizika – vidutinė: grėsmė didelė, tačiau Advokatūros taisyklės ir kontrolė mažina pažeidžiamumą. Pagrindinės rizikos – fiktyvių įmonių ir daugiapakopių nuosavybės struktūrų, susijusių su didelės rizikos jurisdikcijomis, steigimas bei advokato depozitinės sąskaitos naudojimas lėšoms pervesti. Sunku patvirtinti užsienio struktūrų naudos gavėjus, nėra specialiai tikrinamas grynųjų pinigų, kuriais apmokamos paslaugos, šaltinis; 2019–2022 m. pateikti tik 3 STR."
+      },
+      "scenarios": [
+        "Helping set up a fictitious legal entity and complex ownership structures linked to high-risk jurisdictions",
+        "Creating or running laundering schemes with criminals",
+        "Using the lawyer's deposit/client account to receive and transfer funds"
+      ],
+      "weaknessesNamed": [
+        "BO hard to identify: no central foreign registers, cost and delay of extracts, trust-like structures",
+        "Fees possibly paid in cash from illegal activity; source not specifically established",
+        "Manual risk scoring prone to human error",
+        "Remote ID methods not equally reliable",
+        "Only 3 STRs in 2019–2022"
+      ],
+      "nraRecommends": [
+        "End or don't start the relationship when CDD can't be done or the BO can't be identified",
+        "Training with case studies and red flags"
+      ],
+      "suggestedRiskFactorIds": ["lt-complex-structure-no-reason", "lt-nonresident-or-foreign-entity", "lt-client-account-use", "lt-third-party-payer", "lt-cash-over-national-limit"],
+      "relatedCard": "NOTARY"
+    },
+
+    "NOTARY": {
+      "note": "Not an AMLSync Sector enum value. Show only if a firm selects OTHER and enters 'notar*' in sectorOther, or if a NOTARY sector is added later.",
+      "nraSector": "Notarai (notaries)",
+      "pages": "162-165",
+      "ml": { "threat": "very high", "vulnerability": "medium", "overall": "high", "score": 2.8 },
+      "tf": { "threat": "high", "vulnerability": "low", "overall": "medium", "score": 1.8 },
+      "summary": {
+        "en": "Rated high for money laundering, mainly through property deals, fictitious loans and cash gifts, and opaque company ownership. Scenarios include part-payment in cash before the deal is notarised at a lower price, prices above market value, and clients controlled by someone else.",
+        "lt": "Įvertintas kaip didelės PP rizikos, daugiausia dėl nekilnojamojo turto sandorių, fiktyvių paskolų, piniginių dovanų ir neskaidrių nuosavybės struktūrų. Scenarijai: dalinis atsiskaitymas grynaisiais prieš sandorį ir jo įforminimas už mažesnę sumą, kaina virš rinkos vertės, kito asmens kontroliuojamas klientas."
+      },
+      "suggestedRiskFactorIds": ["lt-price-off-market", "lt-cash-over-national-limit", "lt-straw-man-or-family-transfer"]
+    },
+
+    "HVG_TRADER": {
+      "nraSector": "Prekyba atsiskaitant grynaisiais pinigais (cash-settled trade: motor vehicle and art retailers)",
+      "pages": "165-168",
+      "ml": { "threat": "very high", "vulnerability": "medium", "overall": "high", "score": 2.8 },
+      "tf": { "threat": "very high", "vulnerability": "medium", "overall": "high", "score": 2.8 },
+      "summary": {
+        "en": "Rated high for both money laundering and terrorist financing because of cash. Criminals buy cars, yachts, watches and other valuables with illicit cash and resell them, or run cash-heavy businesses as cover. FNTT estimated about €25 million of undeclared cash in 2021 was linked to motor vehicle sellers. The used-car market also attracts non-resident buyers, including some from CIS countries. All 8 cash traders FNTT sanctioned in 2021–2022 lacked proper internal procedures.",
+        "lt": "Įvertintas kaip didelės rizikos tiek PP, tiek TF požiūriu dėl grynųjų pinigų. Nusikaltėliai neteisėtais grynaisiais perka automobilius, jachtas, laikrodžius ir kitus vertingus daiktus bei juos perparduoda, arba naudoja grynųjų pinigų verslą kaip priedangą. FNTT 2021 m. apie 25 mln. Eur neapskaitytų grynųjų siejo su motorinių transporto priemonių pardavėjais. Naudotų automobilių rinka pritraukia ir ne rezidentus, dalį – iš NVS šalių. Visos 8 2021–2022 m. nubaustos įmonės neturėjo tinkamų vidaus procedūrų."
+      },
+      "scenarios": [
+        "Buying vehicles, yachts or valuables with illicit funds and reselling them for cash",
+        "Depositing illicit cash through a cash-heavy business as cover",
+        "Fictitious cash business financing terrorism",
+        "Black-market trade in illicitly obtained valuables",
+        "Valuables used for bribery"
+      ],
+      "weaknessesNamed": [
+        "Below €10,000 cash no CDD duty, so traders know little about AML",
+        "Small firms with weak controls",
+        "Non-resident buyers, incl. from CIS countries, in the used-car market",
+        "Inspections: failures in client risk assessment, BO identification, record keeping, FNTT reporting and internal controls"
+      ],
+      "nraRecommends": [
+        "Raise small firms' awareness of AML rules",
+        "Stronger training and procedures on client and BO identification, record keeping, reporting to FNTT and internal controls",
+        "Stricter checks on clients – especially non-residents – including thorough source-of-funds checks and limiting cash in high-value deals"
+      ],
+      "suggestedRiskFactorIds": ["lt-cash-over-national-limit", "lt-cash-near-threshold", "lt-nonresident-or-foreign-entity", "lt-quick-resale"],
+      "relatedCard": "PRECIOUS_METALS",
+      "note": "AMLR high-value goods dealers (jewellery/watches >€10k, cars >€250k) map partly here and partly to PRECIOUS_METALS. Show both cards to HVG_TRADER firms."
+    },
+
+    "PRECIOUS_METALS": {
+      "nraSector": "Prekyba brangakmeniais ir tauriaisiais metalais (precious stones & metals)",
+      "pages": "172-176",
+      "ml": { "threat": "medium", "vulnerability": "medium", "overall": "medium", "score": 2.0 },
+      "tf": { "threat": "medium", "vulnerability": "low", "overall": "low", "score": 1.4 },
+      "summary": {
+        "en": "Rated medium. Gold, diamonds and other stones are compact, hold their value and can be bought with cash, so they are used to store and move illicit funds, often with forged invoices and certificates of origin. Lithuania has no mining but may serve as a transit point. None of the 1,715 traders on the Assay Office list answered the NRA questionnaire.",
+        "lt": "Įvertintas vidutine rizika. Auksas, deimantai ir kiti brangakmeniai yra kompaktiški, išlaiko vertę ir gali būti perkami grynaisiais, todėl naudojami neteisėtoms lėšoms laikyti ir perkelti, dažnai su suklastotomis sąskaitomis faktūromis ir kilmės sertifikatais. Lietuvoje nėra kasybos, tačiau ji gali būti tranzito vieta. Nė vienas iš 1 715 Prabavimo rūmų sąraše esančių subjektų neužpildė NRV klausimyno."
+      },
+      "scenarios": [
+        "Investing illicit funds in gold bars, coins or diamonds obtained abroad, then selling in Lithuania with forged invoices and certificates",
+        "Proceeds of forged or stolen goods sent to terrorist organisations, fictitious firms or NPOs",
+        "Sale with forged invoices or certificates of origin",
+        "Stones or metals used as payment for drugs, weapons, trafficking or bribes",
+        "Legal entities producing forged goods and certificates",
+        "Illegal import or export",
+        "Used as a bribe",
+        "Prices disproportionate to market value"
+      ],
+      "nraRecommends": [
+        "Stronger checks of origin and sale documents; require reliable independent valuations and certificates",
+        "Stricter import, export and trade controls",
+        "Staff training, including spotting forged goods and documents"
+      ],
+      "suggestedRiskFactorIds": ["lt-missing-provenance", "lt-price-off-market", "lt-cash-near-threshold", "lt-cash-over-national-limit"]
+    },
+
+    "ART_TRADER": {
+      "nraSector": "Kilnojamųjų kultūros vertybių ir antikvarinių daiktų prekyba (cultural goods & antiques)",
+      "pages": "168-172",
+      "ml": { "threat": "medium", "vulnerability": "medium", "overall": "medium", "score": 2.0 },
+      "tf": { "threat": "medium", "vulnerability": "low", "overall": "low", "score": 1.4 },
+      "summary": {
+        "en": "Rated medium. Cultural goods and antiques hold value and are often sold on secondary markets and online platforms by unlicensed sellers. Risks include buying with illicit cash, forgeries, stolen or illegally exported items, bribes and prices that don't match the market. Most traders are small and AML knowledge is low. Art retailers who take cash also fall under the high-rated cash-trade sector.",
+        "lt": "Įvertintas vidutine rizika. Kultūros vertybės ir antikvariniai daiktai išlaiko vertę, dažnai parduodami antrinėje rinkoje ir internete nelicencijuotų pardavėjų. Rizikos: pirkimas neteisėtais grynaisiais, klastotės, vogti ar neteisėtai išvežti daiktai, kyšiai, rinkos neatitinkančios kainos. Dauguma prekiautojų – mažos įmonės, žinių apie PPP trūksta. Grynaisiais atsiskaitantys meno dirbinių mažmenininkai priskiriami ir didelės rizikos prekybos grynaisiais sektoriui."
+      },
+      "scenarios": [
+        "Proceeds of illegally sold archaeological finds or antiques used for TF or channelled to fictitious firms/NPOs",
+        "Buying with illicit cash",
+        "Illegal import or export",
+        "Selling forgeries",
+        "Items used as bribes",
+        "Prices disproportionate to market value"
+      ],
+      "nraRecommends": [
+        "Mandatory AML training for traders and staff",
+        "Strict provenance and authenticity checks; clear valuation and pricing standards"
+      ],
+      "suggestedRiskFactorIds": ["lt-missing-provenance", "lt-price-off-market", "lt-cash-near-threshold", "lt-cash-over-national-limit"],
+      "relatedCard": "HVG_TRADER"
+    },
+
+    "GAMBLING": {
+      "detail": "ratings-only",
+      "nraSector": "Lošimų ir loterijų sektorius",
+      "pages": "7-8, 150-158",
+      "products": [
+        { "name": "Online gambling", "ml": { "overall": "high", "score": 3.0 } },
+        { "name": "Betting", "ml": { "overall": "high", "score": 3.0 } },
+        { "name": "Casinos (category A)", "ml": { "overall": "medium", "score": 2.0 } },
+        { "name": "Slot machines (category B)", "ml": { "overall": "medium", "score": 2.0 } },
+        { "name": "Lotteries", "ml": { "overall": "medium", "score": 2.0 } }
+      ],
+      "tf": { "overall": "not assessed" },
+      "summary": {
+        "en": "Online gambling and betting are rated high for money laundering; casinos, slot machines and lotteries medium. TF risk was not assessed for gambling.",
+        "lt": "Internetiniai lošimai ir lažybos įvertinti didele PP rizika; kazino, lošimo automatai ir loterijos – vidutine. TF rizika lošimų sektoriuje nevertinta."
+      }
+    },
+
+    "CROWDFUNDING": {
+      "detail": "ratings-only",
+      "nraSector": "Sutelktinio finansavimo ir tarpusavio skolinimo platformos",
+      "pages": "7, 104-108",
+      "ml": { "overall": "medium", "score": 2.0 },
+      "tf": { "overall": "medium", "score": 2.0 },
+      "summary": {
+        "en": "Crowdfunding and peer-to-peer lending platforms are rated medium for both money laundering and terrorist financing.",
+        "lt": "Sutelktinio finansavimo ir tarpusavio skolinimo platformos įvertintos vidutine PP ir TF rizika."
+      }
+    },
+
+    "CREDIT_INTERMEDIARY": {
+      "detail": "ratings-only",
+      "nraSector": "Vartojimo kreditai (lizingas, greitieji kreditai) – closest NRA sector; credit intermediaries were not assessed separately",
+      "pages": "7, 131-134",
+      "ml": { "overall": "medium", "score": 2.0 },
+      "tf": { "overall": "high", "score": 2.6 },
+      "summary": {
+        "en": "The NRA did not assess credit intermediaries separately. The closest sector, consumer credit (leasing and quick loans), is rated medium for money laundering and high for terrorist financing.",
+        "lt": "Kredito tarpininkai NRV nevertinti atskirai. Artimiausias sektorius – vartojimo kreditai (lizingas, greitieji kreditai) – įvertintas vidutine PP ir didele TF rizika."
+      }
+    },
+
+    "INVESTMENT_MIGRATION": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA. Use the EU supranational risk assessment and your own assessment.", "lt": "2019–2022 m. NRV nevertintas. Remkitės ES viršnacionaliniu rizikos vertinimu ir savo vertinimu." } },
+    "FOOTBALL": { "detail": "not-assessed", "summary": { "en": "Not assessed in the 2019–2022 NRA (football becomes an obliged sector under the AMLR from 2029).", "lt": "2019–2022 m. NRV nevertintas (futbolas tampa įpareigotuoju sektoriumi pagal AMLR nuo 2029 m.)." } },
+    "OTHER": { "detail": "not-assessed", "summary": { "en": "Check the full NRA table for your sector.", "lt": "Savo sektorių patikrinkite pilnoje NRV lentelėje." } }
+  },
+
+  "clientSectorRatings": {
+    "note": "NRA overall ML rating of the CLIENT's own business sector (Table 1, p.7–8). Used by factor lt-client-high-risk-sector.",
+    "veryHigh": ["VASP (crypto exchange / custodial wallet)", "E-money and payment institutions"],
+    "high": ["Real estate trade/development", "Money remittance", "Accountants, auditors, tax advisers", "NPOs", "Company formation & administration providers", "Online gambling", "Betting", "Cash-settled trade (car dealers, art retail)", "Notaries", "Currency exchange operators"],
+    "tfVeryHigh": ["VASP", "Money remittance"],
+    "tfHigh": ["NPOs", "E-money and payment institutions", "Real estate trade", "Cash-settled trade", "Currency exchange operators", "Consumer credit (leasing, quick loans)"]
+  },
+
+  "riskFactors": [
+    {
+      "id": "lt-client-high-risk-sector",
+      "label": { "en": "Client operates in a sector Lithuania's NRA rates high or very high", "lt": "Kliento veiklos sektorius NRV įvertintas didele ar labai didele rizika" },
+      "trigger": "client.businessSector in clientSectorRatings.high (+1) or veryHigh (+2)",
+      "points": { "high": 1, "veryHigh": 2 },
+      "source": "NRA Table 1, p.7–8"
+    },
+    {
+      "id": "lt-npo-client",
+      "label": { "en": "Client is a non-profit organisation (NRA: high ML and TF risk)", "lt": "Klientas – ne pelno organizacija (NRV: didelė PP ir TF rizika)" },
+      "trigger": "client legal form is association, charity/support fund, VšĮ or other NPO",
+      "points": 1,
+      "source": "NRA Table 1, p.7; section 9.3 p.186"
+    },
+    {
+      "id": "lt-shell-company-indicators",
+      "label": { "en": "Shell-company warning signs (FNTT typology)", "lt": "Fiktyvios įmonės požymiai (FNTT tipologija)" },
+      "trigger": "2+ of the checklist items ticked during CDD",
+      "checklist": [
+        "Newly set up, or shareholders/managers recently changed",
+        "No employees, or only a few nominally hired",
+        "No financial statements filed with the Register of Legal Entities; data not updated",
+        "Pays no taxes",
+        "Declared address is a mailbox or mass-registration address, not a place of business",
+        "Money comes in and is immediately withdrawn or sent on to other companies",
+        "Vague activity (consulting, intermediation) or high-risk trade (oil products, metal ore, precious stones)",
+        "Supply chain with many opaque companies, incl. from low-tax zones",
+        "Requested documents are poor quality or not provided"
+      ],
+      "points": 2,
+      "source": "NRA section 8, p.71"
+    },
+    {
+      "id": "lt-nonresident-or-foreign-entity",
+      "label": { "en": "Non-resident client or foreign-registered legal entity", "lt": "Ne rezidentas arba užsienyje įsteigtas juridinis asmuo" },
+      "trigger": "client residence/registration country != LT",
+      "points": 1,
+      "source": "NRA p.137 (accountants), p.142 (lawyers), p.178 (real estate), p.167 (cash trade)"
+    },
+    {
+      "id": "lt-complex-structure-no-reason",
+      "label": { "en": "Multi-layer or cross-border ownership without a clear business reason", "lt": "Daugiapakopė ar tarpvalstybinė nuosavybės struktūra be aiškios verslo priežasties" },
+      "trigger": "ownership chain > 2 layers or includes a non-EU/low-tax jurisdiction, and no rationale recorded",
+      "points": 2,
+      "source": "NRA p.139–140 (lawyers), p.180 (TCSP), p.176 (real estate)"
+    },
+    {
+      "id": "lt-high-risk-country-buyer-tenant",
+      "label": { "en": "Buyer or tenant linked to a high-risk third country", "lt": "Pirkėjas ar nuomininkas susijęs su didelės rizikos trečiąja šalimi" },
+      "trigger": "party nationality/residence in HighRiskCountry list, matter type property sale or letting",
+      "points": 2,
+      "source": "NRA p.179"
+    },
+    {
+      "id": "lt-price-off-market",
+      "label": { "en": "Price far above or below market value", "lt": "Kaina gerokai didesnė ar mažesnė nei rinkos vertė" },
+      "trigger": "user ticks on matter/transaction",
+      "points": 2,
+      "source": "NRA p.163 (notaries), p.176 (real estate), p.170 (cultural goods), p.174 (precious metals)"
+    },
+    {
+      "id": "lt-straw-man-or-family-transfer",
+      "label": { "en": "Asset bought or transferred via relatives, associates or a nominee", "lt": "Turtas įgyjamas ar perleidžiamas per giminaičius, partnerius ar statytinius" },
+      "trigger": "user ticks on matter",
+      "points": 2,
+      "source": "NRA p.176, p.178"
+    },
+    {
+      "id": "lt-cash-over-national-limit",
+      "label": { "en": "Cash payment above Lithuania's €5,000 limit", "lt": "Atsiskaitymas grynaisiais viršija 5 000 Eur ribą" },
+      "trigger": "transaction.method == cash && amount > firm.txCashLegalLimitEUR (LT default 5000)",
+      "points": 0,
+      "action": "Block/flag as unlawful payment, not a risk score item. Prompt to record how it was handled.",
+      "source": "Law on restriction of cash payments No XIV-1165 (2022-06-23), cited NRA p.166–167"
+    },
+    {
+      "id": "lt-cash-near-threshold",
+      "label": { "en": "Cash just below thresholds or split into several payments", "lt": "Grynieji šiek tiek mažiau nei ribos arba išskaidyti į kelis mokėjimus" },
+      "trigger": "existing structuring rule",
+      "points": 2,
+      "source": "NRA p.167, p.175"
+    },
+    {
+      "id": "lt-third-party-payer",
+      "label": { "en": "Fees or price paid by a third party", "lt": "Už paslaugas ar prekes moka trečiasis asmuo" },
+      "trigger": "payer != client and link not documented",
+      "points": 1,
+      "source": "NRA p.141 (lawyers)"
+    },
+    {
+      "id": "lt-client-account-use",
+      "label": { "en": "Client funds passed through the firm's client/deposit account", "lt": "Kliento lėšos pervedamos per įmonės depozitinę sąskaitą" },
+      "trigger": "matter uses client/deposit account",
+      "points": 1,
+      "source": "NRA p.139–140 (lawyers), p.163 (notaries)"
+    },
+    {
+      "id": "lt-full-package-company",
+      "label": { "en": "Ready-made company sold with registered address and bank access", "lt": "Parduodama įmonė „su pilnu paketu“ (adresas, banko sąskaita)" },
+      "trigger": "TCSP matter type company formation/sale with address or bank-access add-on",
+      "points": 1,
+      "source": "NRA p.180"
+    },
+    {
+      "id": "lt-missing-provenance",
+      "label": { "en": "Missing, doubtful or unverifiable provenance, invoices or certificates", "lt": "Trūksta kilmės dokumentų, sąskaitų ar sertifikatų arba jie abejotini" },
+      "trigger": "user ticks on goods sale/purchase",
+      "points": 2,
+      "source": "NRA p.173–175 (precious), p.170–172 (cultural goods)"
+    },
+    {
+      "id": "lt-quick-resale",
+      "label": { "en": "Vehicle or valuable bought and quickly resold, especially for cash", "lt": "Transporto priemonė ar vertybė įsigyta ir greitai perparduota, ypač už grynuosius" },
+      "trigger": "same asset/party resale within 90 days",
+      "points": 1,
+      "source": "NRA p.166"
+    }
+  ],
+
+  "deliberatelyNotFactors": [
+    "Legal form UAB/MB alone: 89% of STRs involve UABs, but UAB is also the most common company form. Use the shell-company checklist instead of penalising all UABs (NRA p.70–71).",
+    "Accountant, lawyer or estate-agent firms' own sector rating is a business-wide (BWRA) input, not a client factor."
+  ],
+
+  "profileCorrections": {
+    "cashCapEUR": "Current LT CountryProfileVersion has cashCapEUR 10000. Lithuania's national cash payment limit is €5,000 (Law No XIV-1165, in force 2022-11-01, per NRA p.166). The AMLR €10,000 cap is the EU ceiling; member states may set lower. Set LT cashCapEUR to 5000 or keep 10000 as euCap and add nationalCashLimitEUR 5000.",
+    "nationalCashReport": "NRA p.167/178 states persons must report cash operations > €5,000 to the tax administrator (VMI) within 10 days. Verify against current law text before enabling as a rule.",
+    "notaryCashReports": "Notaries report cash transactions > €15,000 (NRA p.164) — context only."
+  }
+}

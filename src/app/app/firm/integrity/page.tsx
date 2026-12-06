@@ -1,16 +1,18 @@
 import { requireUser } from "@/lib/server/session";
+import { InPack } from "@/components/in-pack";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { INTEGRITY_QUESTIONS, isOnePersonFirm } from "@/lib/server/governance";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { integrityAction, reviewStaffScreeningAction, screenStaffAction } from "../records-actions";
 import { latestStaffScreening } from "@/lib/server/staff-screening";
+import { PageTitle, Help } from "@/components/help";
 
 export default async function IntegrityPage() {
   const s = await requireUser();
   const manage = can(s.user.roles, "approve.compliance");
   const data = await withTenant(s.firm.id, async (tx) => ({
-    onePerson: await isOnePersonFirm(tx),
+    onePerson: await isOnePersonFirm(tx, s.firm.id),
     mine: await tx.integrityDeclaration.findFirst({ where: { userId: s.user.id }, orderBy: { declaredAt: "desc" } }),
     all: manage ? await tx.integrityDeclaration.findMany({ orderBy: { declaredAt: "desc" }, take: 200 }) : [],
     names: new Map((await tx.user.findMany({ select: { id: true, name: true } })).map((u) => [u.id, u.name])),
@@ -20,26 +22,30 @@ export default async function IntegrityPage() {
   if (data.onePerson) {
     return (
       <div className="max-w-3xl space-y-2">
-        <h1 className="text-2xl font-semibold">Staff Checks</h1>
-        <p className="text-sm">Not required: employee integrity checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
+        <h1 className="text-3xl">Staff Checks</h1>
+        <InPack anchor="download" />
+        <p className="text-sm">Not required: staff checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
       </div>
     );
   }
   return (
     <div className="max-w-3xl space-y-8">
-      <h1 className="text-2xl font-semibold">Personnel Due Diligence</h1>
-      <p className="text-sm text-muted">Integrity and conflict-of-interest declarations, on joining and every year, and staff screening. {data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
+      <PageTitle className="text-3xl" help={<>Integrity and conflict-of-interest declarations, on joining and every year, and screening of staff against sanctions and PEP lists.</>}>Staff Checks</PageTitle>
+      <InPack anchor="download" />
+      <p className="text-sm">{data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
       <ActionForm action={integrityAction} className="space-y-4">
+        <h2 className="text-lg font-semibold" data-testid="declaration-for">Your declaration: {s.user.name}</h2>
+        <p className="text-sm text-muted">These questions are about you personally. Each person in the firm makes their own declaration when they join and every year.</p>
         {INTEGRITY_QUESTIONS.map((q) => (
           <fieldset key={q.id} className="space-y-1 text-sm">
-            <legend className="font-medium">{q.text}</legend>
+            <legend className="font-medium">{q.text.replace("{name}", s.user.name)}</legend>
             <div className="flex gap-6">
               <label className="flex items-center gap-2"><input type="radio" name={q.id} value="yes" /> Yes</label>
               <label className="flex items-center gap-2"><input type="radio" name={q.id} value="no" /> No</label>
             </div>
           </fieldset>
         ))}
-        <Field label="Conflicts of interest (clients, family, financial interests)" name="conflicts" hint="Leave empty if none. Conflicted staff are excluded from that client." />
+        <Field label={`Your conflicts of interest, ${s.user.name} (clients, family, financial interests)`} name="conflicts" hint="Leave empty if none. Conflicted staff are excluded from that client." />
         <Submit>Make declaration</Submit>
       </ActionForm>
       {manage && (
@@ -47,7 +53,7 @@ export default async function IntegrityPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Staff screening</h2>
-              <p className="text-sm text-muted">Your colleagues&apos; names checked against the sanctions and PEP lists loaded in the app. Free, and it doesn&apos;t count towards your screening limits. Repeat on joining and when lists change.</p>
+              <div className="flex items-start gap-2 text-sm text-muted"><p>Free; repeat on joining and when lists change.</p><Help>Your colleagues&apos; names are checked against the sanctions and PEP lists loaded in the app. It doesn&apos;t count towards your screening limits.</Help></div>
             </div>
             <ActionForm action={screenStaffAction}><Submit>Screen all staff now</Submit></ActionForm>
           </div>

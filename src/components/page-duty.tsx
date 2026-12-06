@@ -11,7 +11,6 @@ const PAGE_DUTY: Record<string, ObligationId> = {
   "/app/remediation": "client-checks",
   "/app/identity-verification": "client-checks",
   "/app/monitoring-alerts": "screening",
-  "/app/risk-assessments": "high-risk",
   "/app/matters": "deals",
   "/app/matters/new": "deals",
   "/app/transactions": "deals",
@@ -26,7 +25,7 @@ const PAGE_DUTY: Record<string, ObligationId> = {
   "/app/firm/risk-assessment": "risk-assessment",
   "/app/firm/policies": "policies",
   "/app/settings/country-profile": "national-rules",
-  "/app/registers": "records",
+  "/app/inspection-pack": "records",
   "/app/records": "records",
 };
 

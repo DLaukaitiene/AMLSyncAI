@@ -63,7 +63,7 @@ export function buildReviewPack(i: ReviewPackInput): GeneratedDoc {
         ["Reported transaction held for", `${c.reporting.transactionHoldWorkingDays} working days`, "Art. 71"],
         ["Report beneficial-owner register discrepancies within", `${c.reporting.discrepancyCalendarDays} days${CHECK}`, "Art. 24"],
         ["Threshold reports: cars / aircraft and boats", `${eur(c.reporting.motorVehicleEUR)} / ${eur(c.reporting.aircraftWatercraftEUR)} or more`, "Art. 74"],
-        ["Keep AML records for", `${Math.max(p.retentionYears, c.records.retentionYears)} years after the relationship ends${p.retentionYears > c.records.retentionYears ? " (your national law until the AMLR applies)" : ""}${CHECK}`, "Art. 77 from 10 July 2027; national law until then (e.g. Lithuania: 8 years). Invoices and accounting records follow their own (usually longer) period and are never deleted with AML records"],
+        ["Keep AML records for", `${Math.max(p.retentionYears, c.records.retentionYears)} years after the relationship ends${p.retentionYears > c.records.retentionYears ? " (your national law until the AMLR applies)" : ""}${CHECK}`, "Art. 77 from 10 July 2027; national law until then. Invoices and accounting records follow their own (usually longer) period and are never deleted with AML records"],
       ] } }],
     },
     {
