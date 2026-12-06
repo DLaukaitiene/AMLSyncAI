@@ -51,7 +51,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
   const packVersion = PACK_VERSION[p.memberState] ?? 1;
   const saved = cur.saved;
   const confirmed = !!saved.confirmation && saved.confirmation.packVersion === packVersion;
-  const report = (what: string) => `/app/support?subject=${encodeURIComponent(`Country pack error: ${what} (${country})`)}&text=${encodeURIComponent(`The ${what} shown for ${country} looks wrong. The correct one is: `)}`;
+  const report = (what: string) => `/app/support?subject=${encodeURIComponent(`Country pack error: ${what} (${country})`)}&text=${encodeURIComponent(`Something in "${what}" looks wrong for ${country}. What should it say: `)}`;
   const nra = nraFor(p.memberState);
   const nraCardList = nra ? nraCards(nra, firm.sectors as string[], firm.sectorOther) : [];
   // Holidays: suggest the national list, or add the later years it covers to what the firm saved.
@@ -100,15 +100,15 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
         <input type="hidden" name="officeId" value={office?.id ?? ""} />
         <fieldset disabled={!edit} className="space-y-6">
           {/* 3. Required: who you report to */}
-          <Step n={1} title="Who you report to" note={Object.values(pack).every(Boolean) ? undefined : `AMLSync keeps these for your country where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
-            <Authority title="Your AML supervisor" pack={pack.supervisor} report={report("AML supervisor")} filled={has.supervisor} why={<><p>The public body or professional body that checks your firm follows the anti-money-laundering rules. Which one depends on your country and profession: for example a national authority, a bar association or a chamber of auditors.</p><p>It can inspect your firm, ask for your records, and fine you if checks are missing. You inform it of things such as a new Compliance Officer.</p></>}>
+          <Step n={1} title="Who you report to" report={report("Who you report to")} note={Object.values(pack).every(Boolean) ? undefined : `AMLSync keeps these for your country where we know them. Fill in only the ones marked Missing; ask your supervising body if you're not sure.`}>
+            <Authority title="Your AML supervisor" pack={pack.supervisor} filled={has.supervisor} why={<><p>The public body or professional body that checks your firm follows the anti-money-laundering rules. Which one depends on your country and profession: for example a national authority, a bar association or a chamber of auditors.</p><p>It can inspect your firm, ask for your records, and fine you if checks are missing. You inform it of things such as a new Compliance Officer.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Supervisor: name" name="supervisor.name" defaultValue={p.supervisors[0]?.name} />
                 <Field label="Supervisor: how to contact them" name="supervisor.channel" defaultValue={p.supervisors[0]?.channel} />
               </div>
               <input type="hidden" name="supervisor.sector" value={p.supervisors[0]?.sector ?? ""} />
             </Authority>
-            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} report={report("FIU")} filled={has.fiu} why={<><p>The financial intelligence unit is the national body that receives reports when something about a client or a payment looks suspicious.</p><p>When your Compliance Officer decides to report, the report goes here. It may ask you for more information or tell you to hold a payment, and you must not tell the client.</p></>}>
+            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} filled={has.fiu} why={<><p>The financial intelligence unit is the national body that receives reports when something about a client or a payment looks suspicious.</p><p>When your Compliance Officer decides to report, the report goes here. It may ask you for more information or tell you to hold a payment, and you must not tell the client.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="FIU name" name="fiu.name" defaultValue={p.fiu?.name ?? ""} />
                 <Field label="FIU reporting channel" name="fiu.channel" defaultValue={p.fiu?.channel ?? ""} />
@@ -117,42 +117,41 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             <div className="space-y-1 rounded-lg bg-surface p-3" data-testid="report-route">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-semibold">Suspicion reports go to</h3>
-                <Link href={report("suspicion-report route")} className="shrink-0 text-xs text-accent underline">Report an error</Link>
               </div>
               <p className="text-sm">{p.sroReportingRoute.enabled && p.sroReportingRoute.body ? <>The {p.sroReportingRoute.body}, which forwards them to the {p.fiu?.name ?? "FIU"}.</> : <>{p.fiu?.name ?? "Your FIU"}</>}</p>
             </div>
-            <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} report={report("sanctions authority")} filled={has.sanctions} why={<><p>The national body responsible for EU sanctions.</p><p>If a client, or someone who owns or controls them, is on a sanctions list, you must not deal with them, freeze anything you hold for them, and report it to this authority straight away.</p></>}>
+            <Authority title="Sanctions authority" pack={pack.sanctionsAuthority} filled={has.sanctions} why={<><p>The national body responsible for EU sanctions.</p><p>If a client, or someone who owns or controls them, is on a sanctions list, you must not deal with them, freeze anything you hold for them, and report it to this authority straight away.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Sanctions authority: name" name="sanctionsAuthority.name" defaultValue={p.sanctionsAuthority?.name ?? ""} />
                 <Field label="Sanctions authority: how to contact them" name="sanctionsAuthority.channel" defaultValue={p.sanctionsAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Register of company owners" pack={pack.boRegister} report={report("register of company owners")} filled={has.bo} why={<><p>The official national register of who really owns and controls companies (the beneficial owners).</p><p>You check your company clients against it. If what a client tells you doesn&apos;t match the register, you must report the difference to the register.</p></>}>
+            <Authority title="Register of company owners" pack={pack.boRegister} filled={has.bo} why={<><p>The official national register of who really owns and controls companies (the beneficial owners).</p><p>You check your company clients against it. If what a client tells you doesn&apos;t match the register, you must report the difference to the register.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Owners register: name" name="boRegister.name" defaultValue={p.boRegister?.name ?? ""} />
                 <Field label="Owners register: where to report differences" name="boRegister.channel" defaultValue={p.boRegister?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Data protection authority" optional pack={pack.dataProtectionAuthority} report={report("data protection authority")} filled={!!p.dataProtectionAuthority} why={<><p>The national body that enforces data protection rules (GDPR).</p><p>If client data is lost, stolen or seen by someone who shouldn&apos;t see it, you may have to report it here within 72 hours. Your privacy notice for clients names it too.</p></>}>
+            <Authority title="Data protection authority" optional pack={pack.dataProtectionAuthority} filled={!!p.dataProtectionAuthority} why={<><p>The national body that enforces data protection rules (GDPR).</p><p>If client data is lost, stolen or seen by someone who shouldn&apos;t see it, you may have to report it here within 72 hours. Your privacy notice for clients names it too.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Data protection authority: name" name="dataProtectionAuthority.name" defaultValue={p.dataProtectionAuthority?.name ?? ""} />
                 <Field label="Data protection authority: contact" name="dataProtectionAuthority.channel" defaultValue={p.dataProtectionAuthority?.channel ?? ""} />
               </div>
             </Authority>
-            <Authority title="Whistleblowing authority" optional pack={pack.whistleblowing ? { name: pack.whistleblowing, channel: "" } : undefined} report={report("whistleblowing authority")} filled={!!p.whistleblowing} why={<><p>The national body where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules, and be protected for doing so.</p><p>It&apos;s shown to your staff on the Whistleblowing page.</p></>}>
+            <Authority title="Whistleblowing authority" optional pack={pack.whistleblowing ? { name: pack.whistleblowing, channel: "" } : undefined} filled={!!p.whistleblowing} why={<><p>The national body where your staff can report wrongdoing outside the firm, for example breaches of the anti-money-laundering rules, and be protected for doing so.</p><p>It&apos;s shown to your staff on the Whistleblowing page.</p></>}>
               <Field label="Where staff can report wrongdoing outside the firm (whistleblowing authority)" name="whistleblowing" defaultValue={p.whistleblowing?.externalChannel ?? ""} />
             </Authority>
           </Step>
 
           {/* 4. Cash: locked where AMLSync knows the national value */}
-          <Step n={2} title="Cash rules">
+          <Step n={2} title="Cash rules" report={report("Cash rules")}>
             {known.cashCap ? (
-              <Fact title="Cash limit" report={report("cash limit")}>€{p.cashCapEUR.toLocaleString("en")}<input type="hidden" name="cashCapEUR" value={p.cashCapEUR} /></Fact>
+              <Fact title="Cash limit">€{p.cashCapEUR.toLocaleString("en")}<input type="hidden" name="cashCapEUR" value={p.cashCapEUR} /></Fact>
             ) : (
               <Field label="Cash limit (EUR)" name="cashCapEUR" type="number" defaultValue={p.cashCapEUR} hint="The largest cash payment allowed in your residence country. Payments above it are flagged." />
             )}
             {known.cashReport ? (
-              <Fact title="Cash payments to report" report={report("cash report")}>
+              <Fact title="Cash payments to report">
                 {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR ? <>From €{p.nationalCashReport.thresholdEUR.toLocaleString("en")}, within {p.nationalCashReport.deadlineWorkingDays} working days</> : "None in your country"}
                 <input type="hidden" name="cashReport.thresholdEUR" value={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} />
                 <input type="hidden" name="cashReport.deadlineWorkingDays" value={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
@@ -167,7 +166,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </Step>
 
           {/* 5. National risk assessment: AMLSync's summary for the firm's sector; never another country's content [4 Dec 2026] */}
-          <Step n={3} title="Your country's risk assessment">
+          <Step n={3} title="Your country's risk assessment" report={nra ? report("National risk assessment summary") : undefined}>
             {nra ? (
               <>
                 <p className="text-sm text-muted">Our summary of the national risk assessment for your sector. Review it once a year.</p>
@@ -208,14 +207,14 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
           </Step>
 
           {/* 6. Deadlines and record keeping: locked where AMLSync knows the national value [4 Dec 2026] */}
-          <Step n={4} title="Deadlines and record keeping">
+          <Step n={4} title="Deadlines and record keeping" report={report("Deadlines and record keeping")}>
             {known.fiuRequestDays ? (
-              <Fact title="Answer FIU requests within" report={report("FIU request deadline")}>{p.fiuRequestWorkingDays} working days<input type="hidden" name="fiuRequestWorkingDays" value={p.fiuRequestWorkingDays} /></Fact>
+              <Fact title="Answer FIU requests within">{p.fiuRequestWorkingDays} working days<input type="hidden" name="fiuRequestWorkingDays" value={p.fiuRequestWorkingDays} /></Fact>
             ) : (
               <Field label="Answer FIU requests within (working days)" name="fiuRequestWorkingDays" type="number" defaultValue={p.fiuRequestWorkingDays} />
             )}
             {known.retentionYears ? (
-              <Fact title="Keep records for" report={report("record keeping period")}>
+              <Fact title="Keep records for">
                 {p.retentionYears} years after the relationship ends{retention.upcoming ? <>, {String(retention.upcoming.value)} years from {fmtDay(retention.upcoming.effectiveFrom!)}</> : null}
                 <input type="hidden" name="retentionYears" value={p.retentionYears} />
               </Fact>
@@ -223,7 +222,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
               <Field label="Keep records for (years)" name="retentionYears" type="number" defaultValue={p.retentionYears} />
             )}
             {known.holidays ? (
-              <Fact title="Public holidays" report={report("public holidays")}>
+              <Fact title="Public holidays">
                 {holidaysThisYear} days in {today.slice(0, 4)}
                 <details className="mt-1 text-xs"><summary className="cursor-pointer text-accent underline">View list</summary><ul className="mt-1 columns-2 sm:columns-3">{holidaysValue.map((d) => <li key={d}>{fmtDay(d)}</li>)}</ul></details>
                 <input type="hidden" name="holidays" value={holidaysValue.join("\n")} />
@@ -305,12 +304,11 @@ function NraList({ title, items }: { title: string; items: string[] }) {
   return <div><p className="font-semibold">{title}</p><ul className="list-disc pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
 }
 
-function Fact({ title, report, children }: { title: string; report: string; children: React.ReactNode }) {
+function Fact({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1 rounded-lg bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>
       </div>
       <div className="text-sm">{children}</div>
     </div>
@@ -319,11 +317,14 @@ function Fact({ title, report, children }: { title: string; report: string; chil
 
 const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-function Step({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) {
+function Step({ n, title, note, report, children }: { n: number; title: string; note?: string; report?: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4 rounded-xl border border-border p-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand text-sm text-brand-ink">{n}</span>{title}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-lg font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand text-sm text-brand-ink">{n}</span>{title}</h2>
+          {report && <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>}
+        </div>
         {note && <p className="text-sm text-muted">{note}</p>}
       </div>
       {children}
@@ -331,7 +332,7 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: s
   );
 }
 
-function Authority({ title, filled, optional, pack, report, why, children }: { title: string; filled: boolean; optional?: boolean; pack?: { name: string; channel: string }; report: string; why: React.ReactNode; children: React.ReactNode }) {
+function Authority({ title, filled, optional, pack, why, children }: { title: string; filled: boolean; optional?: boolean; pack?: { name: string; channel: string }; why: React.ReactNode; children: React.ReactNode }) {
   const heading = <h3 className="flex items-center gap-1.5 font-semibold">{title}<Help label={`What is the ${title.toLowerCase()}?`}>{why}</Help></h3>;
   // From AMLSync's country pack: read-only, the same for every firm in the country. Otherwise the firm fills it in.
   if (pack) {
@@ -341,7 +342,6 @@ function Authority({ title, filled, optional, pack, report, why, children }: { t
       <div className="space-y-1 rounded-lg bg-surface p-3" data-testid="pack-authority">
         <div className="flex items-start justify-between gap-2">
           {heading}
-          <Link href={report} className="shrink-0 text-xs text-accent underline">Report an error</Link>
         </div>
         <p className="text-sm">{pack.name.replace(/,?\s*https?:\/\/\S+/, "")}{email ? <> · <a href={`mailto:${email}`} className="text-accent underline">{email}</a></> : url ? <> · <a href={url} target="_blank" rel="noreferrer" className="text-accent underline">{url.replace(/^https?:\/\//, "")}</a></> : null}</p>
       </div>
