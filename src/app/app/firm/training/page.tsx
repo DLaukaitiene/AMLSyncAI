@@ -91,23 +91,23 @@ export default async function TrainingPage() {
         <section className="space-y-5 border-t border-border pt-8">
           <div>
             <h2 className="text-xl">Assign training</h2>
-            <p className="mt-1 text-sm text-muted">Everyone completes the modules on joining and every year. Each completion is recorded with the person&apos;s confirmation. Training is due 30 days after you assign it.</p>
+            <p className="mt-1 text-sm text-muted">Choose who should do the training. Everyone gets AML essentials plus the module for your sector, on joining and every year. It is due 30 days after you assign it, and each completion is recorded with the person&apos;s confirmation.</p>
           </div>
           <ActionForm action={assignTrainingAction} className="space-y-5 rounded-2xl border border-border p-5">
-            <fieldset className="space-y-2">
-              <legend className="mb-2 text-sm font-semibold">Modules</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {modulesForFirm(data.sectors).map((m) => (
-                  <label key={m.key} className="flex cursor-pointer gap-3 rounded-xl border border-border p-3 text-sm hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-brand/5">
-                    <input type="checkbox" name="module" value={m.key} defaultChecked className="mt-1" />
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">What each person gets</p>
+              <ol className="grid gap-2 sm:grid-cols-2">
+                {modulesForFirm(data.sectors).map((m, i) => (
+                  <li key={m.key} className="flex gap-3 rounded-xl border border-border bg-surface p-3 text-sm">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white dark:bg-brand dark:text-brand-ink">{i + 1}</span>
                     <span className="space-y-0.5">
                       <span className="block font-medium">{m.title}</span>
-                      <span className="block text-xs text-muted">{m.minutes} min · {m.lessons.length} lessons · {m.quiz.length} questions{m.sectors ? " · for your sector" : ""}</span>
+                      <span className="block text-xs text-muted">{m.minutes} min · {m.lessons.length} lessons · {m.quiz.length} questions{m.sectors ? " · for your sector" : " · for everyone"}</span>
                     </span>
-                  </label>
+                  </li>
                 ))}
-              </div>
-            </fieldset>
+              </ol>
+            </div>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold">People</legend>
               <div className="flex flex-wrap gap-2">

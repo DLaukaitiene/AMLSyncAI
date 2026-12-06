@@ -15,8 +15,8 @@ describe("built-in training", () => {
     expect(builtInByTitle("AML essentials under the EU AML Regulation")?.key).toBe("essentials");
   });
 
-  it("gives core modules to everyone and sector modules only to that sector", () => {
-    expect(modulesForFirm([]).map((m) => m.key)).toEqual(["essentials", "suspicion", "sanctions"]);
+  it("gives AML essentials to everyone and sector modules only to that sector", () => {
+    expect(modulesForFirm([]).map((m) => m.key)).toEqual(["essentials"]);
     expect(modulesForFirm(["ESTATE_AGENT"]).map((m) => m.key)).toContain("real-estate");
   });
 

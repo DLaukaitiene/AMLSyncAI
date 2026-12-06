@@ -1,6 +1,6 @@
 /**
- * Built-in AML training: short illustrated modules in plain words. Core modules
- * for everyone; a sector module for the firm's sector. Each module is a set of
+ * Built-in AML training: short illustrated modules in plain words. Two per
+ * person: "AML essentials" for everyone, plus the module for the firm's sector. Each module is a set of
  * lessons (theory + simple visuals) and a short knowledge check. Completion is
  * recorded with an attestation and counts towards the yearly training duty.
  *
@@ -67,8 +67,8 @@ const DEFS: ModuleDef[] = [
     key: "essentials",
     title: "AML essentials",
     aliases: ["AML essentials under the EU AML Regulation"],
-    summary: "What money laundering is, why firms like ours are targeted, and the five habits that protect us.",
-    minutes: 30,
+    summary: "Everything everyone in the firm needs to know: what money laundering is, how we check clients, the warning signs, and what to do when something feels wrong.",
+    minutes: 40,
     lessons: [
       {
         title: "What money laundering is",
@@ -116,7 +116,7 @@ const DEFS: ModuleDef[] = [
         ],
       },
       {
-        title: "Risk: not every client is the same",
+        title: "Risk and politically exposed persons",
         blocks: [
           { type: "text", body: "We don't treat every client the same way. We spend more effort where the risk is higher. This is called the risk-based approach. AMLSync App suggests a risk level from the answers you give; the person deciding can raise it, and must explain why if they lower it." },
           {
@@ -130,7 +130,7 @@ const DEFS: ModuleDef[] = [
           {
             type: "cards", title: "Things that raise the risk",
             items: [
-              { title: "Politically exposed persons", text: "Ministers, judges, senior officials and their families.", icon: "landmark" },
+              { title: "Politically exposed persons", text: "People with important public functions, and their families.", icon: "landmark" },
               { title: "High-risk countries", text: "Links with countries on the EU high-risk list or under sanctions.", icon: "globe" },
               { title: "Complex structures", text: "Chains of companies or trusts with no clear business reason.", icon: "building" },
               { title: "Cash", text: "Large or repeated cash payments.", icon: "cash" },
@@ -138,7 +138,13 @@ const DEFS: ModuleDef[] = [
               { title: "Remote clients", text: "Clients we never meet, where identity is harder to confirm.", icon: "eye" },
             ],
           },
-          { type: "key", body: "Higher risk doesn't mean 'no'. It means 'check more, and get senior approval'." },
+          { type: "text", body: "Politically exposed persons (PEPs) hold, or held, an important public function: heads of state and ministers, members of parliament, judges of high courts, ambassadors, central bank boards, senior military officers and board members of state-owned companies. Their spouses, children, parents and close business partners are treated the same way. Being a PEP isn't wrong, but their position brings a higher risk of bribery and corruption." },
+          { type: "list", title: "What to do with a PEP", items: [
+            "Get senior management approval before accepting them.",
+            "Find out where their wealth and the money for this deal come from.",
+            "Monitor the relationship more closely, also for at least 12 months after they leave office.",
+          ] },
+          { type: "key", body: "Higher risk, or a PEP, doesn't mean 'no'. It means 'check more, and get senior approval'." },
         ],
       },
       {
@@ -157,67 +163,14 @@ const DEFS: ModuleDef[] = [
         ],
       },
       {
-        title: "Suspicion, sanctions and records",
+        title: "Spotting and reporting a suspicion",
         blocks: [
-          {
-            type: "flow", title: "If something feels wrong",
-            steps: [
-              { title: "Notice", text: "Something doesn't make sense for this client.", icon: "eye" },
-              { title: "Pause", text: "Don't complete the deal if you can avoid it.", icon: "hand" },
-              { title: "Report", text: "Use 'Report a suspicion' in AMLSync App. Write what you saw and why.", icon: "file" },
-              { title: "Leave it to the Compliance Officer", text: "They decide whether to report it to the authorities.", icon: "user-check" },
-            ],
-          },
-          { type: "dodont", do: ["Report even without proof", "Write down the facts you noticed", "Carry on as normal with the client"], dont: ["Investigate on your own", "Tell the client, or anyone else, about the report (this is 'tipping-off', a crime)", "Complete the deal before you're told it may go ahead"] },
-          { type: "text", body: "Sanctions are bans on dealing with certain people, companies and countries. A true sanctions match means we stop at once and make nothing available to that person. The Compliance Officer informs the authority." },
-          {
-            type: "timeline", title: "How long we keep records",
-            items: [
-              { when: "During the relationship", text: "Every check, document, decision and report is kept in AMLSync App." },
-              { when: "Relationship ends", text: "The 5-year retention period starts." },
-              { when: "5 years later", text: "Records are deleted, unless the authorities ask us to keep them longer." },
-            ],
-          },
-          { type: "terms", items: [
-            { term: "Compliance Officer", meaning: "The person in our firm who is responsible for anti-money laundering checks and for reports to the authorities." },
-            { term: "FIU", meaning: "Financial Intelligence Unit: the national authority that receives reports of suspicious activity." },
-            { term: "Tipping-off", meaning: "Telling a client, or anyone outside the reporting chain, that a report has been or may be made." },
-          ] },
-          { type: "key", body: "If in doubt, report it. You are protected when you report in good faith." },
-        ],
-      },
-    ],
-    quiz: [
-      { q: "A client wants to pay €6,000 in cash today and €6,000 in cash next week for the same purchase. What do you do?", options: ["Accept it: each payment is under €10,000", "Refuse the cash: together it is €12,000 for one deal", "Accept it if the client signs a declaration"], answer: 1, why: "Linked payments count as one. €12,000 in cash is above the limit, and splitting a payment is itself a warning sign." },
-      { q: "A company is owned 30% by Maria, 30% by Tom and 40% by a holding company owned fully by Lea. Who are the beneficial owners?", options: ["Only Lea, the biggest owner", "Maria and Tom only", "Maria, Tom and Lea"], answer: 2, why: "Everyone with 25% or more, directly or through other companies, is a beneficial owner. Lea owns 40% through her holding company." },
-      { q: "You think a client's money may come from crime, but you have no proof. What should you do?", options: ["Collect more evidence first", "Report it to the Compliance Officer now", "Ask the client to explain"], answer: 1, why: "No proof is needed. Report your suspicion; investigating on your own or questioning the client could tip them off." },
-      { q: "After you report a suspicion, the client calls and asks why the deal is delayed. What do you say?", options: ["'There is a compliance review because we reported you'", "Nothing about the report: give a neutral answer and inform the Compliance Officer", "Tell them to ask the authorities"], answer: 1, why: "Telling the client about a report is tipping-off, which is a crime. Stay neutral and let the Compliance Officer know about the call." },
-      { q: "How long do we keep client records after the relationship ends?", options: ["1 year", "5 years", "Forever"], answer: 1, why: "Records are kept for 5 years after the relationship ends, unless the authorities ask us to keep them longer." },
-    ],
-  },
-  // -------------------------------------------------------------------------
-  {
-    key: "suspicion",
-    title: "Spotting and reporting suspicious activity",
-    summary: "What counts as suspicion, the warning signs to look for, and exactly what to do (and not do) when you notice one.",
-    minutes: 20,
-    lessons: [
-      {
-        title: "What counts as a suspicion",
-        blocks: [
-          { type: "text", body: "You don't need proof, and you don't need to know which crime it might be. A suspicion is enough: something that doesn't make sense for this client and could involve money from crime or the financing of terrorism." },
+          { type: "text", body: "You don't need proof, and you don't need to know which crime it might be. A suspicion is enough: something that doesn't make sense for this client and could involve money from crime or the financing of terrorism. Deciding whether a crime happened is for the Compliance Officer and the authorities. Your job is to notice and to report." },
           { type: "levels", title: "From 'normal' to 'report it'", items: [
             { label: "Makes sense", tone: "green", text: "The deal fits what you know about the client. Carry on." },
             { label: "Unusual", tone: "amber", text: "Something doesn't fit. Ask normal business questions and write down the answer." },
             { label: "Suspicious", tone: "red", text: "The answers don't explain it, or the client avoids them. Report it." },
           ] },
-          { type: "text", body: "Your job is not to decide whether a crime happened. That is for the Compliance Officer and, after them, the authorities. Your job is to notice and to report." },
-          { type: "key", body: "Report a suspicion, not a certainty." },
-        ],
-      },
-      {
-        title: "Warning signs",
-        blocks: [
           { type: "cards", title: "Common warning signs", items: [
             { title: "Unclear source of money", text: "The client won't, or can't, say where the money comes from.", icon: "search" },
             { title: "Cash, or split payments", text: "Cash, or amounts split to stay under a limit.", icon: "split" },
@@ -229,46 +182,22 @@ const DEFS: ModuleDef[] = [
             { title: "Documents that look false", text: "Edited, inconsistent or unusually hard to obtain.", icon: "file" },
           ] },
           { type: "example", title: "One sign, or several?", body: "A client pays with a transfer from his brother's account. That alone can have a simple family reason. But he also refuses to say why, and asks to complete the deal in two days.", lesson: "Look at the signs together. Several small signs that the client can't explain are a reason to report." },
-        ],
-      },
-      {
-        title: "What to do",
-        blocks: [
-          { type: "flow", title: "From noticing to reporting", steps: [
+          { type: "flow", title: "What to do", steps: [
             { title: "Stop", text: "Don't go ahead with the deal if you can avoid it.", icon: "hand" },
             { title: "Report", text: "Click 'Report a suspicion to the Compliance Officer' on the client, case or payment.", icon: "file" },
             { title: "Describe", text: "Write what you saw, when, and why it worries you. Facts, not guesses.", icon: "message" },
             { title: "Compliance Officer decides", text: "They review it and decide whether to report it to the FIU.", icon: "user-check" },
             { title: "Wait for instructions", text: "The deal goes ahead only when you're told it may.", icon: "clock" },
           ] },
-          { type: "dodont", do: ["Report straight away", "Keep your note factual", "Behave normally with the client", "Keep everything confidential"], dont: ["Investigate or collect evidence yourself", "Confront or question the client about the suspicion", "Tell the client, colleagues outside the process, or family", "Delete or change any records"] },
+          { type: "dodont", do: ["Report straight away, even without proof", "Keep your note factual", "Behave normally with the client", "Keep everything confidential"], dont: ["Investigate or collect evidence yourself", "Confront or question the client about the suspicion", "Tell the client, or anyone else, about the report (this is 'tipping-off', a crime)", "Delete or change any records"] },
           { type: "text", body: "Reporting in good faith is protected: you can't be held liable for it, even if it turns out to be nothing. Not reporting a suspicion you had can be an offence." },
-          { type: "terms", items: [
-            { term: "FIU", meaning: "Financial Intelligence Unit: the national authority that receives reports of suspicious activity. It may ask us to hold a transaction for a few days while it looks into it." },
-            { term: "Tipping-off", meaning: "Telling anyone that a report has been, or may be, made. It is a crime because it lets criminals hide money or evidence." },
-          ] },
           { type: "key", body: "Stop, report, stay quiet." },
         ],
       },
-    ],
-    quiz: [
-      { q: "Which of these is enough to report a suspicion?", options: ["Proof that the money comes from crime", "Something that doesn't make sense for this client and that they can't explain", "Only a match on a sanctions list"], answer: 1, why: "No proof is needed. Something unusual that the client can't explain is enough." },
-      { q: "A buyer pays from the account of a company that has no link to them, and won't say why. What is the right first step?", options: ["Ask the company for its accounts", "Report it to the Compliance Officer in AMLSync App", "Complete the deal and keep an eye on the buyer"], answer: 1, why: "A third party paying without explanation is a warning sign. Report it; don't investigate yourself." },
-      { q: "Your colleague asks why a deal is on hold. You reported it. What do you say?", options: ["Tell them about the report, since they work here", "Say only that the Compliance Officer is handling it", "Say the client is a criminal"], answer: 1, why: "Keep reports to the people who need to know. Even inside the firm, share only what is necessary." },
-      { q: "What protects you when you report?", options: ["Nothing: you could be sued by the client", "Reports in good faith are protected by law", "Only if the suspicion turns out to be true"], answer: 1, why: "A report made in good faith is protected, even if it turns out to be nothing." },
-    ],
-  },
-  // -------------------------------------------------------------------------
-  {
-    key: "sanctions",
-    title: "Sanctions and politically exposed persons (PEPs)",
-    summary: "Who is on sanctions lists, what to do with a possible match, and how to work with politically exposed persons.",
-    minutes: 15,
-    lessons: [
       {
-        title: "Sanctions",
+        title: "Sanctions and records",
         blocks: [
-          { type: "text", body: "EU and UN sanctions forbid making money, assets or services available to listed people and companies. The ban also covers companies they own or control: more than 50% ownership is enough, even if the company itself isn't on any list." },
+          { type: "text", body: "Sanctions are bans on dealing with certain people, companies and countries. EU and UN sanctions forbid making money, assets or services available to listed people and companies. The ban also covers companies they own or control: more than 50% ownership is enough, even if the company itself isn't on any list." },
           { type: "bars", title: "Is a company caught by sanctions?", threshold: 50, thresholdLabel: "more than 50%", items: [
             { label: "Listed person owns 60%", value: 60, note: "Caught: treat the company as sanctioned" },
             { label: "Listed person owns 51%", value: 51, note: "Caught" },
@@ -281,39 +210,32 @@ const DEFS: ModuleDef[] = [
             { title: "Confirmed match", text: "Stop at once. Don't pay, deliver or transfer anything.", icon: "ban" },
             { title: "Inform", text: "The Compliance Officer freezes and informs the sanctions authority.", icon: "landmark" },
           ] },
+          {
+            type: "timeline", title: "How long we keep records",
+            items: [
+              { when: "During the relationship", text: "Every check, document, decision and report is kept in AMLSync App." },
+              { when: "Relationship ends", text: "The 5-year retention period starts." },
+              { when: "5 years later", text: "Records are deleted, unless the authorities ask us to keep them longer." },
+            ],
+          },
+          { type: "terms", items: [
+            { term: "Compliance Officer", meaning: "The person in our firm who is responsible for anti-money laundering checks and for reports to the authorities." },
+            { term: "FIU", meaning: "Financial Intelligence Unit: the national authority that receives reports of suspicious activity. It may ask us to hold a transaction for a few days while it looks into it." },
+            { term: "Tipping-off", meaning: "Telling a client, or anyone outside the reporting chain, that a report has been or may be made. It is a crime because it lets criminals hide money or evidence." },
+          ] },
           { type: "key", body: "A confirmed sanctions match means stop, freeze and inform. No exceptions, no 'finishing the deal first'." },
-        ],
-      },
-      {
-        title: "Politically exposed persons",
-        blocks: [
-          { type: "text", body: "Politically exposed persons (PEPs) hold, or held, an important public function. Being a PEP isn't wrong, but their position makes them a higher risk of bribery and corruption, so we check them more closely." },
-          { type: "cards", title: "Who counts as a PEP", items: [
-            { title: "Heads of state and ministers", text: "Including deputy and assistant ministers.", icon: "landmark" },
-            { title: "Members of parliament", text: "And members of governing bodies of political parties.", icon: "users" },
-            { title: "Judges", text: "Of supreme, constitutional and other high courts.", icon: "scale" },
-            { title: "Senior officials", text: "Ambassadors, central bank boards, senior military officers.", icon: "shield" },
-            { title: "State company leaders", text: "Board members of state-owned companies.", icon: "building" },
-            { title: "Family and close associates", text: "Spouses, children, parents and close business partners.", icon: "users" },
-          ] },
-          { type: "list", title: "What to do with a PEP", items: [
-            "Get senior management approval before accepting them.",
-            "Find out where their wealth and the money for this deal come from.",
-            "Monitor the relationship more closely.",
-          ] },
-          { type: "timeline", items: [
-            { when: "In office", text: "Enhanced checks apply." },
-            { when: "Leaves office", text: "Enhanced checks continue." },
-            { when: "At least 12 months later", text: "Review whether the higher risk has ended." },
-          ] },
-          { type: "key", body: "PEP means 'check more and get approval', not 'refuse'." },
         ],
       },
     ],
     quiz: [
+      { q: "A client wants to pay €6,000 in cash today and €6,000 in cash next week for the same purchase. What do you do?", options: ["Accept it: each payment is under €10,000", "Refuse the cash: together it is €12,000 for one deal", "Accept it if the client signs a declaration"], answer: 1, why: "Linked payments count as one. €12,000 in cash is above the limit, and splitting a payment is itself a warning sign." },
+      { q: "A company is owned 30% by Maria, 30% by Tom and 40% by a holding company owned fully by Lea. Who are the beneficial owners?", options: ["Only Lea, the biggest owner", "Maria and Tom only", "Maria, Tom and Lea"], answer: 2, why: "Everyone with 25% or more, directly or through other companies, is a beneficial owner. Lea owns 40% through her holding company." },
+      { q: "A new client is the spouse of a government minister. What applies?", options: ["Nothing special", "They are treated as a PEP: senior approval, source of wealth and closer monitoring", "We must refuse them"], answer: 1, why: "Family members of PEPs are treated as PEPs. Being a PEP means more checks, not a refusal." },
+      { q: "You think a client's money may come from crime, but you have no proof. What should you do?", options: ["Collect more evidence first", "Report it to the Compliance Officer now", "Ask the client to explain"], answer: 1, why: "No proof is needed. Report your suspicion; investigating on your own or questioning the client could tip them off." },
+      { q: "After you report a suspicion, the client calls and asks why the deal is delayed. What do you say?", options: ["'There is a compliance review because we reported you'", "Nothing about the report: give a neutral answer and inform the Compliance Officer", "Tell them to ask the authorities"], answer: 1, why: "Telling the client about a report is tipping-off, which is a crime. Stay neutral and let the Compliance Officer know about the call." },
       { q: "A company is 55% owned by a person on the EU sanctions list. The company itself isn't listed. Can we work for it?", options: ["Yes, the company isn't listed", "No: more than 50% ownership by a listed person means it is treated as sanctioned", "Yes, with senior approval"], answer: 1, why: "Sanctions cover companies owned more than 50% by a listed person." },
       { q: "Screening shows a possible match: same name, but a different date of birth and nationality. What do you do?", options: ["Refuse the client", "Record 'not the same person' with the reason", "Ignore it; the app will clear it"], answer: 1, why: "A person must review each possible match and record the reason for the decision." },
-      { q: "A new client is the spouse of a government minister. What applies?", options: ["Nothing special", "They are treated as a PEP: senior approval, source of wealth and closer monitoring", "We must refuse them"], answer: 1, why: "Family members of PEPs are treated as PEPs. Being a PEP means more checks, not a refusal." },
+      { q: "How long do we keep client records after the relationship ends?", options: ["1 year", "5 years", "Forever"], answer: 1, why: "Records are kept for 5 years after the relationship ends, unless the authorities ask us to keep them longer." },
     ],
   },
   // -------------------------------------------------------------------------
@@ -508,7 +430,7 @@ export function moduleToText(m: ModuleDef): string {
 
 export const BUILT_IN_TRAINING: BuiltInModule[] = DEFS.map((m) => ({ ...m, content: moduleToText(m) }));
 
-/** Modules that apply to a firm: the core ones plus its sector's. */
+/** Modules that apply to a firm: AML essentials plus its sector's. */
 export function modulesForFirm(sectors: string[]): BuiltInModule[] {
   return BUILT_IN_TRAINING.filter((m) => !m.sectors || m.sectors.some((s) => sectors.includes(s)));
 }

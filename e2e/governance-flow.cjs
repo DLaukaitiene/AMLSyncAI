@@ -70,7 +70,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.goto(BASE + "/app/firm/training");
   await submit(p, "Assign", "Training assigned");
   await q.goto(BASE + "/app/firm/training");
-  for (const t of ["AML essentials", "Spotting and reporting suspicious activity", "Sanctions and politically exposed persons (PEPs)"]) await q.getByText(t).first().waitFor();
+  await q.getByText("AML essentials").first().waitFor();
   // Open the first module, go through to the knowledge check and answer every question.
   const mod = q.getByTestId("training-module").first();
   await mod.getByRole("button", { name: "Start", exact: true }).click();

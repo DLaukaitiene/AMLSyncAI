@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { modulesForFirm } from "@/lib/training/built-in";
 import type { ActionState } from "@/components/form";
 import { requireUser, hasRecentMfa } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -47,10 +48,11 @@ export async function approveAnnualReportAction(id: string): Promise<ActionState
 export async function assignTrainingAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
   const userIds = fd.getAll("userId").map(String);
-  const keys = fd.getAll("module").map(String);
   if (!userIds.length) return { error: "Choose at least one person." };
-  if (!keys.length) return { error: "Choose at least one module." };
   await withTenant(s.firm.id, async (tx) => {
+    // Everyone gets AML essentials plus the module for the firm's sector.
+    const { sectors } = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } });
+    const keys = modulesForFirm(sectors as string[]).map((m) => m.key);
     for (const m of await ensureBuiltInModules(tx, s.firm.id, keys)) await assignTraining(tx, ctxOf(s), m.id, userIds, addCalendarDays(toIsoDate(new Date()), 30));
   });
   revalidatePath("/app/firm/training");
