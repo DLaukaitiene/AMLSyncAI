@@ -89,7 +89,7 @@ export const OBLIGATIONS: Obligation[] = [
     title: "Check every client before you start",
     what: "Identify the client and verify their identity, find and verify who owns or controls a company (beneficial owners), and record the purpose of the relationship. If you can't complete the checks, don't take the client on.",
     when: "Before a business relationship starts, before an occasional transaction of €10,000 or more (including several linked smaller ones), and whenever you doubt earlier information or suspect money laundering.",
-    how: ["Clients → Add Client: a name and an email are enough.", "Send the secure link: the client fills in details and verifies their identity.", "Work through the client's completion checklist, then accept the client."],
+    how: ["All Clients → Add Client: a name and an email are enough.", "Send the secure link: the client fills in details and verifies their identity.", "Work through the client's completion checklist, then accept the client."],
     article: "AMLR Art. 19–22, 51–63",
     duty: "No client is taken on until identity, owners and purpose are checked.",
     action: { href: "/app/clients", label: "Clients" },

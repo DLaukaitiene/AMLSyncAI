@@ -26,7 +26,7 @@ Compliance Hub → AML Program. Your policies and procedures are generated from 
 Team → Members to invite colleagues, then Team → Responsibilities to name who does what.
 
 ## 5. Add your first client
-Clients → Add Client. A name and an email are enough: the client gets a secure link to fill in the rest.
+All Clients → Add Client. A name and an email are enough: the client gets a secure link to fill in the rest.
 
 > Add your invoice details under Settings → Billing so your monthly invoice carries your company details.`,
   },
@@ -54,14 +54,14 @@ The Review Queue lists clients whose periodic review is overdue. The Upcoming Ti
   {
     slug: "add-client", topic: "Clients and due diligence", title: "Adding a client",
     summary: "Individuals, companies, trusts, partnerships and other organisations.",
-    body: `1. Go to Clients → Add Client.
+    body: `1. Go to All Clients → Add Client.
 2. Choose what you are adding: Individual or sole trader, or Company or other organisation (this also covers partnerships, trusts, associations and foundations).
 3. Enter at least the name. Add an email to send the client their secure link.
 4. Leave "Send the client their secure link now" ticked: the client fills in their details, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
 5. Click Create client. The client is screened at once and a risk rating is calculated.
 
 ## Existing clients
-Clients → Import Clients brings in your existing clients from a spreadsheet and shows what each file is missing under the new rules.
+All Clients → Import Clients brings in your existing clients from a spreadsheet and shows what each file is missing under the new rules.
 
 ## Several clients at once
 On the client list, tick the clients and use the actions bar: export to CSV, send secure links, or mark them identification only.

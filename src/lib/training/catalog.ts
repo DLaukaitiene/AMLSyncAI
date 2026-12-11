@@ -447,7 +447,7 @@ export const MODULES: ModuleDef[] = [
     quiz: () => [
       { id: "q-app1", q: "Where do you report a suspicion?", options: ["'Report a suspicion' in the app", "By email to the client"], answer: 0, why: "Reports go through the app so only the Compliance Officer sees them." },
       { id: "q-app2", q: "Where are your due trainings?", options: ["My Training", "Billing"], answer: 0, why: "My Training lists everything assigned to you." },
-      { id: "q-app3", q: "Where do you add a client?", options: ["Clients → Add Client", "Settings"], answer: 0, why: "Clients are added under Clients." },
+      { id: "q-app3", q: "Where do you add a client?", options: ["All Clients → Add Client", "Settings"], answer: 0, why: "Clients are added under Clients." },
       { id: "q-app4", q: "Who sees internal reports?", options: ["Only the Compliance Officer", "Everyone"], answer: 0, why: "Reports are confidential to the Compliance Officer." },
       { id: "q-app5", q: "Can you accept a client with open checks?", options: ["No", "Yes"], answer: 0, why: "All checks must be complete first." },
     ] },
