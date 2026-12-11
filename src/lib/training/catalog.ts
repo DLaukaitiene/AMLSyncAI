@@ -67,7 +67,7 @@ const essentials = (c: Ctx): Section[] => [
         { title: "Integration", text: "The money comes back looking clean: as property, a business, a car, a loan repayment or 'consulting fees'.", icon: "building" },
       ] },
       { type: "text", body: "Terrorist financing works the other way round: the money may be clean (salaries, donations), but it is used to fund violence. Amounts are often small, so the warning signs are about who is involved and where the money goes, not how much it is." },
-      { type: "example", title: "How it looks in practice", body: "A buyer wants to purchase an apartment for €400,000. The money arrives from three different companies abroad, none of which is linked to the buyer on paper. The buyer says a friend is 'helping out'.", lesson: "Each step on its own may look harmless. Together, they hide where the money came from. Our checks are designed to see the whole picture." },
+      { type: "example", title: "How it looks in practice", body: "A buyer wants to purchase an apartment for €400,000. The money arrives from three different companies abroad, none of which is linked to the buyer on paper. The buyer says a friend is 'helping out'.", lesson: "Each step on its own may look harmless. Together, they are suspicious and hide where the money came from." },
       { type: "text", body: `From 10 July 2027 the same EU anti-money laundering rules apply directly to ${c.firmName} and every similar firm in the EU. Breaches can lead to fines for the firm and for its managers.` },
       { type: "key", body: "Criminals need people like us because we make their money look legitimate. Our checks make that hard." },
     ],
@@ -75,7 +75,7 @@ const essentials = (c: Ctx): Section[] => [
   {
     title: "Know your client",
     blocks: [
-      { type: "text", body: "Before we work for a client we need to know who they really are, who stands behind them and what they want from us. These checks are called client due diligence. If we know our client, it is much harder to use us without our knowing." },
+      { type: "text", body: "Before we work for a client we need to know who they really are, who stands behind them and what they want from us. These checks are called client due diligence. If we know our client, it is much harder to utilise our services for illicit activities." },
       { type: "flow", title: "The client check, step by step", steps: [
         { title: "Identify", text: "Write down who the client is: name, date of birth, address, or company details.", icon: "user-check" },
         { title: "Verify", text: "Confirm it with a reliable source: an identity document, a video identity check or the company register.", icon: "search" },
