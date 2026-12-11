@@ -99,8 +99,8 @@ const essentials = (c: Ctx): Section[] => [
     blocks: [
       { type: "text", body: "We don't treat every client the same way: we spend more effort where the risk is higher. AMLSync App suggests a risk level from the answers you give; the person deciding can raise it, and must explain why if they lower it." },
       { type: "levels", title: "Risk levels and what they mean", items: [
-        { label: "Low risk", tone: "green", text: "Simple, clear clients, such as a local salaried buyer with a bank mortgage. Basic checks may be enough." },
-        { label: "Medium risk", tone: "amber", text: "The normal level. Full client checks and normal monitoring." },
+        { label: "Low risk", tone: "green", text: "Simplified checks: confirm identity, record why the risk is low, and lighter monitoring." },
+        { label: "Medium risk", tone: "amber", text: "Standard checks: confirm identity and owners, understand the purpose, and regular monitoring." },
         { label: "High risk", tone: "red", text: "Enhanced checks: proof of where the money and wealth come from, management approval and closer monitoring." },
       ] },
       { type: "cards", title: "Things that raise the risk", items: [
