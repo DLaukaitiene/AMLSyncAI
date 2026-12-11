@@ -2,8 +2,8 @@
  * Training catalogue (AMLR Art. 12). Modules are system-defined and versioned; content adapts to the
  * country (Country Pack: FIU, cash limit, record keeping) and the firm's sector.
  *
- * Kept short on purpose (6 Dec 2026): someone who works with clients does three modules —
- * AML essentials, the module for their sector, and our firm's AML Program. Compliance Officers and
+ * Kept short on purpose (11 Dec 2026): someone who works with clients does two modules —
+ * AML essentials (with a lesson for their sector) and our firm's AML Program. Compliance Officers and
  * management add Compliance Officer essentials. Each module is a few illustrated lessons, a
  * "what would you do?" scenario and a quiz drawn from a pool (pass mark 80%).
  */
@@ -13,7 +13,7 @@ import type { LessonBlock, LessonIcon } from "./blocks";
 export type TrainingRole = "client_facing" | "compliance_officer" | "approver" | "back_office";
 export const ROLE_LABEL: Record<TrainingRole, string> = { client_facing: "Works with clients", compliance_officer: "Compliance Officer", approver: "Management (approves)", back_office: "Back office (no client contact)" };
 
-export interface Ctx { country: string; fiu: string; cashCap: number; retentionYears: number; firmName: string; coName: string; firmRisk: string; programVersion: number; reportVia: string | null }
+export interface Ctx { country: string; fiu: string; cashCap: number; retentionYears: number; firmName: string; coName: string; firmRisk: string; programVersion: number; reportVia: string | null; programTrainingVersion: number; sector: string }
 export interface Section { title: string; blocks: LessonBlock[] }
 export interface QuizQ { id: string; q: string; options: string[]; answer: number; why: string }
 export interface ModuleDef {
@@ -354,59 +354,45 @@ const VARIANTS: Record<string, Variant> = {
 };
 export const variantFor = (p: Profession) => Object.entries(VARIANTS).find(([, v]) => v.profs.includes(p))?.[0] ?? "general";
 
-const sectorModule = ([v, d]: [string, Variant]): ModuleDef => ({
-  key: `suspicious:${v}`, title: v === "general" ? "AML in your business" : `AML for ${d.label}`, lengthMin: 15, version: 2, retrainFrom: 1,
-  summary: `What's different for ${d.label}: when the rules apply, the warning signs you'll see, and a real-life example.`,
-  sections: (c) => [
-    { title: "When the rules apply", blocks: [
-      { type: "cards", items: d.when },
-      ...(d.extra ?? []),
-    ] },
-    { title: `Warning signs for ${d.label}`, blocks: [
-      { type: "cards", items: d.signs },
-      { type: "example", ...d.example },
-      { type: "key", body: `If something doesn't add up, pause and use 'Report a suspicion'. ${c.coName} takes it from there.` },
-    ] },
-  ],
-  scenario: () => d.scenario,
-  quiz: (c) => [...d.quiz, ...pick(c, ["q-proof", "q-tip"])],
-});
+/** The last lesson of AML essentials: what's different in the firm's sector. */
+const sectorLesson = (c: Ctx): Section => {
+  const d = VARIANTS[c.sector] ?? VARIANTS.general;
+  return { title: c.sector === "general" || !VARIANTS[c.sector] ? "In your business" : `For ${d.label}`, blocks: [
+    { type: "cards", title: "When the rules apply", items: d.when },
+    ...(d.extra ?? []),
+    { type: "cards", title: "Warning signs you'll see", items: d.signs },
+    { type: "example", ...d.example },
+    { type: "key", body: `If something doesn't add up, pause and use 'Report a suspicion'. ${c.coName} takes it from there.` },
+  ] };
+};
 
 // ---------------------------------------------------------------------------
 // The catalogue
 // ---------------------------------------------------------------------------
 
 export const MODULES: ModuleDef[] = [
-  { key: "essentials", title: "AML essentials", lengthMin: 40, version: 2, retrainFrom: 1,
-    summary: "What everyone in the firm needs to know: how laundering works, client checks, risk and PEPs, cash, reporting a suspicion, sanctions and client data.",
-    sections: essentials,
+  { key: "essentials", title: "AML essentials", lengthMin: 35, version: 3, retrainFrom: 1,
+    summary: "What everyone in the firm needs to know: how laundering works, client checks, risk and PEPs, cash, reporting a suspicion, sanctions, client data, and what's different in your sector.",
+    sections: (c) => [...essentials(c), sectorLesson(c)],
     scenario: (c) => ({ q: `A buyer wants to pay ${eur(c.cashCap + 7000)} in cash and says it's 'savings from abroad'. What do you do?`, a: `Refuse the cash: the limit in your country is ${eur(c.cashCap)}. Ask for a bank transfer, and report it to ${c.coName} if the explanation doesn't make sense.` }),
-    quiz: quizBase },
-  ...Object.entries(VARIANTS).map(sectorModule),
-  { key: "our_program", title: "Our firm's AML Program", lengthMin: 10, version: 1, // effective version = the approved AML Program version
+    quiz: (c) => [...quizBase(c), ...(VARIANTS[c.sector] ?? VARIANTS.general).quiz] },
+  { key: "our_program", title: "Our firm's AML Program", lengthMin: 5, version: 1, // effective version = the approved AML Program version
     summary: "How we do things at our firm: who's who, our risk level and our rules for taking on clients.",
     sections: (c) => [
-      { title: "Who's who and our risk level", blocks: [
+      { title: "How we do things here", blocks: [
         { type: "cards", items: [
           { title: "Compliance Officer", text: `${c.coName}. Raise any doubt about a client or payment with them through 'Report a suspicion'.`, icon: "user-check" },
           { title: "Our risk level", text: `Our Business Risk Assessment rates ${c.firmName} as ${c.firmRisk} risk. That decides how strict our client checks are.`, icon: "scale" },
         ] },
-      ] },
-      { title: "Our rules", blocks: [
-        { type: "list", title: "Taking on clients", items: ["No client is accepted until identity, owners, purpose and screening are complete.", "High-risk and PEP clients need management approval.", "Every decision is recorded with a reason in AMLSync App."] },
-        { type: "timeline", title: "Keeping client information up to date", items: [
-          { when: "High-risk clients", text: "Reviewed every year." },
-          { when: "Other clients", text: "Reviewed every few years, or sooner when something changes." },
-          { when: "Any time", text: "AMLSync App reminds you when a review is due." },
-        ] },
-        { type: "key", body: "Our AML Program is how we put the rules into practice. When it changes, this module is updated and you'll be asked to take it again." },
+        { type: "list", title: "Our rules for taking on clients", items: ["No client is accepted until identity, owners, purpose and screening are complete.", "High-risk and PEP clients need management approval.", "Every decision is recorded with a reason in AMLSync App.", "High-risk clients are reviewed every year, others every few years; the app reminds you."] },
+        { type: "key", body: "Our AML Program is how we put the rules into practice. When it changes in a way that affects your work, you'll be asked to take this short module again." },
       ] },
     ],
     scenario: (c) => ({ q: "A long-standing client suddenly asks you to receive money for a third party. What does our program say?", a: `Treat it as a possible warning sign: ask why, record the answer, and tell ${c.coName} if it doesn't make sense.` }),
     quiz: (c) => [...pick(c, ["q-who", "q-bo", "q-pep"]),
       { id: "q-prog1", q: "Can you start work for a client while checks are still open?", options: ["Yes", "No"], answer: 1, why: "No client is accepted until all checks are complete." },
       { id: "q-prog2", q: `What is ${c.firmName}'s current risk level?`, options: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"] : [c.firmRisk, "Unknown"], answer: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"].indexOf(c.firmRisk) : 0, why: `Our Business Risk Assessment rates the firm as ${c.firmRisk} risk.` }] },
-  { key: "co_deep", title: "Compliance Officer essentials", lengthMin: 45, version: 2, retrainFrom: 1,
+  { key: "co_deep", title: "Compliance Officer essentials", lengthMin: 20, version: 3, retrainFrom: 1,
     summary: "For the Compliance Officer and management: keeping the risk assessment current, deciding on reports and staying ready for inspections.",
     sections: (c) => [
       { title: "Your role", blocks: [
@@ -432,7 +418,14 @@ export const MODULES: ModuleDef[] = [
       ] },
     ],
     scenario: (c) => ({ q: "A staff member reports a suspicion. What do you do?", a: `Assess it promptly, record your decision and reasons, and report to ${c.fiu} if there are grounds.` }),
-    quiz: (c) => [...quizBase(c), { id: "q-co1", q: "How quickly must you answer an FIU request?", options: ["5 working days, or shorter if the FIU says so", "30 days"], answer: 0, why: "FIU requests are answered within 5 working days unless the FIU sets a shorter deadline." }] },
+    quiz: (c) => [
+      { id: "q-co1", q: "How quickly must you answer an FIU request?", options: ["5 working days, or shorter if the FIU says so", "30 days"], answer: 0, why: "FIU requests are answered within 5 working days unless the FIU sets a shorter deadline." },
+      { id: "q-co2", q: "You decide not to report an internal suspicion to the FIU. What must you do?", options: ["Nothing", "Record the decision and your reasons in the case"], answer: 1, why: "Every decision, including a decision not to report, is recorded with reasons for the supervisor." },
+      { id: "q-co3", q: "How often is the Business Risk Assessment reviewed?", options: ["At least once a year, and when something important changes", "Only when the supervisor asks"], answer: 0, why: "The risk assessment is kept current: at least yearly, and after important changes." },
+      { id: "q-co4", q: "While a report to the FIU is being prepared, the transaction should…", options: ["Go ahead as planned", "Be held until you're told it may go ahead"], answer: 1, why: "A suspicious transaction isn't carried out until it's reported and the FIU has had time to act." },
+      { id: "q-co5", q: "Who approves taking on a high-risk or PEP client?", options: ["Any member of staff", "Management"], answer: 1, why: "High-risk and PEP clients need management approval." },
+      ...pick(c, ["q-tip"]),
+    ] },
   { key: "app_basics", title: "Using AMLSync (product onboarding)", lengthMin: 10, version: 2, retrainFrom: 1, legal: false,
     summary: "A quick tour of where things are in AMLSync App.",
     sections: () => [{ title: "Getting around", blocks: [
@@ -453,10 +446,12 @@ export const MODULES: ModuleDef[] = [
     ] },
 ];
 
-/** Modules merged into AML essentials on 6 Dec 2026: earlier completions keep their titles in the records. */
+/** Modules merged into AML essentials (6 and 11 Dec 2026): earlier completions keep their titles in the records. */
 export const RETIRED_MODULES: Record<string, string> = {
   sanctions_pep: "Sanctions and politically exposed persons (PEPs)",
   data_tipping: "Data protection and tipping-off",
+  // Sector modules became the last lesson of AML essentials on 11 Dec 2026.
+  ...Object.fromEntries(Object.entries(VARIANTS).map(([v, d]) => [`suspicious:${v}`, v === "general" ? "AML in your business" : `AML for ${d.label}`])),
 };
 
 export const moduleByKey = (key: string) => MODULES.find((m) => m.key === key);
@@ -464,7 +459,8 @@ export const moduleTitle = (key: string) => moduleByKey(key)?.title ?? RETIRED_M
 
 /** Required set per role (system-defined; firms can only add modules on top). */
 export function requiredModules(role: TrainingRole, profession: Profession): string[] {
-  const core = ["essentials", `suspicious:${variantFor(profession)}`, "our_program"];
+  void profession; // the sector is a lesson inside AML essentials
+  const core = ["essentials", "our_program"];
   if (role === "back_office") return ["our_program"];
   if (role === "compliance_officer" || role === "approver") return [...core, "co_deep"];
   return core;

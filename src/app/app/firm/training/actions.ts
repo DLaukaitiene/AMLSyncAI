@@ -7,7 +7,7 @@ import { adminDb, withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { upsertTask } from "@/lib/server/cdd";
 import { appUrl, notify } from "@/lib/server/email";
-import { completeModule, saveProgress, syncAssignments, trainingContext, versionOf, trainingRoleOf } from "@/lib/server/training";
+import { completeModule, decideProgramTraining, saveProgress, syncAssignments, trainingContext, versionOf, trainingRoleOf } from "@/lib/server/training";
 import { MODULES, ROLE_LABEL, moduleByKey, moduleTitle, requiredModules, type TrainingRole } from "@/lib/training/catalog";
 import { professionOf } from "@/lib/country-pack/professions";
 import { addCalendarDays, toIsoDate } from "@/lib/rules/dates";
@@ -103,4 +103,13 @@ export async function setDueDaysAction(_: ActionState, fd: FormData): Promise<Ac
   await withTenant(s.firm.id, (tx) => tx.firm.update({ where: { id: s.firm.id }, data: { trainingDueDays: n } }));
   done();
   return { message: `New training is due within ${n} days.` };
+}
+
+/** After a new AML Program version: reissue "Our firm's AML Program" training to everyone, or keep current completions. */
+export async function decideProgramTrainingAction(reissue: boolean, fd?: FormData): Promise<ActionState> {
+  const s = await requireUser("approve.compliance");
+  if (reissue) { const c = confirmFirst(fd, "Everyone who does this training gets “Our firm's AML Program” again, with the new version, and is reminded by email until it's done."); if (c) return c; }
+  const n = await withTenant(s.firm.id, (tx) => decideProgramTraining(tx, { firmId: s.firm.id, userId: s.user.id }, reissue));
+  done(); revalidatePath("/app/firm/policies");
+  return { message: reissue ? `Training reissued: ${n} assignment${n === 1 ? "" : "s"}.` : "Saved. Current training stays valid." };
 }

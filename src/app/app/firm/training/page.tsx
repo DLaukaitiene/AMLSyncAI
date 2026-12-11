@@ -3,7 +3,7 @@ import { CheckCircle2, GraduationCap } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
-import { statusOf, syncAssignments } from "@/lib/server/training";
+import { statusOf, syncAssignments, trainingContext } from "@/lib/server/training";
 import { moduleByKey } from "@/lib/training/catalog";
 import { addMonths, toIsoDate } from "@/lib/rules/dates";
 
@@ -21,6 +21,7 @@ export default async function MyTrainingPage() {
   const data = await withTenant(s.firm.id, async (tx) => {
     await syncAssignments(tx, s.firm.id);
     return {
+      ctx: await trainingContext(tx, s.firm.id),
       open: await tx.trainingAssignment.findMany({ where: { userId: s.user.id, completedAt: null, moduleKey: { not: null } }, orderBy: { dueOn: "asc" } }),
       done: await tx.trainingCompletion.findMany({ where: { userId: s.user.id, passed: true }, orderBy: { completedAt: "desc" } }),
     };
@@ -47,9 +48,10 @@ export default async function MyTrainingPage() {
           {data.open.map((a) => {
             const m = moduleByKey(a.moduleKey!);
             const st = statusOf(a);
-            const steps = m ? m.sections.length + 2 : 1;
+            const lessons = m ? m.sections(data.ctx).length : 0;
+            const steps = lessons + 2; // lessons + scenario + quiz
             const at = ((a.progress ?? {}) as { section?: number }).section;
-            const pct = at === undefined ? 0 : Math.round(((at + 1) / steps) * 100);
+            const pct = at === undefined ? 0 : Math.min(100, Math.round(((at + 1) / steps) * 100));
             return (
               <li key={a.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border p-5 shadow-[var(--shadow-card)]" data-testid="training-card">
                 <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-accent"><GraduationCap aria-hidden className="h-6 w-6" /></span>
@@ -58,7 +60,7 @@ export default async function MyTrainingPage() {
                   {m?.summary && <p className="text-sm text-muted">{m.summary}</p>}
                   <p className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted">
                     <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${CHIP[st].cls}`}>{CHIP[st].label}</span>
-                    <span>{m?.lengthMin} min · {m?.sections.length} lessons · due {day(a.dueOn)}{a.reason === "CONTENT_CHANGE" ? " · updated content" : a.reason === "ANNUAL" ? " · yearly refresher" : ""}{m?.legal === false ? " · product onboarding" : ""}</span>
+                    <span>{m?.lengthMin} min · {lessons} {lessons === 1 ? "lesson" : "lessons"} · due {day(a.dueOn)}{a.reason === "CONTENT_CHANGE" ? " · updated content" : a.reason === "ANNUAL" ? " · yearly refresher" : ""}{m?.legal === false ? " · product onboarding" : ""}</span>
                   </p>
                   {pct > 0 && <div className="flex items-center gap-2 pt-1"><div className="h-1.5 w-40 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div><span className="text-xs tabular-nums text-muted">{pct}%</span></div>}
                 </div>

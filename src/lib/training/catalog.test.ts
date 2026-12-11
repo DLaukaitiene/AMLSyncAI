@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MODULES, drawQuiz, moduleTitle, requiredModules, variantFor } from "./catalog";
 
-const ctx = { country: "Lithuania", fiu: "FNTT", cashCap: 5000, retentionYears: 8, firmName: "Test UAB", coName: "Ona", firmRisk: "Medium", programVersion: 2, reportVia: null };
+const ctx = { country: "Lithuania", fiu: "FNTT", cashCap: 5000, retentionYears: 8, firmName: "Test UAB", coName: "Ona", firmRisk: "Medium", programVersion: 2, reportVia: null, programTrainingVersion: 2, sector: "estate" };
 
 describe("training catalogue", () => {
-  it("assigns 3 required modules to someone who works with clients: essentials, their sector's module and our AML Program", () => {
-    expect(requiredModules("client_facing", "estate-agent")).toEqual(["essentials", "suspicious:estate", "our_program"]);
+  it("assigns 2 required modules to someone who works with clients, 3 to the Compliance Officer", () => {
+    expect(requiredModules("client_facing", "estate-agent")).toEqual(["essentials", "our_program"]);
+    expect(requiredModules("compliance_officer", "accountant")).toEqual(["essentials", "our_program", "co_deep"]);
     expect(requiredModules("compliance_officer", "accountant")).toContain("co_deep");
     expect(requiredModules("back_office", "accountant")).toEqual(["our_program"]);
     expect(variantFor("hvg-trader")).toBe("dealers");
@@ -30,7 +31,15 @@ describe("training catalogue", () => {
     const text = JSON.stringify(MODULES.map((m) => [m.sections({ ...ctx, country: "your country" }), m.scenario(ctx), m.summary]));
     expect(text).not.toMatch(/Art\.|Article \d|Annex|2024\/1624|Lithuania/);
   });
+  it("ends AML essentials with a lesson for the firm's sector", () => {
+    const essentials = MODULES.find((m) => m.key === "essentials")!;
+    expect(essentials.sections(ctx).at(-1)?.title).toBe("For estate agents");
+    expect(essentials.sections({ ...ctx, sector: "general" }).at(-1)?.title).toBe("In your business");
+    expect(essentials.quiz(ctx).some((q) => q.id === "q-est1")).toBe(true);
+  });
   it("keeps the titles of merged modules for old records", () => {
     expect(moduleTitle("sanctions_pep")).toBe("Sanctions and politically exposed persons (PEPs)");
+    expect(moduleTitle("suspicious:estate")).toBe("AML for estate agents");
+    expect(MODULES.some((m) => m.key.startsWith("suspicious:"))).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 "use server";
 
-import { syncAssignments } from "@/lib/server/training";
+import { programTrainingQuestion, syncAssignments } from "@/lib/server/training";
 import { revalidatePath } from "next/cache";
 import type { Sector } from "@prisma/client";
 import type { ActionState } from "@/components/form";
@@ -93,10 +93,10 @@ export async function editSectionAction(id: string, sectionId: string, _: Action
 export async function approvePolicyAction(id: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
   { const c = confirmFirst(fd, "This approves the document on behalf of management and puts it in force. Staff will be asked to read and acknowledge it."); if (c) return c; }
-  // A new approved AML Program version reassigns "Our firm's AML Program" training to everyone with AML tasks.
-  await withTenant(s.firm.id, async (tx) => { await approvePolicy(tx, { firmId: s.firm.id, userId: s.user.id }, id); await syncAssignments(tx, s.firm.id); });
+  // A new approved AML Program version asks the approver whether staff redo "Our firm's AML Program" training.
+  const newVersion = await withTenant(s.firm.id, async (tx) => { await approvePolicy(tx, { firmId: s.firm.id, userId: s.user.id }, id); await syncAssignments(tx, s.firm.id); return !!(await programTrainingQuestion(tx, s.firm.id)); });
   revalidatePath("/app/firm/policies");
-  return { message: "Approved and in force. Staff are asked to read and acknowledge it." };
+  return { message: "Approved and in force. Staff are asked to read and acknowledge it." + (newVersion ? " Next: decide whether staff redo the AML Program training (above)." : "") };
 }
 
 export async function acknowledgeAction(id: string): Promise<ActionState> {
