@@ -12,7 +12,6 @@ import { checkAction, saveAnswerAction, setReadinessAction, unchangedSinceLastAc
 import { BwraWizard, type Change } from "./wizard";
 import { CONTROLS, QUESTIONS, toScoringAnswers, type Meta } from "@/lib/firm/bwra";
 import { professionOf } from "@/lib/country-pack/professions";
-import { bwraChanges } from "@/lib/server/bwra-drift";
 import { lastSourceCheck } from "@/lib/server/source-checks";
 import type { BwraSources } from "@/lib/firm/bwra-drift";
 
@@ -51,7 +50,6 @@ export default async function RiskAssessmentPage() {
       summary: await dataSummary(tx),
       calcs: draft ? await calculate(tx) : {},
       profile: (await currentProfile(tx, s.firm.id)).profile,
-      drift: current ? await bwraChanges(tx, s.firm.id) : null,
     };
   });
   const checked = data.current ? await lastSourceCheck(data.profile.memberState) : null;
@@ -74,15 +72,6 @@ export default async function RiskAssessmentPage() {
       <div className="space-y-1">
         <h1 className="text-3xl">Business Risk Assessment</h1>
       </div>
-
-
-      {data.drift && data.drift.items.length > 0 && (
-        <section className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="bwra-changed">
-          <p className="font-semibold">Changed since version {data.drift.version} was approved:</p>
-          <ul className="list-disc space-y-0.5 pl-5">{data.drift.items.map((x) => <li key={x.text}>{x.href ? <a href={x.href} className="underline">{x.text}</a> : x.text}</li>)}</ul>
-          <p>{d ? "Your new version below uses today's data." : edit ? "Start a review and approve a new version." : "The Owner or Compliance Officer needs to review it."}</p>
-        </section>
-      )}
 
       {!d && edit && <ActionButton action={startRiskAssessmentAction} variant="primary">{data.current ? "Start the annual review" : "Start the risk assessment"}</ActionButton>}
 

@@ -11,8 +11,6 @@ import { aiForFirm } from "@/lib/server/ai";
 import { GenerateProgram, type SourceCheck } from "@/components/generate-program";
 import { currentProfile } from "@/lib/server/country-profile";
 import { setupChecklist } from "@/lib/rules/country-profile";
-import { programChanges } from "@/lib/server/program-changes";
-import Link from "next/link";
 
 export default async function PoliciesPage() {
   const s = await requireUser();
@@ -23,7 +21,6 @@ export default async function PoliciesPage() {
     return rows.map((r) => ({ ...r, doc: r.content as unknown as GeneratedDoc, missingAck: users.filter((u) => !r.acknowledgements.some((a) => a.userId === u.id)).map((u) => u.name), mine: r.acknowledgements.some((a) => a.userId === s.user.id) }));
   });
   const edit = can(s.user.roles, "approve.compliance");
-  const changes = await withTenant(s.firm.id, (tx) => programChanges(tx, s.firm.id));
   // What the AML Program is written from, with a quick status for each (shown before generating).
   const sources: SourceCheck[] = await withTenant(s.firm.id, async (tx) => {
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true, size: true } });
@@ -44,13 +41,6 @@ export default async function PoliciesPage() {
   return (
     <div className="max-w-4xl space-y-8">
       <h1 className="text-3xl">AML Program</h1>
-      {changes.length > 0 && (
-        <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="program-out-of-date">
-          <p className="font-semibold">Changed since this AML Program was approved:</p>
-          <ul className="list-disc pl-5">{changes.map((c) => <li key={c.key}><Link href={c.href} className="underline">{c.text}</Link></li>)}</ul>
-          <p>{edit ? "Generate a new version below and approve it." : "The Owner or Compliance Officer needs to generate a new version."}</p>
-        </div>
-      )}
       {edit && <GenerateProgram action={generatePoliciesAction} sources={sources} />}
 
       {drafts.map((d) => (
