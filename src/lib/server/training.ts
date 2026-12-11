@@ -6,7 +6,7 @@ import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
 import { addCalendarDays, addMonths, toIsoDate } from "@/lib/rules/dates";
 import { professionOf, PACK_VERSION } from "@/lib/country-pack";
-import { ATTESTATION, PASS_MARK, RETIRED_MODULES, moduleByKey, moduleTitle, requiredModules, type Ctx, type TrainingRole } from "@/lib/training/catalog";
+import { ATTESTATION, PASS_MARK, RETIRED_MODULES, moduleByKey, moduleTitle, requiredModules, variantFor, type Ctx, type TrainingRole } from "@/lib/training/catalog";
 
 /** A person's training role: chosen on Team Training, or derived from their app roles. null = not trained (external reviewer). */
 export function trainingRoleOf(u: { trainingRole: string | null; roles: string[]; external: boolean }): TrainingRole | null {
@@ -21,7 +21,7 @@ export function trainingRoleOf(u: { trainingRole: string | null; roles: string[]
 /** Country- and firm-aware details used in module content. */
 export async function trainingContext(tx: Tx, firmId: string): Promise<Ctx & { packVersion: number }> {
   const { profile } = await currentProfile(tx, firmId);
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { name: true } });
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { name: true, profession: true, sectors: true, programTrainingVersion: true } });
   const co = await tx.appointment.findFirst({ where: { function: "compliance-officer", toDate: null } });
   const coUser = co?.userId ? await tx.user.findUnique({ where: { id: co.userId }, select: { name: true } }) : null;
   const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" }, select: { result: true } });
@@ -31,12 +31,38 @@ export async function trainingContext(tx: Tx, firmId: string): Promise<Ctx & { p
     fiu: profile.fiu?.name ?? "the FIU", cashCap: profile.cashCapEUR, retentionYears: profile.retentionYears, firmName: firm.name,
     coName: coUser?.name ?? co?.name ?? "the Compliance Officer", firmRisk: (ra?.result as { overallResidual?: string } | null)?.overallResidual ?? "not yet assessed",
     programVersion: policy?.version ?? 0, reportVia: profile.sroReportingRoute.enabled ? profile.sroReportingRoute.body ?? null : null,
+    programTrainingVersion: firm.programTrainingVersion, sector: variantFor(professionOf(firm)),
     packVersion: PACK_VERSION[profile.memberState] ?? 1,
   };
 }
 
 /** Content version of a module: "Our firm's AML Program" follows the approved AML Program version. */
 export const versionOf = (key: string, c: Ctx) => (key === "our_program" ? Math.max(1, c.programVersion) : moduleByKey(key)?.version ?? 1);
+
+/**
+ * Oldest completed version that still counts. For "Our firm's AML Program" it is the AML Program version
+ * the approver asked staff to retrain on (see decideProgramTraining); for other modules, retrainFrom.
+ */
+const neededVersion = (key: string, c: Ctx) => (key === "our_program" ? Math.max(1, c.programTrainingVersion) : moduleByKey(key)?.retrainFrom ?? versionOf(key, c));
+
+/** A newer AML Program version is in force and nobody has decided yet whether staff redo its training. */
+export async function programTrainingQuestion(tx: Tx, firmId: string) {
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { programTrainingAskedVersion: true } });
+  const p = await tx.policyDocument.findFirst({ where: { kind: "policy", status: "IN_FORCE" }, orderBy: { version: "desc" }, select: { id: true, version: true } });
+  if (!p || p.version <= 1 || p.version <= firm.programTrainingAskedVersion) return null;
+  const trained = await tx.trainingCompletion.count({ where: { moduleKey: "our_program", passed: true } });
+  return { policyId: p.id, version: p.version, trained };
+}
+
+/** The approver's answer: reissue "Our firm's AML Program" to everyone (yes) or keep current completions (no). */
+export async function decideProgramTraining(tx: Tx, ctx: { firmId: string; userId: string }, reissue: boolean) {
+  const q = await programTrainingQuestion(tx, ctx.firmId);
+  if (!q) return 0;
+  await tx.firm.update({ where: { id: ctx.firmId }, data: { programTrainingAskedVersion: q.version, ...(reissue ? { programTrainingVersion: q.version } : {}) } });
+  await tx.task.updateMany({ where: { kind: "program-training", objectId: q.policyId, status: "OPEN" }, data: { status: "DONE" } });
+  await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "Firm", objectId: ctx.firmId, fields: [reissue ? "programTrainingVersion" : "programTrainingAskedVersion"] });
+  return syncAssignments(tx, ctx.firmId);
+}
 
 /**
  * Keeps everyone's assignments complete and current: required set by role (on joining / role change),
@@ -72,7 +98,7 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
       const lastDate = [last?.completedAt, ext?.date].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
       let reason: string | null = null, dueOn = addCalendarDays(today, firm.trainingDueDays);
       if (!lastDate) reason = mine.length ? "ROLE_CHANGE" : "JOINED";
-      else if (last && last.moduleVersion < (moduleByKey(key)?.retrainFrom ?? version) && (!ext || +last.completedAt >= +ext.date)) reason = "CONTENT_CHANGE";
+      else if (last && last.moduleVersion < neededVersion(key, c) && (!ext || +last.completedAt >= +ext.date)) reason = "CONTENT_CHANGE";
       else {
         const anniversary = addMonths(toIsoDate(lastDate), 12);
         if (anniversary <= addCalendarDays(today, 30)) { reason = "ANNUAL"; dueOn = anniversary < today ? today : anniversary; }

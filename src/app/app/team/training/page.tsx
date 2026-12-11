@@ -5,7 +5,7 @@ import { withTenant } from "@/lib/server/db";
 import { ActionButton } from "@/components/action-button";
 import { ActionForm, Submit } from "@/components/form";
 import { statusOf, syncAssignments, trainedCounts, trainingRoleOf } from "@/lib/server/training";
-import { MODULES, ROLE_LABEL, moduleByKey, requiredModules, variantFor, type TrainingRole } from "@/lib/training/catalog";
+import { MODULES, ROLE_LABEL, moduleByKey, requiredModules, type TrainingRole } from "@/lib/training/catalog";
 import { professionOf } from "@/lib/country-pack/professions";
 import { addCalendarDays, toIsoDate } from "@/lib/rules/dates";
 import { addModuleAction, sendReminderAction, setDueDaysAction, setTrainingRoleAction } from "../../firm/training/actions";
@@ -27,7 +27,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
   });
   const prof = professionOf(d.firm);
   const today = toIsoDate(new Date()), in30 = addCalendarDays(today, 30);
-  const cols = ["essentials", `suspicious:${variantFor(prof)}`, "our_program", "co_deep"];
+  const cols = ["essentials", "our_program", "co_deep"];
   const people = d.users.map((u) => ({ ...u, role: trainingRoleOf(u) })).filter((u) => u.role);
   const cell = (userId: string, key: string) => d.as.find((a) => a.userId === userId && a.moduleKey === key);
   const open = d.as.filter((a) => !a.completedAt);

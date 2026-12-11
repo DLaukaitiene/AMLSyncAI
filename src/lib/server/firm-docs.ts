@@ -13,7 +13,7 @@ import { dpiaDoc, privacyNoticeDoc } from "@/lib/firm/privacy";
 import { aiEnabled } from "./ai";
 import type { GeneratedDoc } from "@/lib/docs/model";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
-import { addYears, toIsoDate } from "@/lib/rules/dates";
+import { addCalendarDays, addYears, toIsoDate } from "@/lib/rules/dates";
 
 type Ctx = { firmId: string; userId: string };
 
@@ -160,6 +160,8 @@ export async function approvePolicy(tx: Tx, ctx: Ctx, id: string) {
     firmId: ctx.firmId, kind: d.kind === "annual-report" ? "annual-report" : "policy-review", objectType: "PolicyDocument", objectId: id,
     dueOn: addYears(toIsoDate(new Date()), 1), article: d.kind === "annual-report" ? "Art. 11" : "Art. 9",
   });
+  // A new AML Program version: the approver decides whether staff redo "Our firm's AML Program" training.
+  if (d.kind === "policy" && replaced.length) await upsertTask(tx, { firmId: ctx.firmId, kind: "program-training", objectType: "PolicyDocument", objectId: id, dueOn: addCalendarDays(today, 7), article: "Art. 12" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "approve", objectType: "PolicyDocument", objectId: id, fields: ["status"] });
 }
 

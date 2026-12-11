@@ -199,6 +199,8 @@ model Firm {
   crossBorderPct Int?
   sectorOther   String?  // description when the sector is OTHER
   trainingDueDays Int    @default(14) // days to complete newly assigned training (7–30)
+  programTrainingVersion      Int @default(0) // AML Program version staff must have been trained on ("Our firm's AML Program")
+  programTrainingAskedVersion Int @default(0) // last AML Program version the approver was asked about retraining
   profession    String?  // finer than sector (e.g. advocate vs notary); decides supervisor and report route via the Country Pack
   defaultCddScope String @default("full") // scope for new client files: full | identification-only
   // Subscription ended: records stay read-only (archive) until archiveUntil, then retention deletes them.

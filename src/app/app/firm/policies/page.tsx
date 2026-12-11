@@ -7,6 +7,9 @@ import { ActionForm, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
 import { DocView } from "@/components/doc-view";
 import { acknowledgeAction, aiSectionAction, approvePolicyAction, editSectionAction, generatePoliciesAction } from "../actions";
+import { decideProgramTrainingAction } from "../training/actions";
+import { programTrainingQuestion } from "@/lib/server/training";
+import { GraduationCap } from "lucide-react";
 import { aiForFirm } from "@/lib/server/ai";
 import { GenerateProgram, type SourceCheck } from "@/components/generate-program";
 import { currentProfile } from "@/lib/server/country-profile";
@@ -36,11 +39,27 @@ export default async function PoliciesPage() {
         detail: missing ? `${missing} required item(s) missing` : "Complete" },
     ];
   });
+  const askTraining = edit ? await withTenant(s.firm.id, (tx) => programTrainingQuestion(tx, s.firm.id)) : null;
   const inForce = docs.filter((d) => d.status === "IN_FORCE");
   const drafts = docs.filter((d) => d.status === "DRAFT");
   return (
     <div className="max-w-4xl space-y-8">
       <h1 className="text-3xl">AML Program</h1>
+      {askTraining && (
+        <section className="flex flex-wrap gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950" data-testid="program-training-question">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-accent"><GraduationCap aria-hidden className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="space-y-1">
+              <p className="font-semibold">Should staff redo the “Our firm&apos;s AML Program” training?</p>
+              <p className="text-sm">AML Program version {askTraining.version} is now in force. If the changes affect how staff work (for example who to report to, or the rules for taking on clients), ask them to do the 5-minute training again. {askTraining.trained ? `${askTraining.trained} completion${askTraining.trained === 1 ? "" : "s"} so far are on an earlier version.` : ""}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <ActionButton action={decideProgramTrainingAction.bind(null, true)} variant="primary">Yes, reissue the training</ActionButton>
+              <ActionButton action={decideProgramTrainingAction.bind(null, false)}>No, current training is enough</ActionButton>
+            </div>
+          </div>
+        </section>
+      )}
       {edit && <GenerateProgram action={generatePoliciesAction} sources={sources} />}
 
       {drafts.map((d) => (
