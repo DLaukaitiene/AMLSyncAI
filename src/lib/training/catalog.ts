@@ -60,7 +60,7 @@ const essentials = (c: Ctx): Section[] => [
   {
     title: "What money laundering is",
     blocks: [
-      { type: "text", body: "Money laundering is making money from crime look like it came from an honest source. Criminals who sell drugs, commit fraud or evade tax end up with money they can't spend openly. They need to move it into the normal economy, and they often use ordinary businesses, like ours, to do it." },
+      { type: "text", body: "Money laundering is making money from crime look like it came from an honest source. Criminals who sell drugs, commit fraud or evade tax end up with money they can't spend openly. They need to move it into the legitimate economy, and they often use ordinary businesses, like ours, to do it." },
       { type: "flow", title: "The three stages of laundering", steps: [
         { title: "Placement", text: "Dirty money first enters the system: cash paid into accounts, used to buy goods, or spread over many small payments.", icon: "cash" },
         { title: "Layering", text: "The money is moved again and again (between accounts, companies and countries) so the trail back to the crime is hard to follow.", icon: "shuffle" },
@@ -69,7 +69,7 @@ const essentials = (c: Ctx): Section[] => [
       { type: "text", body: "Terrorist financing works the other way round: the money may be clean (salaries, donations), but it is used to fund violence. Amounts are often small, so the warning signs are about who is involved and where the money goes, not how much it is." },
       { type: "example", title: "How it looks in practice", body: "A buyer wants to purchase an apartment for €400,000. The money arrives from three different companies abroad, none of which is linked to the buyer on paper. The buyer says a friend is 'helping out'.", lesson: "Each step on its own may look harmless. Together, they hide where the money came from. Our checks are designed to see the whole picture." },
       { type: "text", body: `From 10 July 2027 the same EU anti-money laundering rules apply directly to ${c.firmName} and every similar firm in the EU. Breaches can lead to fines for the firm and for its managers.` },
-      { type: "key", body: "Criminals need people like us because we make their money look normal. Our checks make that hard." },
+      { type: "key", body: "Criminals need people like us because we make their money look legitimate. Our checks make that hard." },
     ],
   },
   {
