@@ -84,7 +84,7 @@ export function BwraWizard(props: {
           <Stat label="Screening run on" value={`${summary.screened} of ${summary.clients}`} sub="clients" />
           <Stat label="Ownership recorded" value={`${summary.companiesWithOwners} of ${summary.companies}`} sub="companies" />
         </div>
-        {summary.sampleClients > 0 && <p className="text-sm text-muted" data-testid="bwra-sample-note">Sample data isn&apos;t counted: {summary.sampleClients} sample client{summary.sampleClients === 1 ? "" : "s"} left out, so made-up clients never shape your real assessment.</p>}
+        {summary.sampleClients > 0 && <p className="text-sm text-muted" data-testid="bwra-sample-note">Sample data isn&apos;t counted</p>}
         {props.unchanged && canEdit && <button type="button" onClick={() => startSaving(async () => { const x = await props.unchanged!(); if (x?.error) setError(x.error); else setStep(0); })} className="text-sm text-accent underline">Unchanged since the last review: use the same answer</button>}
         <div className={`grid gap-3 ${summary.clients === 0 ? "md:grid-cols-2" : "md:grid-cols-3"}`} role="radiogroup" aria-label={t("bwra.s0.title")}>
           {(summary.clients === 0
