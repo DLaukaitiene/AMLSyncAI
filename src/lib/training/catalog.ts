@@ -111,9 +111,9 @@ const essentials = (c: Ctx): Section[] => [
         { title: "Unusual deals", text: "Prices far from market value, or a rush with no explanation.", icon: "alert" },
         { title: "Remote clients", text: "Clients we never meet, where identity is harder to confirm.", icon: "eye" },
       ] },
-      { type: "text", body: "Politically exposed persons (PEPs) hold, or held, an important public function: heads of state and ministers, members of parliament, judges of high courts, ambassadors, central bank boards, senior military officers and board members of state-owned companies. Their spouses, children, parents and close business partners are treated the same way. Being a PEP isn't wrong, but the position brings a higher risk of bribery and corruption." },
+      { type: "text", body: "Politically exposed persons (PEPs) hold, or held in the last 12 months, an important public function: heads of state and ministers, members of parliament, judges of high courts, ambassadors, central bank boards, senior military officers and board members of state-owned companies. Their spouses, children, parents and close business partners are treated the same way. Being a PEP isn't wrong, but the position brings a higher risk of bribery and corruption." },
       { type: "list", title: "What to do with a PEP", items: [
-        "Get management approval before accepting them.",
+        "Get management approval before accepting them as a client.",
         "Find out where their wealth and the money for this deal come from.",
         "Monitor the relationship more closely, also for at least 12 months after they leave office.",
       ] },
