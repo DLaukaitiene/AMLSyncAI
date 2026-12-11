@@ -107,6 +107,7 @@ export function Field({
   children?: ReactNode;
 }) {
   const id = useId();
+  const [shown, setShown] = useState(false);
   const state = useContext(Ctx);
   const errors = state?.fieldErrors?.[name];
   const describedBy = [hint ? `${id}-hint` : null, errors ? `${id}-err` : null].filter(Boolean).join(" ") || undefined;
@@ -121,10 +122,11 @@ export function Field({
       {children ? (
         <div id={id}>{children}</div>
       ) : (
+        <div className="relative">
         <input
           id={id}
           name={name}
-          type={type}
+          type={type === "password" && shown ? "text" : type}
           defaultValue={defaultValue}
           required={required}
           autoComplete={autoComplete}
@@ -132,8 +134,15 @@ export function Field({
           list={options ? `${id}-options` : undefined}
           aria-invalid={errors ? true : undefined}
           aria-describedby={describedBy}
-          className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm focus:outline-2 focus:outline-accent"
+          className={`w-full rounded border border-border bg-transparent px-3 py-2 text-sm focus:outline-2 focus:outline-accent${type === "password" ? " pr-16" : ""}`}
         />
+        {type === "password" && (
+          <button type="button" onClick={() => setShown((v) => !v)} aria-pressed={shown} aria-controls={id}
+            className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-accent hover:underline">
+            {shown ? "Hide" : "Show"}
+          </button>
+        )}
+        </div>
       )}
       {options && (
         <datalist id={`${id}-options`}>
