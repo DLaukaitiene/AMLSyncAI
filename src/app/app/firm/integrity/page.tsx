@@ -56,7 +56,6 @@ export default async function IntegrityPage() {
                     <span>{u.name}</span>
                     <span className={tone}>{label}{r ? ` · ${r.screenedAt.toISOString().slice(0, 10)}` : ""}{r && <> · <a href={`/api/docs/staff-screening/${r.id}`} className="text-accent underline">PDF</a></>}</span>
                   </div>
-                  {r && <p className="text-xs text-muted">Fuzzy matching · Lists: {((r.listsUsed ?? []) as { name: string; version: string }[]).map((l) => `${l.name} (${l.version})`).join(", ") || `${r.listsChecked} list(s)`}</p>}
                   {r && matches.length > 0 && (
                     <ul className="text-xs text-muted">
                       {matches.map((m, i) => <li key={i}>{m.listName}: {m.matchedName} ({Math.round(m.score * 100)}%){m.reference ? ` · ref ${m.reference}` : ""}</li>)}
