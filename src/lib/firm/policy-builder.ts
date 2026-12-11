@@ -37,7 +37,7 @@ const SECTOR_TEXT: Record<string, string> = {
   HVG_TRADER: "trading in high-value goods",
   PRECIOUS_METALS: "trading in precious metals and stones",
   TCSP: "trust and company services",
-  LEGAL: "legal services in the activities listed in AMLR Art. 3(3)(b)",
+  LEGAL: "legal services covered by the AML rules",
   ART_TRADER: "trading in works of art and cultural goods",
 };
 
@@ -126,7 +126,7 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
       "Where it is proportionate to our size and risk, an independent person checks our AML controls. Weaknesses found by these checks or by an independent review are recorded with an owner and a deadline, and fixed.",
     ],
     integrity: i.firm.onePersonFirm
-      ? ["As a one-person firm, the employee integrity checks of Art. 13 do not apply."]
+      ? ["As a one-person firm, the employee integrity checks do not apply."]
       : [
           "Before staff start, and periodically after, we check that they have the integrity and skills for their role, and they declare conflicts of interest (Art. 13). Staff with a conflict do not work on that client.",
         ],
@@ -150,7 +150,7 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
     ...ART_9_2_ITEMS.map((it, n) => ({
       id: it.id, heading: `${n + 1}. ${it.heading}`,
       blocks: [
-        ...s[it.id].map((t) => ({ p: t })),
+        ...s[it.id].map((t) => ({ p: noArticles(t) })),
         ...(it.id === "risk-management" && i.riskActions?.length ? [{ p: "Open actions from the risk assessment:" }, { list: i.riskActions.slice(0, 5) }] : []),
       ],
     })),
@@ -159,10 +159,13 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
   return {
     title: "AML/CTF policy",
     subtitle: i.firm.name,
-    meta: [`Version ${version} · ${date}`, `Regulation (EU) 2024/1624 · EU Core ${EU_CORE.version}`],
+    meta: [`Version ${version} · ${date}`, `EU Core ${EU_CORE.version}`],
     sections,
   };
 }
+
+/** The policy reads in plain language: article references such as "(Art. 19(6), 23)" are left out [11 Dec 2026]. */
+export const noArticles = (t: string) => t.replace(/\s*\(Arts?\. (?:[^()]|\([^()]*\))*\)/g, "");
 
 /** Step-by-step procedures (what staff do). Plain language, no law references. */
 export function buildProcedures(i: PolicyInput, version: number, date: string): GeneratedDoc {

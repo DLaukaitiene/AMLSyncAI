@@ -82,7 +82,7 @@ export default async function InformRegulatorPage({ params }: { params: Promise<
             })}
           </ul>
         ) : (
-          <p>Your AML supervisor isn&apos;t in your Country Profile yet. Add it in <Link href="/app/settings/country-profile" className="text-accent underline">Settings → Country Profile</Link> (supervisors), then come back here. It is the authority that supervises your sector for AML in {countryName(firm.homeState)}.</p>
+          <p>Your AML supervisor isn&apos;t in your Country Profile yet. Add it in <Link href="/app/settings/country-profile" className="text-accent underline">Country Profile</Link> (supervisors), then come back here. It is the authority that supervises your sector for AML in {countryName(firm.homeState)}.</p>
         )}
         <p className="text-muted">Send it by email, or through the supervisor&apos;s portal if they ask for that.</p>
       </section>

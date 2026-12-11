@@ -31,11 +31,11 @@ export default async function PoliciesPage() {
     let missing = 0;
     try { missing = setupChecklist((await currentProfile(tx, s.firm.id)).profile).filter((c) => c.status === "required-missing").length; } catch { missing = 1; }
     return [
-      { key: "firm", label: "Company Profile", href: "/app/settings/company-profile", linkText: "Settings → Company Profile", warn: !firm.sectors.length || firm.size == null,
+      { key: "firm", label: "Company Profile", href: "/app/settings/company-profile", linkText: "Company Profile", warn: !firm.sectors.length || firm.size == null,
         detail: `Sector: ${SECTORS.find(([v]) => v === firm.sectors[0])?.[1] ?? "not given"} · staff: ${firm.size ?? "not given"}` },
       { key: "ra", label: "Business Risk Assessment", href: "/app/firm/risk-assessment", linkText: "Business Risk Assessment", warn: !ra,
         detail: ra ? `Version ${ra.version} in force` : "Not approved yet: the AML Program will use default answers" },
-      { key: "country", label: "Country Profile", href: "/app/settings/country-profile", linkText: "Settings → Country Profile", warn: missing > 0,
+      { key: "country", label: "Country Profile", href: "/app/settings/country-profile", linkText: "Country Profile", warn: missing > 0,
         detail: missing ? `${missing} required item(s) missing` : "Complete" },
     ];
   });
@@ -51,19 +51,7 @@ export default async function PoliciesPage() {
           <p>{edit ? "Generate a new version below and approve it." : "The Owner or Compliance Officer needs to generate a new version."}</p>
         </div>
       )}
-      {edit && <GenerateProgram action={generatePoliciesAction} label={drafts.length ? "Regenerate drafts" : "Generate new version"} sources={sources} />}
-
-      {inForce.map((d) => (
-        <section key={d.id} className="space-y-3 rounded-xl border border-border p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">In force: {d.doc.title} v{d.version}</h2>
-            <a className="text-sm text-accent underline" href={`/api/docs/policy/${d.id}`}>Download PDF</a>
-          </div>
-          {d.mine ? <p className="text-sm">You acknowledged this version.</p> : <ActionButton action={acknowledgeAction.bind(null, d.id)} variant="primary">I have read and will follow this {d.kind}</ActionButton>}
-          {edit && d.missingAck.length > 0 && <p className="text-sm text-muted">Not yet acknowledged by: {d.missingAck.join(", ")}</p>}
-          <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={d.doc} /></div></details>
-        </section>
-      ))}
+      {edit && <GenerateProgram action={generatePoliciesAction} sources={sources} />}
 
       {drafts.map((d) => (
         <section key={d.id} className="space-y-4 rounded-md border border-amber-400 p-4">
@@ -94,6 +82,18 @@ export default async function PoliciesPage() {
           {can(s.user.roles, "approve.management")
             ? <ActionButton action={approvePolicyAction.bind(null, d.id)} variant="primary">Approve and put in force</ActionButton>
             : <p className="text-sm text-muted">Needs approval by management (Owner).</p>}
+        </section>
+      ))}
+
+      {inForce.map((d) => (
+        <section key={d.id} className="space-y-3 rounded-xl border border-border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">In force: {d.doc.title} v{d.version}</h2>
+            <a className="text-sm text-accent underline" href={`/api/docs/policy/${d.id}`}>Download PDF</a>
+          </div>
+          {d.mine ? <p className="text-sm">You acknowledged this version.</p> : <ActionButton action={acknowledgeAction.bind(null, d.id)} variant="primary">I have read and will follow this {d.kind}</ActionButton>}
+          {edit && d.missingAck.length > 0 && <p className="text-sm text-muted">Not yet acknowledged by: {d.missingAck.join(", ")}</p>}
+          <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={d.doc} /></div></details>
         </section>
       ))}
     </div>

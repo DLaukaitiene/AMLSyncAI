@@ -59,9 +59,9 @@ async function submit(p, buttonName, expect) {
 
 /** AML Program: open the generate panel, confirm the three sources are up to date, generate. */
 async function generateProgram(p, expect) {
-  await p.getByTestId("generate-program").click();
+  await p.getByTestId("generate-program").waitFor();
   for (const l of ["Company Profile", "Business Risk Assessment", "Country Profile"]) await p.getByRole("checkbox", { name: new RegExp(l) }).check();
-  await submit(p, "Generate", expect);
+  await submit(p, "Generate drafts", expect);
 }
 
 /** Opens a <details> section by its summary text. Clicking the summary would close a section that is already open. */

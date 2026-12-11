@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ART_9_2_ITEMS, buildPolicy, buildProcedures } from "./policy-builder";
+import { ART_9_2_ITEMS, buildPolicy, buildProcedures, noArticles } from "./policy-builder";
 import { defaultCountryProfile, parseCountryProfile } from "@/lib/rules/country-profile";
 
 const input = (sectors: string[], onePersonFirm = false) => ({
@@ -24,13 +24,19 @@ describe("Policy Builder (§11.3)", () => {
     expect(text).toMatch(/customer and on our supplier/);
     expect(text).toMatch(/€5,000 or more/);
     expect(text).toMatch(/FNTT/);
-    expect(JSON.stringify(buildPolicy(input(["ACCOUNTANT"]), 1, "x"))).toMatch(/Art\. 70\(2\)/);
+    const acc = JSON.stringify(buildPolicy(input(["ACCOUNTANT"]), 1, "x"));
+    expect(acc).toMatch(/defending or representing the client in proceedings\. /);
+    expect(acc).not.toMatch(/Art\. ?\d|Regulation \(EU\)/); // plain language: no article references
   });
 
   it("one-person firms: Art. 13 and 14 don't apply", () => {
     const text = JSON.stringify(buildPolicy(input(["ACCOUNTANT"], true), 1, "x"));
     expect(text).toMatch(/one-person firm/);
     expect(text).not.toMatch(/Art\. 14/);
+  });
+
+  it("noArticles removes article references, nested brackets included", () => {
+    expect(noArticles("Both sides (Art. 19(6), 23). Cash (Art. 80 and national law).")).toBe("Both sides. Cash.");
   });
 
   it("procedures are generated and cover the key situations", () => {

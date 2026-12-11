@@ -10,14 +10,11 @@ export type SourceCheck = { key: string; label: string; href: string; linkText: 
  * Generate the AML Program: first asks the person to confirm that the three sources it is written from
  * (Company Profile, risk assessment, Country Profile) are up to date, with a link to each [28 Nov 2026].
  */
-export function GenerateProgram({ action, label, sources }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; label: string; sources: SourceCheck[] }) {
-  const [open, setOpen] = useState(false);
+export function GenerateProgram({ action, sources }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; sources: SourceCheck[] }) {
   const [ok, setOk] = useState<Record<string, boolean>>({});
   const all = sources.every((x) => ok[x.key]);
   return (
-    <div className="space-y-3">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105" data-testid="generate-program">{label}</button>
-      {open && (
+    <div className="space-y-3" data-testid="generate-program">
         <ActionForm action={action} className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm">
           <p>The AML Program is written from these three. Confirm each one is up to date:</p>
           <ul className="space-y-2">
@@ -32,11 +29,9 @@ export function GenerateProgram({ action, label, sources }: { action: (s: Action
             ))}
           </ul>
           <div className="flex items-center gap-3">
-            <Submit variant="primary">{all ? "Generate" : "Confirm all three to generate"}</Submit>
-            <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted underline">Cancel</button>
+            <Submit variant="primary">{all ? "Generate drafts" : "Confirm all three to generate"}</Submit>
           </div>
         </ActionForm>
-      )}
     </div>
   );
 }
