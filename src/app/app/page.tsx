@@ -10,6 +10,7 @@ import { TASK_KIND, taskHref } from "@/lib/tasks/labels";
 import { RiskChip, StatusChip } from "@/components/chips";
 import { adminDb } from "@/lib/server/db";
 import { firmObligations } from "@/lib/server/obligations";
+import { whistleblowingHandlers } from "@/lib/server/governance";
 import { OBLIGATION_BOXES, OBLIGATIONS } from "@/lib/obligations/catalog";
 import { byCompletion, obligationSummary } from "@/lib/obligations/evaluate";
 import { ObligationBox, ObligationItem } from "@/components/obligations";
@@ -41,7 +42,8 @@ export default async function Dashboard() {
   const seeCases = can(r, "case.view");
   const seeStaff = can(r, "approve.compliance");
   const data = await withTenant(s.firm.id, async (tx) => {
-    const hiddenTypes = [...(seeCases ? [] : ["Case"]), ...(seeStaff ? [] : ["WhistleblowingReport"])];
+    const wbHandler = (await whistleblowingHandlers(tx, s.firm.id)).includes(s.user.id);
+    const hiddenTypes = [...(seeCases ? [] : ["Case"]), ...(wbHandler ? [] : ["WhistleblowingReport"])];
     const taskWhere = { status: "OPEN" as const, objectType: { notIn: hiddenTypes }, NOT: { kind: { in: seeCases ? [] : ["transaction-hold", "fiu-request", "discrepancy-report"] } } };
     const [overdue, due30] = await Promise.all([
       tx.task.count({ where: { ...taskWhere, dueOn: { lt: new Date(today) } } }),
@@ -75,7 +77,7 @@ export default async function Dashboard() {
       pendingReviews: live.filter((f) => f.status === "OPEN").length,
       portfolioHealth: live.length ? Math.round((accepted.filter((f) => !(f.nextRefreshOn && f.nextRefreshOn < now)).length / live.length) * 100) : null,
       recent: files.slice(0, 5),
-      flaggedTx, pendingHits, alertFiles: await clientFileForParties(tx, pendingHits.map((h) => h.partyId)), openAlerts, staffOpen,
+      wbHandler, flaggedTx, pendingHits, alertFiles: await clientFileForParties(tx, pendingHits.map((h) => h.partyId)), openAlerts, staffOpen,
       userNames: new Map(users.map((u) => [u.id, u.name])),
       timeline: await tx.task.findMany({ where: { ...taskWhere, dueOn: { lte: new Date(addCalendarDays(today, 30)) } }, orderBy: { dueOn: "asc" }, take: 8 }),
       obligations: await firmObligations(tx, s.firm.id, { seeCases }),
@@ -89,7 +91,7 @@ export default async function Dashboard() {
         const now = await calculate(tx);
         return QUESTIONS.filter((q) => meta[q.key]?.calcValue !== undefined && now[q.key]?.sufficient && JSON.stringify(meta[q.key].calcValue) !== JSON.stringify(now[q.key].value)).map((q) => q.label);
       })() : [],
-      uninformed: seeStaff ? await tx.appointment.findMany({ where: { toDate: null, notifiedAt: null, needsNotice: true }, select: { id: true, function: true, userId: true, name: true } }) : [],
+      uninformed: seeStaff ? await tx.appointment.findMany({ where: { toDate: null, notifiedAt: null, needsNotice: true, acceptedAt: { not: null } }, select: { id: true, function: true, userId: true, name: true } }) : [],
     };
   });
   const riskTotal = data.risk.HIGH + data.risk.MEDIUM + data.risk.LOW;
@@ -116,7 +118,7 @@ export default async function Dashboard() {
     ...(data.reviewQueueCount > data.reviewQueue.length ? [{ key: "more-reviews", tone: "red" as const, href: "/app/clients?status=overdue", text: <>{data.reviewQueueCount - data.reviewQueue.length} more overdue client reviews</> }] : []),
     ...(data.overdue ? [{ key: "deadlines", tone: "red" as const, href: "/app/calendar", text: <><strong>{data.overdue} deadline(s)</strong> passed</> }] : []),
     ...(oi.clientsStale ? [{ key: "stale", tone: "red" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsStale} client file(s)</strong> in progress for more than 30 days</> }] : []),
-    ...(seeStaff && oi.whistleblowingLate ? [{ key: "wb-late", tone: "red" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingLate} whistleblowing report(s)</strong> not acknowledged within 7 days</> }] : []),
+    ...(data.wbHandler && oi.whistleblowingLate ? [{ key: "wb-late", tone: "red" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingLate} whistleblowing report(s)</strong> not acknowledged within 7 days</> }] : []),
     ...(oi.trainingOverdue ? [{ key: "training-late", tone: "red" as const, href: "/app/team/training", text: <><strong>{oi.trainingOverdue} training(s)</strong> overdue</> }] : []),
     // Amber: waiting for someone, or due soon.
     ...(data.riskDrift.length ? [{ key: "risk-drift", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Your risk profile may have changed ({data.riskDrift.slice(0, 2).join("; ")}{data.riskDrift.length > 2 ? "…" : ""}): review your Business Risk Assessment</> }] : []),
@@ -125,7 +127,7 @@ export default async function Dashboard() {
     ...(oi.clientsInProgress - oi.clientsStale > 0 ? [{ key: "in-progress", tone: "amber" as const, href: "/app/clients?status=open", text: <><strong>{oi.clientsInProgress - oi.clientsStale} client file(s)</strong> not yet decided: finish the checks before you start work</> }] : []),
     ...(oi.internalReportsOpen ? [{ key: "internal-reports", tone: "amber" as const, href: "/app/cases", text: <><strong>{oi.internalReportsOpen} internal suspicion report(s)</strong> to decide</> }] : []),
     ...(oi.reportDrafts ? [{ key: "report-drafts", tone: "amber" as const, href: "/app/reports", text: <><strong>{oi.reportDrafts} report(s)</strong> drafted but not yet sent</> }] : []),
-    ...(seeStaff && oi.whistleblowingUnacknowledged - oi.whistleblowingLate > 0 ? [{ key: "wb", tone: "amber" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingUnacknowledged - oi.whistleblowingLate} whistleblowing report(s)</strong> to acknowledge</> }] : []),
+    ...(data.wbHandler && oi.whistleblowingUnacknowledged - oi.whistleblowingLate > 0 ? [{ key: "wb", tone: "amber" as const, href: "/app/firm/whistleblowing", text: <><strong>{oi.whistleblowingUnacknowledged - oi.whistleblowingLate} whistleblowing report(s)</strong> to acknowledge</> }] : []),
     ...(canAppoint && oi.riskAssessmentDraft && !oi.riskAssessmentInForce ? [{ key: "ra-draft", tone: "amber" as const, href: "/app/firm/risk-assessment", text: <>Business Risk Assessment draft waiting for management approval</> }] : []),
     ...(canAppoint && oi.policyDraft && !oi.policyInForce ? [{ key: "policy-draft", tone: "amber" as const, href: "/app/firm/policies", text: <>AML Program draft waiting for management approval</> }] : []),
     ...(oi.reviewsDue30 ? [{ key: "reviews-soon", tone: "amber" as const, href: "/app/clients?status=refresh", text: <><strong>{oi.reviewsDue30} client review(s)</strong> due in the next 30 days</> }] : []),
@@ -216,7 +218,7 @@ export default async function Dashboard() {
       <section aria-labelledby="obligations" className="space-y-3" data-testid="obligations">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="obligations" className="text-2xl">Your obligations</h2>
+            <h2 id="obligations" className="text-2xl">Your Pending Obligations</h2>
           </div>
           <span className="flex flex-wrap gap-4 text-sm">
             <Link href="/app/obligations" className="text-accent underline">All obligations explained</Link>
@@ -227,9 +229,11 @@ export default async function Dashboard() {
           <div className="h-full rounded-full bg-green-600" style={{ width: `${sum.total ? (sum.done / sum.total) * 100 : 0}%` }} />
         </div>
         {(() => {
-          const box = (b: (typeof OBLIGATION_BOXES)[number]) => (
-            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length}>
-              {b.ids.map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
+          // Only what isn't done is listed; a duty that slips back (e.g. a review falls due) shows here again on its own [11 Dec 2026].
+          const open = (id: string) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id as never)!.state);
+          const box = (b: (typeof OBLIGATION_BOXES)[number]) => !b.ids.some(open) ? null : (
+            <ObligationBox key={b.id} title={b.title} open={b.ids.filter(open).length}>
+              {b.ids.filter(open).map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
                 const o = OBLIGATIONS.find((x) => x.id === id)!;
                 return (
                   <ObligationItem key={id} o={o} status={statusOf.get(id)!}>
@@ -247,6 +251,7 @@ export default async function Dashboard() {
             </ObligationBox>
           );
           const [company, team, clients, deals, reporting] = OBLIGATION_BOXES;
+          if (!OBLIGATION_BOXES.some((b) => b.ids.some(open))) return <p className="text-sm font-semibold text-green-800 dark:text-green-300" data-testid="obligations-all-done">All obligations are in order ✓</p>;
           return (
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <div className="space-y-5">{box(company)}{box(team)}</div>

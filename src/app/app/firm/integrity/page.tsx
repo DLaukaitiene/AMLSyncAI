@@ -3,7 +3,8 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { INTEGRITY_QUESTIONS, isOnePersonFirm } from "@/lib/server/governance";
 import { ActionForm, Field, Submit } from "@/components/form";
-import { integrityAction, reviewStaffScreeningAction, screenStaffAction } from "../records-actions";
+import { reviewStaffScreeningAction, screenStaffAction } from "../records-actions";
+import { IntegrityForm } from "@/components/integrity-form";
 import { latestStaffScreening } from "@/lib/server/staff-screening";
 import { PageTitle, Help } from "@/components/help";
 
@@ -21,30 +22,19 @@ export default async function IntegrityPage() {
   if (data.onePerson) {
     return (
       <div className="max-w-3xl space-y-2">
-        <h1 className="text-3xl">Staff Checks</h1>
+        <h1 className="text-3xl">Declarations &amp; Checks</h1>
         <p className="text-sm">Not required: staff checks don&apos;t apply to a one-person firm. This page becomes available when you invite colleagues.</p>
       </div>
     );
   }
   return (
     <div className="max-w-3xl space-y-8">
-      <PageTitle className="text-3xl">Staff Checks</PageTitle>
+      <PageTitle className="text-3xl">Declarations &amp; Checks</PageTitle>
       <p className="text-sm">{data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
-      <ActionForm action={integrityAction} className="space-y-4">
-        <h2 className="text-lg font-semibold" data-testid="declaration-for">Your declaration: {s.user.name}</h2>
-        <p className="text-sm text-muted">These questions are about you personally.</p>
-        {INTEGRITY_QUESTIONS.map((q) => (
-          <fieldset key={q.id} className="space-y-1 text-sm">
-            <legend className="font-medium">{q.text.replace("{name}", s.user.name)}</legend>
-            <div className="flex gap-6">
-              <label className="flex items-center gap-2"><input type="radio" name={q.id} value="yes" /> Yes</label>
-              <label className="flex items-center gap-2"><input type="radio" name={q.id} value="no" /> No</label>
-            </div>
-          </fieldset>
-        ))}
-        <Field label={`Your conflicts of interest, ${s.user.name} (clients, family, financial interests)`} name="conflicts" hint="Leave empty if none. Conflicted staff are excluded from that client." />
-        <Submit>Make declaration</Submit>
-      </ActionForm>
+      <details className="group" data-testid="declaration">
+        <summary className="inline-flex cursor-pointer list-none rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105 [&::-webkit-details-marker]:hidden">Make declaration</summary>
+        <div className="mt-4"><IntegrityForm name={s.user.name} /></div>
+      </details>
       {manage && (
         <section data-testid="staff-screening" className="space-y-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -64,8 +54,9 @@ export default async function IntegrityPage() {
                 <li key={u.id} className="space-y-2 px-4 py-2">
                   <div className="flex flex-wrap justify-between gap-2">
                     <span>{u.name}</span>
-                    <span className={tone}>{label}{r ? ` · ${r.screenedAt.toISOString().slice(0, 10)} · ${r.listsChecked} list(s)` : ""}</span>
+                    <span className={tone}>{label}{r ? ` · ${r.screenedAt.toISOString().slice(0, 10)}` : ""}{r && <> · <a href={`/api/docs/staff-screening/${r.id}`} className="text-accent underline">PDF</a></>}</span>
                   </div>
+                  {r && <p className="text-xs text-muted">Lists: {((r.listsUsed ?? []) as { name: string; version: string }[]).map((l) => `${l.name} (${l.version})`).join(", ") || `${r.listsChecked} list(s)`}</p>}
                   {r && matches.length > 0 && (
                     <ul className="text-xs text-muted">
                       {matches.map((m, i) => <li key={i}>{m.listName}: {m.matchedName} ({Math.round(m.score * 100)}%){m.reference ? ` · ref ${m.reference}` : ""}</li>)}

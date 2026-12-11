@@ -19,7 +19,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   }
   void top;
   log("menu: 9 sections, daily work first (Clients, Alerts, Cases & Payments)");
-  for (const card of ["Not yet decided", "Up to date", "Your obligations", "Upcoming deadlines", "Recent clients"]) await p.getByText(card, { exact: true }).first().waitFor();
+  for (const card of ["Not yet decided", "Up to date", "Your Pending Obligations", "Upcoming deadlines", "Recent clients"]) await p.getByText(card, { exact: true }).first().waitFor();
   await p.getByTestId("metrics").getByText("High risk", { exact: true }).waitFor();
   await p.getByTestId("attention").getByText(/Needs your attention/).waitFor();
   for (const gone of ["Program Status", "Quick Actions", "Activity Feed"]) if (await p.getByText(gone, { exact: true }).count()) throw new Error("✘ dashboard still shows " + gone);
@@ -111,7 +111,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   if (bad.status() !== 404) throw new Error("✘ unknown register should 404");
   log("Reports: Client Register and Audit Trail CSV download; unknown register 404");
 
-  for (const [path, h] of [["/app/cases", "Reports & authorities"], ["/app/reports", "Reports & authorities"], ["/app/requests", "Reports & authorities"], ["/app/settings/company-profile", "Company Profile"], ["/app/settings/my-profile", "My Profile"], ["/app/firm/policies", "AML Program"], ["/app/firm/training", "My Training"], ["/app/firm/integrity", "Staff Checks"], ["/app/support", "Help Centre"], ["/app/security", "Security"]]) {
+  for (const [path, h] of [["/app/cases", "Reports & authorities"], ["/app/reports", "Reports & authorities"], ["/app/requests", "Reports & authorities"], ["/app/settings/company-profile", "Company Profile"], ["/app/settings/my-profile", "My Profile"], ["/app/firm/policies", "AML Program"], ["/app/firm/training", "My Training"], ["/app/firm/integrity", "Declarations & Checks"], ["/app/support", "Help Centre"], ["/app/security", "Security"]]) {
     await p.goto(BASE + path);
     await p.getByRole("heading", { name: h, exact: true }).first().waitFor();
   }

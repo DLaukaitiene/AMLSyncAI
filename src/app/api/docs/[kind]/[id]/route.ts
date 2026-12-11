@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
+import { can } from "@/lib/auth/permissions";
 import { riskAssessmentAsDoc } from "@/lib/server/firm-docs";
 import { renderPdf } from "@/lib/docs/pdf";
 import type { GeneratedDoc } from "@/lib/docs/model";
@@ -33,6 +34,24 @@ export async function GET(_: Request, { params }: { params: Promise<{ kind: stri
       return {
         title: "Training certificate", subtitle: `${u?.name ?? ""} · ${firm.name}`, meta: [`AMLR (EU) 2024/1624 Art. 12 · Country Pack v${c.countryPackVersion}`],
         sections: [{ id: "c", heading: c.moduleTitle, blocks: [{ kv: [["Name", u?.name ?? ""], ["Firm", firm.name], ["Module", c.moduleTitle], ["Content version", String(c.moduleVersion)], ["Started", dt(c.startedAt)], ["Completed", dt(c.completedAt)], ["Time spent", `${Math.round(c.timeSpentSec / 60)} min`], ["Quiz score", `${c.score}% (pass mark 80%)`], ["Attestation", `“${c.attestationText}” — signed ${c.attestationName}, ${dt(c.completedAt)}`]] }] }],
+      } as GeneratedDoc;
+    }
+    if (kind === "staff-screening") {
+      const r = await tx.staffScreening.findUnique({ where: { id } });
+      if (!r || !can(s.user.roles, "approve.compliance")) return null;
+      const names = new Map((await tx.user.findMany({ where: { id: { in: [r.userId, r.screenedById, r.reviewedById].filter((x): x is string => !!x) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+      const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { name: true } });
+      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "export", objectType: "StaffScreening", objectId: id });
+      const lists = (r.listsUsed ?? []) as { name: string; version: string; loadedAt: string }[];
+      const matches = r.matches as { listName: string; matchedName: string; score: number; reference: string | null }[];
+      const result = r.status === "clear" ? "No match" : r.status === "possible-match" ? "Possible match: to review" : r.status === "cleared" ? "Not the same person (reviewed)" : "Confirmed match";
+      return {
+        title: "Staff screening result", subtitle: `${names.get(r.userId) ?? ""} · ${firm.name}`, meta: [`Screened ${r.screenedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`],
+        sections: [
+          { id: "result", heading: "Result", blocks: [{ kv: [["Name", names.get(r.userId) ?? ""], ["Result", result], ["Screened by", r.screenedById ? names.get(r.screenedById) ?? "" : "Automatic check"], ...(r.reviewNote ? [["Review", `${r.reviewNote}${r.reviewedById ? ` (${names.get(r.reviewedById) ?? ""})` : ""}`] as [string, string]] : [])] }] },
+          { id: "lists", heading: "Lists checked", blocks: [lists.length ? { table: { head: ["List", "Version", "Loaded"], rows: lists.map((l) => [l.name, l.version, l.loadedAt]) } } : { p: `${r.listsChecked} list(s); the list names were not recorded for checks made before 11 Dec 2026.` }] },
+          { id: "matches", heading: "Matches", blocks: [matches.length ? { table: { head: ["List", "Name on the list", "Similarity", "Reference"], rows: matches.map((m) => [m.listName, m.matchedName, `${Math.round(m.score * 100)}%`, m.reference ?? ""]) } } : { p: "No names on these lists matched." }] },
+        ],
       } as GeneratedDoc;
     }
     return null;

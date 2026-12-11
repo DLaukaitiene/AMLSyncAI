@@ -183,7 +183,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["Team → Personnel Due Diligence: each person makes the declaration.", "Screen all staff and review any match."],
     article: "AMLR Art. 13",
     duty: "Staff declare their integrity and conflicts on joining and every year, and are screened.",
-    action: { href: "/app/firm/integrity", label: "Staff Checks" },
+    action: { href: "/app/firm/integrity", label: "Declarations & Checks" },
     teamOnly: true,
   },
   {

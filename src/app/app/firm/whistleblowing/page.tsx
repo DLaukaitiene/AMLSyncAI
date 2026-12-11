@@ -1,9 +1,8 @@
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
-import { can } from "@/lib/auth/permissions";
 import { decryptField } from "@/lib/server/crypto";
 import { currentProfile } from "@/lib/server/country-profile";
-import { isOnePersonFirm } from "@/lib/server/governance";
+import { isOnePersonFirm, whistleblowingHandlers } from "@/lib/server/governance";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
 import { whistleStatusAction, whistleblowAction } from "../records-actions";
@@ -11,7 +10,8 @@ import { PageTitle } from "@/components/help";
 
 export default async function WhistleblowingPage() {
   const s = await requireUser();
-  const handle = can(s.user.roles, "approve.compliance");
+  // Only the person responsible for the channel sees the reports [11 Dec 2026].
+  const handle = await withTenant(s.firm.id, async (tx) => (await whistleblowingHandlers(tx, s.firm.id)).includes(s.user.id));
   const data = await withTenant(s.firm.id, async (tx) => ({
     onePerson: await isOnePersonFirm(tx, s.firm.id),
     external: (await currentProfile(tx, s.firm.id)).profile.whistleblowing?.externalChannel,
@@ -29,7 +29,6 @@ export default async function WhistleblowingPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageTitle className="text-3xl" help={<>Report breaches of AML rules inside the firm. You are protected against retaliation.{data.external ? ` You can also report externally: ${data.external}.` : ""}</>}>Report a breach confidentially</PageTitle>
-      <p className="text-sm">You can stay anonymous.</p>
       <ActionForm action={whistleblowAction} className="space-y-3">
         <Field label="What do you want to report?" name="text" required>
           <textarea name="text" rows={5} aria-label="What do you want to report?" className="w-full rounded border border-border bg-transparent px-3 py-2 text-sm" />

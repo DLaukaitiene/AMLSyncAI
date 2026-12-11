@@ -39,6 +39,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 
   // Integrity declaration by Bob
   await q.goto(BASE + "/app/firm/integrity");
+  await q.getByText("Make declaration", { exact: true }).first().click();
   for (const n of ["convictions", "aml-sanctions", "pep"]) await q.locator(`input[name=${n}][value=no]`).check();
   await q.locator("input[name=understood][value=yes]").check();
   await q.getByLabel(/conflicts of interest/i).fill("My brother is a director of client Baltic Trade UAB");
@@ -105,7 +106,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await ap.getByLabel("Reason for the change").first().fill("Workload: owner hands over the function");
   await ap.getByRole("button", { name: "Save" }).click();
   await p.getByText(/Viktor Malenko since/).waitFor();
-  await ap.getByTestId("inform-regulator-compliance-officer").waitFor();
+  // Not confirmed until Viktor declares and accepts, so the supervisor notice waits too.
+  await ap.getByTestId("not-accepted-compliance-officer").waitFor();
+  if (await ap.getByTestId("inform-regulator-compliance-officer").count()) throw new Error("inform supervisor shown before the role was accepted");
   await p.goto(BASE + "/app/reports");
   if ((await p.getByText("Notice to supervisor").count()) < 2) throw new Error("expected 2 supervisor notices");
   log("officer change recorded; removal notice drafted (Reports has 2 supervisor notices)");
