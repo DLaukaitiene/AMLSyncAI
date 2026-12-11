@@ -4,7 +4,9 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { appointeeName, ensureAppointments, isOnePersonFirm } from "@/lib/server/governance";
 import { ActionForm, Submit } from "@/components/form";
-import { reassignDutyAction, saveAppointmentsAction } from "./actions";
+import { acceptAppointmentAction, reassignDutyAction, saveAppointmentsAction } from "./actions";
+import { ActionButton } from "@/components/action-button";
+import { IntegrityForm } from "@/components/integrity-form";
 import { AppointmentsForm } from "@/components/appointments-form";
 import { resolveDuties, withoutArticles, type DutyRole, type Holder } from "@/lib/firm/responsibilities";
 import { Help, PageTitle } from "@/components/help";
@@ -26,6 +28,7 @@ export default async function GovernancePage() {
       duties: ((await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { responsibilities: true } })).responsibilities ?? {}) as Record<string, unknown>,
       onePerson: await isOnePersonFirm(tx, s.firm.id),
       sup: await supervisorContact(tx, s.firm.id),
+      myDeclaration: await tx.integrityDeclaration.findFirst({ where: { userId: s.user.id }, orderBy: { declaredAt: "desc" }, select: { declaredAt: true } }),
     };
   });
   const mgmt = can(s.user.roles, "approve.management");
@@ -37,7 +40,12 @@ export default async function GovernancePage() {
   const active = new Map(data.users.map((u) => [u.id, u.name]));
   const rows = resolveDuties(data.duties, { "compliance-manager": holder("compliance-manager"), "compliance-officer": holder("compliance-officer") }, active);
   const uncovered = rows.filter((r) => r.source === "none").length;
-  const pendingNotice = (["compliance-manager", "compliance-officer"] as const).filter((fn) => current[fn]?.needsNotice && !current[fn]?.notifiedAt);
+  // A new appointment is confirmed once the appointee has made their integrity declaration and accepted it [11 Dec 2026].
+  const notAccepted = (fn: DutyRole) => !!current[fn] && !current[fn]!.acceptedAt;
+  const mine = (["compliance-manager", "compliance-officer"] as const).filter((fn) => notAccepted(fn) && current[fn]!.userId === s.user.id);
+  const declaredFor = mine.length > 0 && (data.onePerson || (!!data.myDeclaration && data.myDeclaration.declaredAt.getTime() >= Math.min(...mine.map((fn) => current[fn]!.createdAt.getTime())) - 30 * 86_400_000));
+  const waiting = (fn: DutyRole) => notAccepted(fn) ? <span className="text-amber-800 dark:text-amber-300" data-testid={`not-accepted-${fn}`}> · not accepted yet</span> : null;
+  const pendingNotice = (["compliance-manager", "compliance-officer"] as const).filter((fn) => current[fn]?.needsNotice && !current[fn]?.notifiedAt && !notAccepted(fn));
   const informed = (["compliance-manager", "compliance-officer"] as const).filter((fn) => current[fn]?.needsNotice && current[fn]?.notifiedAt);
   const history = data.appts.filter((a) => a.toDate);
   const roleName = (fn: DutyRole) => (samePerson ? "Compliance Manager & Compliance Officer" : FN[fn]);
@@ -106,15 +114,36 @@ export default async function GovernancePage() {
           <p className="flex flex-wrap items-center gap-1.5" data-testid="appointment-same">
             <strong className="inline-flex items-center gap-1">Compliance Manager<Help label="What does the Compliance Manager do?">{ROLE_HELP["compliance-manager"]}</Help></strong>
             <strong className="inline-flex items-center gap-1">&amp; Compliance Officer<Help label="What does the Compliance Officer do?">{ROLE_HELP["compliance-officer"]}</Help>:</strong>
-            {appointeeName(cm!, data.allUsers)} since {day(cm!.fromDate > co!.fromDate ? cm!.fromDate : co!.fromDate)}
+            {appointeeName(cm!, data.allUsers)} since {day(cm!.fromDate > co!.fromDate ? cm!.fromDate : co!.fromDate)}{waiting("compliance-officer") ?? waiting("compliance-manager")}
           </p>
         ) : (
           (["compliance-manager", "compliance-officer"] as const).map((fn) => (
             <p key={fn} className="flex flex-wrap items-center gap-1.5" data-testid={`appointment-${fn}`}>
               <strong className="inline-flex items-center gap-1">{FN[fn]}<Help label={`What does the ${FN[fn]} do?`}>{ROLE_HELP[fn]}</Help>:</strong>
-              {current[fn] ? <>{appointeeName(current[fn]!, data.allUsers)} since {day(current[fn]!.fromDate)}</> : <span className="text-amber-800 dark:text-amber-300">not appointed</span>}
+              {current[fn] ? <>{appointeeName(current[fn]!, data.allUsers)} since {day(current[fn]!.fromDate)}{waiting(fn)}</> : <span className="text-amber-800 dark:text-amber-300">not appointed</span>}
             </p>
           ))
+        )}
+
+        {mine.length > 0 && (
+          <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="accept-role">
+            <p className="font-semibold">You&apos;ve been appointed {mine.length === 2 ? "Compliance Manager & Compliance Officer" : FN[mine[0]]}. Accept the role to confirm it.</p>
+            {!data.onePerson && (
+              <div className="space-y-2">
+                <p><strong>1. Integrity declaration</strong>{declaredFor ? <> · done on {day(data.myDeclaration!.declaredAt)} ✓</> : null}</p>
+                {!declaredFor && <div className="rounded-lg bg-background p-3 text-foreground"><IntegrityForm name={s.user.name} /></div>}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {!data.onePerson && <strong>2.</strong>}
+              {declaredFor
+                ? <ActionButton action={acceptAppointmentAction} variant="primary">Accept the role</ActionButton>
+                : <button type="button" disabled className="cursor-not-allowed rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink opacity-50">Accept the role</button>}
+            </div>
+          </div>
+        )}
+        {(["compliance-manager", "compliance-officer"] as const).some((fn) => notAccepted(fn) && current[fn]!.userId !== s.user.id) && (
+          <p className="text-muted">Not confirmed until the appointed person makes their integrity declaration and accepts the role.</p>
         )}
 
         {pendingNotice.length > 0 && manageDuties && (

@@ -126,6 +126,7 @@ export async function integrityAction(_: ActionState, fd: FormData): Promise<Act
     return declareIntegrity(tx, ctxOf(s), kind, answers, String(fd.get("conflicts") ?? "").trim());
   });
   revalidatePath("/app/firm/integrity");
+  revalidatePath("/app/firm/governance");
   return { message: r.flagged ? "Declaration recorded. The Compliance Officer will follow up on the points you raised." : "Declaration recorded. Next one is due in 12 months." };
 }
 

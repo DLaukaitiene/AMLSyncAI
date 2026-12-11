@@ -9,6 +9,7 @@ export interface ObligationInput {
   complianceOfficer: string | null; // name
   responsibleManager: string | null; // name
   unassignedDuties: number;
+  rolesNotAccepted?: string[]; // appointed, but the person hasn't made their integrity declaration and accepted yet
   riskAssessmentInForce: boolean;
   riskAssessmentDraft?: boolean; // a draft waits for approval
   policyDraft?: boolean;
@@ -57,6 +58,8 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
   const out: Record<ObligationId, ObligationStatus> = {
     "compliance-officer": !i.complianceOfficer || !i.responsibleManager
       ? s("compliance-officer", "todo", !i.complianceOfficer && !i.responsibleManager ? "Nobody is appointed yet." : !i.complianceOfficer ? `Compliance Manager: ${i.responsibleManager}\nAppoint the Compliance Officer.` : `Compliance Officer: ${i.complianceOfficer}\nAppoint the Compliance Manager.`)
+      : i.rolesNotAccepted?.length
+        ? s("compliance-officer", "todo", `Compliance Officer: ${i.complianceOfficer}\nCompliance Manager: ${i.responsibleManager}\nNot accepted yet: ${i.rolesNotAccepted.join(" and ")}. The person makes their integrity declaration and accepts the role on Roles and duties.`)
       : i.unassignedDuties
         ? s("compliance-officer", "todo", `Compliance Officer: ${i.complianceOfficer}\nCompliance Manager: ${i.responsibleManager}\n${n(i.unassignedDuties, "AML duty", "AML duties")} still without a named person.`)
         : s("compliance-officer", "done", `Compliance Officer: ${i.complianceOfficer}\nCompliance Manager: ${i.responsibleManager}`),

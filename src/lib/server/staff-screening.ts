@@ -34,6 +34,7 @@ export async function screenStaff(tx: Tx, ctx: { firmId: string; userId: string 
     const row = await tx.staffScreening.create({
       data: {
         firmId: ctx.firmId, userId: u.id, listsChecked: lists.length, matches, screenedById: ctx.userId,
+        listsUsed: lists.map((l) => ({ name: l.name, version: l.version, loadedAt: l.loadedAt.toISOString().slice(0, 10) })),
         status: !matches.length ? "clear" : carried ? "cleared" : "possible-match",
         ...(carried ? { reviewNote: `Carried forward: the same match was reviewed on ${prev!.screenedAt.toISOString().slice(0, 10)} (${prev!.reviewNote ?? "not the same person"})`, reviewedById: prev!.reviewedById } : {}),
       },

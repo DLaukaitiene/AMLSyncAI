@@ -86,7 +86,9 @@ export async function appoint(tx: Tx, ctx: Ctx, fn: "compliance-manager" | "comp
       noticeId = r.id;
     }
   }
-  const a = await tx.appointment.create({ data: { firmId: ctx.firmId, function: fn, userId: person.userId, name: person.userId ? null : person.name, email: person.email, fromDate: new Date(today), needsNotice: true } });
+  // Appointing yourself counts as accepting, once your integrity declaration is made (not needed in a one-person firm) [11 Dec 2026].
+  const selfAccepted = !!person.userId && person.userId === ctx.userId && ((await isOnePersonFirm(tx, ctx.firmId)) || (await tx.integrityDeclaration.count({ where: { userId: person.userId, declaredAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } })) > 0);
+  const a = await tx.appointment.create({ data: { firmId: ctx.firmId, function: fn, userId: person.userId, name: person.userId ? null : person.name, email: person.email, fromDate: new Date(today), needsNotice: true, acceptedAt: selfAccepted ? new Date() : null } });
   // The person replaced loses the access that came with the function, once the new holder is on the app [6 Dec 2026].
   if (current && person.userId) await dropRoleFromFormerHolders(tx, ctx, fn);
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "Appointment", objectId: a.id, fields: ["function", person.userId ? "userId" : "email"] });
@@ -128,7 +130,7 @@ export async function ensureAppointments(tx: Tx, firmId: string) {
   for (const [fn, role] of [["compliance-manager", "OWNER"], ["compliance-officer", "COMPLIANCE_OFFICER"]] as const) {
     if (await tx.appointment.count({ where: { function: fn } })) continue;
     const u = await tx.user.findFirst({ where: { roles: { has: role }, deactivatedAt: null }, orderBy: { createdAt: "asc" } });
-    if (u) await tx.appointment.create({ data: { firmId, function: fn, userId: u.id, fromDate: u.createdAt } });
+    if (u) await tx.appointment.create({ data: { firmId, function: fn, userId: u.id, fromDate: u.createdAt, acceptedAt: new Date() } });
   }
 }
 

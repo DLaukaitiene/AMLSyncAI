@@ -8,7 +8,7 @@ import { adminDb, withTenant, type Tx } from "@/lib/server/db";
 import { createInvitation, inviteSchema } from "@/lib/server/auth/flows";
 import { EmailDeliveryError } from "@/lib/server/email";
 import { audit } from "@/lib/server/audit";
-import { appoint } from "@/lib/server/governance";
+import { appoint, isOnePersonFirm } from "@/lib/server/governance";
 import { DATA_PROTECTION_KEY, dutySetting, RESPONSIBILITIES, type DutySetting } from "@/lib/firm/responsibilities";
 
 const revalidate = () => { revalidatePath("/app/firm/governance"); revalidatePath("/app"); revalidatePath("/app/firm/privacy"); };
@@ -129,4 +129,30 @@ export async function setDataProtectionLeadAction(_: ActionState, fd: FormData):
   if (err) return { error: err };
   revalidate();
   return { message: id ? "Data protection lead saved." : "Data protection lead removed." };
+}
+
+/** A declaration made in the 30 days before the appointment, or after it, counts for accepting the role. */
+const DECLARATION_WINDOW_DAYS = 30;
+
+/**
+ * The appointee confirms their own appointment: they must have made their integrity declaration first
+ * (not needed in a one-person firm). Until then the role shows as not accepted [11 Dec 2026].
+ */
+export async function acceptAppointmentAction(): Promise<ActionState> {
+  const s = await requireUser();
+  const r = await withTenant(s.firm.id, async (tx) => {
+    const pending = await tx.appointment.findMany({ where: { toDate: null, acceptedAt: null, userId: s.user.id } });
+    if (!pending.length) return { error: "There is no role waiting for you to accept." };
+    if (!(await isOnePersonFirm(tx, s.firm.id))) {
+      const since = new Date(Math.min(...pending.map((a) => a.createdAt.getTime())) - DECLARATION_WINDOW_DAYS * 86_400_000);
+      if (!(await tx.integrityDeclaration.count({ where: { userId: s.user.id, declaredAt: { gte: since } } }))) return { error: "Make your integrity declaration first." };
+    }
+    for (const a of pending) {
+      await tx.appointment.update({ where: { id: a.id }, data: { acceptedAt: new Date() } });
+      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Appointment", objectId: a.id, fields: ["acceptedAt"] });
+    }
+    return { message: "Role accepted." };
+  });
+  revalidate();
+  return r;
 }

@@ -15,9 +15,9 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const obl = p.getByTestId("obligations");
   for (const t of ["Appoint Compliance Officer & Compliance Manager", "Assess your firm's risks", "Check every client before you start", "Train your staff every year"]) await obl.getByText(t, { exact: true }).waitFor();
   await p.getByTestId("attention").waitFor();
-  for (const box of ["Your company", "Your team", "Clients", "Deals and transactions", "Reporting"]) await p.getByTestId(`box-${box}`).waitFor();
-  await p.getByTestId("obligation-staff-integrity").getByText("Not needed for a one-person firm.").waitFor();
-  if ((await p.getByTestId("obligation-staff-integrity").getAttribute("data-state")) !== "na") throw new Error("✘ staff integrity should be 'not needed'");
+  for (const box of ["Your company", "Your team", "Clients"]) await p.getByTestId(`box-${box}`).waitFor();
+  // Only pending duties are listed: "not needed" ones are left out.
+  if (await p.getByTestId("obligation-staff-integrity").count()) throw new Error("✘ staff integrity is not needed, so it shouldn't be listed");
   if (await p.getByTestId("obligation-risk-assessment").getByTestId("help").count()) throw new Error("✘ no (?) on dashboard duties");
   log("dashboard: 5 boxes (company, team, clients, deals, reporting); status per duty; no (?) on duties");
 
@@ -27,9 +27,10 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await co.getByLabel("Compliance Officer", { exact: true }).selectOption({ label: "Owner of Pareigos UAB" });
   await co.getByRole("button", { name: "Appoint" }).first().click();
   await p.reload();
-  await p.getByTestId("obligation-compliance-officer").getByText(/Compliance Manager: Owner of Pareigos UAB|Compliance Officer: Owner of Pareigos UAB/).waitFor();
-  log("Compliance Officer appointed from the dashboard box; the name shows");
-  await p.getByTestId("obligation-compliance-officer").getByRole("link", { name: /Roles and duties/ }).click();
+  // Done duties leave the list; if something is still open the names show.
+  if (await p.getByTestId("obligation-compliance-officer").count()) await p.getByTestId("obligation-compliance-officer").getByText(/Compliance Manager: Owner of Pareigos UAB|Compliance Officer: Owner of Pareigos UAB/).waitFor();
+  log("Compliance Officer appointed from the dashboard box");
+  await p.goto(BASE + "/app/firm/governance");
   await p.getByRole("heading", { name: "Roles and duties" }).waitFor();
   await p.getByTestId("duty-note").getByText(/must have a named Compliance Officer/).waitFor();
   log("button leads to Roles and duties, with the duty explained on the page");

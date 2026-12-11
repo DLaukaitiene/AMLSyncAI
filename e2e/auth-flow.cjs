@@ -62,7 +62,7 @@ const { submit } = require('./helpers.cjs');
   await p.getByRole('link',{name:/continue/}).click();
   await p.getByRole('heading',{name:'Dashboard'}).waitFor();
   // Lithuania: AMLSync's Country Pack supplies the authorities, so nothing required is missing.
-  if ((await p.getByTestId('obligation-national-rules').getAttribute('data-state')) !== 'done') throw new Error('country pack should complete the country profile duty');
+  if (await p.getByTestId('obligation-national-rules').count()) throw new Error('country pack should complete the country profile duty');
   log('dashboard: country profile complete from the Country Pack');
   
 

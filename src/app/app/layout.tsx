@@ -54,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/app/firm/risk-assessment", label: "Business Risk Assessment", icon: "risk" },
         { href: "/app/firm/policies", label: "AML Program", icon: "policies" },
         { href: "/app/firm/governance", label: "Roles and Duties", icon: "firm" },
+        { href: "/app/firm/integrity", label: "Declarations & Checks", icon: "integrity" },
         { href: "/app/firm/whistleblowing", label: "Whistleblowing", icon: "whistle" },
         { href: "/app/firm/privacy", label: "Data Protection", icon: "privacy" },
         { href: "/app/firm/outsourcing", label: "Outsourcing", icon: "outsourcing" },
@@ -68,7 +69,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/app/firm/training", label: "My Training", icon: "training" },
         { href: "/app/team/training", label: "Team Training", icon: "training", show: can(r, "approve.compliance") },
         { href: "/app/team", label: "Members", icon: "team" },
-        { href: "/app/firm/integrity", label: "Staff Checks", icon: "integrity" },
       ],
     },
     {

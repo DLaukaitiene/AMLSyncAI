@@ -216,7 +216,7 @@ export default async function Dashboard() {
       <section aria-labelledby="obligations" className="space-y-3" data-testid="obligations">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="obligations" className="text-2xl">Your obligations</h2>
+            <h2 id="obligations" className="text-2xl">Your Pending Obligations</h2>
           </div>
           <span className="flex flex-wrap gap-4 text-sm">
             <Link href="/app/obligations" className="text-accent underline">All obligations explained</Link>
@@ -227,9 +227,11 @@ export default async function Dashboard() {
           <div className="h-full rounded-full bg-green-600" style={{ width: `${sum.total ? (sum.done / sum.total) * 100 : 0}%` }} />
         </div>
         {(() => {
-          const box = (b: (typeof OBLIGATION_BOXES)[number]) => (
-            <ObligationBox key={b.id} title={b.title} open={b.ids.filter((id) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id)!.state)).length}>
-              {b.ids.map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
+          // Only what isn't done is listed; a duty that slips back (e.g. a review falls due) shows here again on its own [11 Dec 2026].
+          const open = (id: string) => ["todo", "overdue", "pending", "blocked"].includes(statusOf.get(id as never)!.state);
+          const box = (b: (typeof OBLIGATION_BOXES)[number]) => !b.ids.some(open) ? null : (
+            <ObligationBox key={b.id} title={b.title} open={b.ids.filter(open).length}>
+              {b.ids.filter(open).map((id) => statusOf.get(id)!).sort(byCompletion).map(({ id }) => {
                 const o = OBLIGATIONS.find((x) => x.id === id)!;
                 return (
                   <ObligationItem key={id} o={o} status={statusOf.get(id)!}>
@@ -247,6 +249,7 @@ export default async function Dashboard() {
             </ObligationBox>
           );
           const [company, team, clients, deals, reporting] = OBLIGATION_BOXES;
+          if (!OBLIGATION_BOXES.some((b) => b.ids.some(open))) return <p className="text-sm font-semibold text-green-800 dark:text-green-300" data-testid="obligations-all-done">All obligations are in order ✓</p>;
           return (
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <div className="space-y-5">{box(company)}{box(team)}</div>
