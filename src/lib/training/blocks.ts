@@ -14,7 +14,7 @@ export type LessonBlock =
   /** A bullet list with an optional heading. */
   | { type: "list"; title?: string; items: string[] }
   /** Numbered steps shown as a flow with arrows. */
-  | { type: "flow"; title?: string; steps: { title: string; text: string; icon?: LessonIcon }[] }
+  | { type: "flow"; title?: string; steps: { title: string; text: string; icon?: LessonIcon; who?: string }[] }
   /** A grid of cards, e.g. warning signs. */
   | { type: "cards"; title?: string; items: { title: string; text: string; icon: LessonIcon }[] }
   /** Two columns: what to do and what not to do. */

@@ -54,6 +54,7 @@ export function LessonBlockView({ block: b }: { block: LessonBlock }) {
                 <div className="min-w-0 space-y-1">
                   <p className="flex items-center gap-2 font-semibold">{s.title}</p>
                   <p className="text-sm text-muted">{s.text}</p>
+                  {s.who && <p className="text-xs font-semibold text-accent">{s.who}</p>}
                 </div>
                 {i < b.steps.length - 1 && (i + 1) % 3 !== 0 && <ArrowRight aria-hidden className="absolute -right-3 top-1/2 hidden h-5 w-5 -translate-y-1/2 rounded-full bg-background text-accent lg:block" />}
               </li>
