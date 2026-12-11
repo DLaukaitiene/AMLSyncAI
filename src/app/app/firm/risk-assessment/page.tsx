@@ -7,7 +7,6 @@ import { currentProfile } from "@/lib/server/country-profile";
 import { calculate, dataSummary, deriveControls } from "@/lib/server/bwra-calc";
 import { ActionButton } from "@/components/action-button";
 import { DocView } from "@/components/doc-view";
-import { Help } from "@/components/help";
 import { approveRiskAssessmentAction, startRiskAssessmentAction } from "../actions";
 import { checkAction, saveAnswerAction, setReadinessAction, unchangedSinceLastAction } from "./bwra-actions";
 import { BwraWizard, type Change } from "./wizard";
@@ -74,18 +73,8 @@ export default async function RiskAssessmentPage() {
     <div className="max-w-6xl space-y-8">
       <div className="space-y-1">
         <h1 className="text-3xl">Business Risk Assessment</h1>
-        <p className="text-muted">
-          Also review it before you start a new service{"\u00a0"}<Help label="What counts as a new service?"><p>Something new you offer clients, for example company formation, acting as a nominee, holding or moving client money, or work for crypto businesses.</p></Help>, channel{"\u00a0"}<Help label="What is a channel?"><p>How you take on and deal with clients, for example onboarding fully online without meeting them, working through agents or introducers, or a new platform or app.</p></Help> or market{"\u00a0"}<Help label="What is a new market?"><p>New countries or client groups, for example clients from outside the EU, from higher-risk countries, or a new type of client such as property developers.</p></Help>.
-        </p>
       </div>
 
-      {data.current && data.currentDoc && (
-        <section className="space-y-3 rounded-xl border border-border p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
-          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}{srcLine(data.current.sources as BwraSources | null)}{checked ? ` · sources checked by AMLSync on ${day(checked)}` : ""}</p>
-          <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={data.currentDoc} /></div></details>
-        </section>
-      )}
 
       {data.drift && data.drift.items.length > 0 && (
         <section className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100" data-testid="bwra-changed">
@@ -115,6 +104,14 @@ export default async function RiskAssessmentPage() {
           check={checkAction.bind(null, d.id)}
           approve={approveRiskAssessmentAction.bind(null, d.id)}
         />
+      )}
+
+      {data.current && data.currentDoc && (
+        <section className="space-y-3 rounded-xl border border-border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">In force: version {data.current.version}</h2><a className="text-sm text-accent underline" href={`/api/docs/risk-assessment/${data.current.id}`}>Download PDF</a></div>
+          <p className="text-xs text-muted">{data.current.path === "A" && data.current.dataSnapshotAt ? `Based on AMLSync data · ${(data.current.dataBasis as { clients?: number } | null)?.clients ?? "?"} clients · ${day(data.current.dataSnapshotAt)}` : data.current.path ? "Based on the firm's estimates" : ""}{srcLine(data.current.sources as BwraSources | null)}{checked ? ` · sources checked by AMLSync on ${day(checked)}` : ""}</p>
+          <details><summary className="cursor-pointer text-sm">Show</summary><div className="mt-3"><DocView doc={data.currentDoc} /></div></details>
+        </section>
       )}
     </div>
   );

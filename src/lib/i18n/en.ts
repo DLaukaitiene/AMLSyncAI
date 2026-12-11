@@ -38,7 +38,7 @@ export const en = {
   "bwra.s0.share": "Roughly what share of your clients is in AMLSync?",
   "bwra.s0.hint": "Importing first saves you about 10 questions.",
   "bwra.b.banner": "Answer from what you know: rough estimates are fine. Once your clients are in AMLSync, we update these answers from your data.",
-  "bwra.step": "Step {n} of {total} · {q} to answer · about {m} min",
+  "bwra.step": "Step {n} of {total} · {q} to answer",
   "bwra.fromData": "From your data",
   "bwra.notRight": "This isn't right",
   "bwra.notSure": "I'm not sure",

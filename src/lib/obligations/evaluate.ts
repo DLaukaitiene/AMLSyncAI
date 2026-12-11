@@ -15,6 +15,10 @@ export interface ObligationInput {
   riskAssessmentReviewOverdue: boolean;
   policyInForce: boolean;
   policyReviewOverdue: boolean;
+  /** What changed since the AML Program was approved (it needs a new version). */
+  policyChanges?: string[];
+  /** What changed since the Business Risk Assessment was approved (it needs a review). */
+  riskAssessmentChanges?: string[];
   countryProfileMissing: number; // required items
   clientsTotal: number;
   clientsInProgress: number;
@@ -44,6 +48,8 @@ export interface ObligationInput {
 export type ObligationState = "done" | "todo" | "pending" | "blocked" | "overdue" | "na";
 export interface ObligationStatus { id: ObligationId; state: ObligationState; detail: string; fix?: { href: string; label: string } }
 
+/** "A changed" / "A and B changed" style list for a status line. */
+const changesText = (c: string[]) => (c.length <= 2 ? c.join("; ") : `${c.slice(0, 2).join("; ")} and ${c.length - 2} more`) + ".";
 const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
 
 export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
@@ -54,11 +60,13 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
       : i.unassignedDuties
         ? s("compliance-officer", "todo", `Compliance Officer: ${i.complianceOfficer}\nCompliance Manager: ${i.responsibleManager}\n${n(i.unassignedDuties, "AML duty", "AML duties")} still without a named person.`)
         : s("compliance-officer", "done", `Compliance Officer: ${i.complianceOfficer}\nCompliance Manager: ${i.responsibleManager}`),
-    "risk-assessment": !i.riskAssessmentInForce ? (i.riskAssessmentDraft ? s("risk-assessment", "pending", "Pending approval by management: a draft is ready.") : s("risk-assessment", "todo", "Not approved yet. It takes about 15 minutes."))
-      : i.riskAssessmentReviewOverdue ? s("risk-assessment", "overdue", "The yearly review is overdue.")
+    "risk-assessment": !i.riskAssessmentInForce ? (i.riskAssessmentDraft ? s("risk-assessment", "pending", "Pending approval by management: a draft is ready.") : s("risk-assessment", "todo", "Not approved yet.."))
+      : i.riskAssessmentReviewOverdue ? s("risk-assessment", "overdue", "The review is overdue.")
+      : i.riskAssessmentChanges?.length ? s("risk-assessment", "todo", `Needs a review: ${changesText(i.riskAssessmentChanges)}`)
       : s("risk-assessment", "done", "Approved and in force."),
     policies: !i.policyInForce ? (i.policyDraft ? s("policies", "pending", "Pending approval by management: a draft is ready.") : s("policies", "todo", i.riskAssessmentInForce ? "Generate it from your risk assessment and approve it." : "Do the risk assessment first; the AML Program is written from it."))
-      : i.policyReviewOverdue ? s("policies", "overdue", "The yearly review is overdue.")
+      : i.policyReviewOverdue ? s("policies", "overdue", i.policyChanges?.length ? `Needs an update: ${changesText(i.policyChanges)}` : "The yearly review is overdue.")
+      : i.policyChanges?.length ? s("policies", "todo", `Needs an update: ${changesText(i.policyChanges)}`)
       : s("policies", "done", "Approved and in force."),
     "national-rules": i.countryProfileMissing ? s("national-rules", "todo", `${n(i.countryProfileMissing, "required item")} ${i.countryProfileMissing === 1 ? "requires" : "require"} your attention.`) : s("national-rules", "done", "Your supervisor and FIU are recorded."),
     "client-checks": i.clientsStale ? s("client-checks", "overdue", `${n(i.clientsStale, "client")} in progress for more than 30 days.`)

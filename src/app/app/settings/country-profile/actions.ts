@@ -63,6 +63,7 @@ function readForm(fd: FormData, memberState: string): CountryProfileInput {
 
 export async function saveProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("countryProfile.edit");
+  if (fd.get("nraReviewed") !== "on") return { error: "Review your country's risk assessment and tick the box first.", fieldErrors: { nraReviewed: ["Required."] } };
   { const c = confirmFirst(fd, "This changes your Country Profile: deadlines, thresholds and reporting rules for the whole firm follow the new values from now on."); if (c) return c; }
 
   const officeId = String(fd.get("officeId") ?? "") || null;

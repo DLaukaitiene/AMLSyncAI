@@ -72,7 +72,8 @@ const { submit } = require('./helpers.cjs');
   await p.getByRole('heading', { name: 'Cash limit' }).waitFor();
   if (await p.getByLabel('Cash limit (EUR)').count()) throw new Error('Lithuanian cash limit should be locked');
   await p.getByText('days in 2026').waitFor();
-  await submit(p, 'Save and confirm', /Confirmed \(version 2\)|No changes to save/);
+  await p.locator('input[name=nraReviewed]').check();
+  await submit(p, 'Confirm', /Confirmed \(version 2\)|No changes to save/);
   log('country profile: national values locked');
 
   // 7. Invite: other domain refused, same domain ok

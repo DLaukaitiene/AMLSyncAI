@@ -6,7 +6,7 @@ import { EU_CODES } from "@/lib/geo/countries";
 import { EU_HIGH_RISK_THIRD_COUNTRIES } from "@/lib/rules/high-risk-countries";
 
 /** What AMLSync holds for the firm (Step 0 cards). Sample data is left out. */
-export interface DataSummary { clients: number; people: number; companies: number; lastAddedDays: number | null; transactions12m: number; screened: number; companiesWithOwners: number }
+export interface DataSummary { clients: number; people: number; companies: number; lastAddedDays: number | null; transactions12m: number; screened: number; companiesWithOwners: number; sampleClients: number }
 
 /** A calculated answer: the value, the numbers behind it, and whether there was enough data to rely on it. */
 export interface Calc { value: number | number[]; basis: string; sufficient: boolean; href: string }
@@ -24,19 +24,20 @@ async function load(tx: Tx) {
     select: { createdAt: true, party: { select: { id: true, kind: true, details: true, ownedBy: { select: { owner: { select: { kind: true, details: true } } } }, screenings: { select: { listKind: true, decision: true }, take: 50 }, verifications: { select: { method: true }, take: 1, orderBy: { verifiedAt: "desc" } } } } },
   });
   const clients = files.filter((f) => !(f.party.details as { sample?: boolean } | null)?.sample);
+  const sampleClients = files.length - clients.length;
   const since = new Date(Date.now() - 365 * 86400000);
   const txs = await tx.transaction.findMany({ where: { date: { gte: since } }, select: { amountEUR: true, fromCountry: true } });
-  return { clients, txs };
+  return { clients, txs, sampleClients };
 }
 
 export async function dataSummary(tx: Tx): Promise<DataSummary> {
-  const { clients, txs } = await load(tx);
+  const { clients, txs, sampleClients } = await load(tx);
   const last = clients.reduce<Date | null>((m, f) => (!m || f.createdAt > m ? f.createdAt : m), null);
   const companies = clients.filter((f) => f.party.kind !== "NATURAL");
   return {
     clients: clients.length, people: clients.length - companies.length, companies: companies.length,
     lastAddedDays: last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null, transactions12m: txs.length,
-    screened: clients.filter((f) => f.party.screenings.length > 0).length, companiesWithOwners: companies.filter((f) => f.party.ownedBy.length > 0).length,
+    screened: clients.filter((f) => f.party.screenings.length > 0).length, companiesWithOwners: companies.filter((f) => f.party.ownedBy.length > 0).length, sampleClients,
   };
 }
 

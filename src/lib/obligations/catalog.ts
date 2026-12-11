@@ -25,6 +25,8 @@ export interface Obligation {
   article: string;
   /** Short "Your duty" note shown on the related pages. */
   duty: string;
+  /** Words in the duty explained with a (?): word → explanation. */
+  dutyTerms?: Record<string, string>;
   /** Label for that note when it isn't really a duty (default "Your duty"). */
   dutyLabel?: string;
   action: { href: string; label: string };
@@ -53,7 +55,12 @@ export const OBLIGATIONS: Obligation[] = [
     when: "Once at the start, then review at least every year and whenever your business changes.",
     how: ["Compliance Hub → Business Risk Assessment: answer the questions.", "Review the draft AMLSync App writes for you and approve it."],
     article: "AMLR Art. 10",
-    duty: "Your firm's risk assessment decides how strict your client checks must be. Review it annually.",
+    duty: "Your firm's risk assessment decides how strict your client checks must be. Review it annually and before you start a new service, channel or market.",
+    dutyTerms: {
+      "new service": "Something new you offer clients, for example company formation, acting as a nominee, holding or moving client money, or work for crypto businesses.",
+      channel: "How you take on and deal with clients, for example onboarding fully online without meeting them, working through agents or introducers, or a new platform or app.",
+      market: "New countries or client groups, for example clients from outside the EU, from higher-risk countries, or a new type of client such as property developers.",
+    },
     action: { href: "/app/firm/risk-assessment", label: "Business Risk Assessment" },
   },
   {

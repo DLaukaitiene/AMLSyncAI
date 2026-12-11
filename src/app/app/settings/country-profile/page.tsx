@@ -164,44 +164,8 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR && p.cashCapEUR < p.nationalCashReport.thresholdEUR && <p className="text-xs text-muted">The cash limit is lower, so you shouldn&apos;t receive this much cash at all; the report applies if it happens anyway.</p>}
           </Step>
 
-          {/* 5. National risk assessment: AMLSync's summary for the firm's sector; never another country's content [4 Dec 2026] */}
-          <Step n={3} title="Your country's risk assessment" report={nra ? report("National risk assessment summary") : undefined}>
-            {nra ? (
-              <>
-                <p className="text-sm text-muted">National Risk Assessment should be reviewed annually. Please review {nra.periodCovered} assessment · {nra.publisher.replace(/ \(.*\)$/, "")} <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
-                {nraCardList.map((c) => (
-                  <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold">{NRA_SECTOR[c.key] ?? c.key}</h3>
-                      {c.ml && <RatingBadge label="Money laundering" r={c.ml} />}
-                      {c.tf && c.tf.overall !== "not assessed" && <RatingBadge label="Terrorist financing" r={c.tf} />}
-                    </div>
-                    <p className="text-sm">{c.summary.en}</p>
-                    {c.products && <ul className="text-sm">{c.products.map((x) => <li key={x.name}>{x.name}: {x.ml.overall}</li>)}</ul>}
-                    {(c.scenarios || c.weaknessesNamed || c.nraRecommends) && (
-                      <details className="text-sm">
-                        <summary className="cursor-pointer text-accent">More detail</summary>
-                        <div className="mt-2 space-y-2">
-                          {c.scenarios && <NraList title="How criminals misuse this sector" items={c.scenarios} />}
-                          {c.weaknessesNamed && <NraList title="Weak spots found" items={c.weaknessesNamed} />}
-                          {c.nraRecommends && <NraList title="What it recommends" items={c.nraRecommends} />}
-                        </div>
-                      </details>
-                    )}
-                  </div>
-                ))}
-              </>
-            ) : (
-              <p className="text-sm text-muted">We haven&apos;t summarised this country&apos;s national risk assessment yet. You&apos;ll find it on your FIU&apos;s or supervisor&apos;s website.</p>
-            )}
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="nraReviewed" defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>{nra ? "We've reviewed this summary and our Business Risk Assessment reflects it." : "We've checked our country's national risk assessment and our Business Risk Assessment reflects it."}{saved.nraSignOff && p.nationalRiskAssessmentReviewed && <span className="block text-xs text-muted">Reviewed by {saved.nraSignOff.byName} on {fmtDay(saved.nraSignOff.at.slice(0, 10))} · next review {fmtDay(saved.nraSignOff.dueOn)}</span>}{saved.nraSignOff && !p.nationalRiskAssessmentReviewed && nra && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">A new version of this summary is out: review it and tick again.</span>}</span>
-            </label>
-            {p.riskAssessmentWaiver && <input type="hidden" name="raWaiver" value="on" />}
-          </Step>
-
           {/* 6. Deadlines and record keeping: locked where AMLSync knows the national value [4 Dec 2026] */}
-          <Step n={4} title="Deadlines and record keeping" report={report("Deadlines and record keeping")}>
+          <Step n={3} title="Deadlines and record keeping" report={report("Deadlines and record keeping")}>
             {/* Fixed by law (national value, else the EU 5 working days). A shorter deadline set by the FIU is entered on each request. */}
             <Fact title="Answer FIU requests within">{fiuDays} working days, or sooner if the FIU sets a shorter deadline in its request<input type="hidden" name="fiuRequestWorkingDays" value={fiuDays} /></Fact>
             {known.retentionYears ? (
@@ -236,13 +200,49 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             <input type="hidden" name="acceptedEidSchemes" value={p.acceptedEidSchemes.join("\n")} />
           </Step>
 
+          {/* 5. National risk assessment: AMLSync's summary for the firm's sector; never another country's content [4 Dec 2026] */}
+          <Step n={4} title="Your country's risk assessment" report={nra ? report("National risk assessment summary") : undefined}>
+            {nra ? (
+              <>
+                <p className="text-sm text-muted">National Risk Assessment should be reviewed annually. Please review {nra.periodCovered} assessment · {nra.publisher.replace(/ \(.*\)$/, "")} <a href={nra.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline">Open source</a></p>
+                {nraCardList.map((c) => (
+                  <div key={c.key} className="space-y-2 rounded-lg bg-surface p-3" data-testid={`nra-card-${c.key}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{NRA_SECTOR[c.key] ?? c.key}</h3>
+                      {c.ml && <RatingBadge label="Money laundering" r={c.ml} />}
+                      {c.tf && c.tf.overall !== "not assessed" && <RatingBadge label="Terrorist financing" r={c.tf} />}
+                    </div>
+                    <p className="text-sm">{c.summary.en}</p>
+                    {c.products && <ul className="text-sm">{c.products.map((x) => <li key={x.name}>{x.name}: {x.ml.overall}</li>)}</ul>}
+                    {(c.scenarios || c.weaknessesNamed || c.nraRecommends) && (
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-accent">More detail</summary>
+                        <div className="mt-2 space-y-2">
+                          {c.scenarios && <NraList title="How criminals misuse this sector" items={c.scenarios} />}
+                          {c.weaknessesNamed && <NraList title="Weak spots found" items={c.weaknessesNamed} />}
+                          {c.nraRecommends && <NraList title="What it recommends" items={c.nraRecommends} />}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <p className="text-sm text-muted">We haven&apos;t summarised this country&apos;s national risk assessment yet. You&apos;ll find it on your FIU&apos;s or supervisor&apos;s website.</p>
+            )}
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="nraReviewed" required defaultChecked={p.nationalRiskAssessmentReviewed} className="mt-0.5" /> <span>{nra ? "We've reviewed this summary and our Business Risk Assessment reflects it." : "We've checked our country's national risk assessment and our Business Risk Assessment reflects it."}{saved.nraSignOff && p.nationalRiskAssessmentReviewed && <span className="block text-xs text-muted">Reviewed by {saved.nraSignOff.byName} on {fmtDay(saved.nraSignOff.at.slice(0, 10))} · next review {fmtDay(saved.nraSignOff.dueOn)}</span>}{saved.nraSignOff && !p.nationalRiskAssessmentReviewed && nra && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">A new version of this summary is out: review it and tick again.</span>}</span>
+            </label>
+            {p.riskAssessmentWaiver && <input type="hidden" name="raWaiver" value="on" />}
+          </Step>
+
         </fieldset>
-        {edit && <Submit>Save and confirm</Submit>}
+        {edit && <Submit>Confirm</Submit>}
       </ActionForm>
 
       {/* Confirm */}
       <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${confirmed ? "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950" : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950"}`} data-testid="profile-confirm">
-        <p>{confirmed ? <><strong>Confirmed ✓</strong> by {saved.confirmation!.byName} on {saved.confirmation!.at.slice(0, 10)}.</> : saved.confirmation ? <><strong>AMLSync updated these details</strong> since you confirmed them. Check them and press Save and confirm.</> : <><strong>Check these details</strong> and press Save and confirm.</>}</p>
+        <p>{confirmed ? <><strong>Confirmed ✓</strong> by {saved.confirmation!.byName} on {saved.confirmation!.at.slice(0, 10)}.</> : saved.confirmation ? <><strong>AMLSync updated these details</strong> since you confirmed them. Check them and press Confirm.</> : <><strong>Check these details</strong> and press Confirm.</>}</p>
       </section>
 
       {/* 7. Less used */}

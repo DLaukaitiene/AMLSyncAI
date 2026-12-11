@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, CircleCheck, CircleAlert, CircleDot, CircleMinus, Clock3 } from "lucide-react";
 import { obligation, type Obligation, type ObligationId } from "@/lib/obligations/catalog";
 import type { ObligationState, ObligationStatus } from "@/lib/obligations/evaluate";
+import { Help } from "./help";
 
 const STATE: Record<ObligationState, { label: string; cls: string; icon: typeof CircleCheck }> = {
   done: { label: "In order", cls: "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-200", icon: CircleCheck },
@@ -80,8 +81,8 @@ export function ObligationItem({ o, status, children }: { o: Obligation; status:
       {children}
       {status.state !== "na" && (
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {status.state === "blocked" && status.fix && <Link href={status.fix.href} className="font-semibold text-accent hover:underline">{status.fix.label} →</Link>}
-          <Link href={o.action.href} className={status.state === "blocked" && status.fix ? "text-accent hover:underline" : "font-semibold text-accent hover:underline"}>{o.action.label} →</Link>
+          {status.fix && status.fix.href !== o.action.href && <Link href={status.fix.href} className="font-semibold text-accent hover:underline">{status.fix.label} →</Link>}
+          <Link href={o.action.href} className={status.fix && status.fix.href !== o.action.href ? "text-accent hover:underline" : "font-semibold text-accent hover:underline"}>{o.action.label} →</Link>
           {o.secondary && <Link href={o.secondary.href} className="text-accent hover:underline">{o.secondary.label} →</Link>}
         </p>
       )}
@@ -102,13 +103,21 @@ export function ObligationBox({ title, open, children }: { title: string; open: 
   );
 }
 
+/** The duty text with a (?) after each explained word. */
+function withTerms(text: string, terms?: Record<string, string>): React.ReactNode {
+  if (!terms) return text;
+  const keys = Object.keys(terms);
+  const parts = text.split(new RegExp(`(${keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`));
+  return parts.map((part, i) => terms[part] ? <span key={i} className="whitespace-nowrap">{part}{"\u00a0"}<Help label={`What is a ${part}?`}><p>{terms[part]}</p></Help></span> : part);
+}
+
 /** "Your duty" line at the top of a working page: the duty in one sentence, details behind (?). */
 export function DutyNote({ id, extra }: { id: ObligationId; extra?: React.ReactNode }) {
   const o = obligation(id);
   return (
     <aside className="flex items-center gap-2 rounded-xl border border-accent/30 bg-brand/10 px-3 py-2 text-sm" aria-label={o.dutyLabel ?? "Your duty"} data-testid="duty-note">
       <BookOpen aria-hidden className="h-4 w-4 shrink-0 text-accent" />
-      <p className="min-w-0"><strong>{o.dutyLabel ?? "Your duty"}: </strong>{o.duty}</p>
+      <p className="min-w-0"><strong>{o.dutyLabel ?? "Your duty"}: </strong>{withTerms(o.duty, o.dutyTerms)}</p>
       {extra}
     </aside>
   );

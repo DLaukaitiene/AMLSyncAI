@@ -1,4 +1,7 @@
 import "server-only";
+import { readinessChecks } from "./readiness";
+import { programChanges } from "./program-changes";
+import { bwraChanges } from "./bwra-drift";
 import { NEEDS_REVIEW_WHERE } from "@/lib/monitoring/rules";
 import type { Tx } from "./db";
 import { currentProfile } from "./country-profile";
@@ -8,6 +11,7 @@ import { supervisorContact } from "./supervisor-contact";
 import { countdown, reportDeadline, shortName } from "./outgoing";
 import { resolveDuties, type Holder } from "@/lib/firm/responsibilities";
 import { evaluateObligations, type ObligationInput } from "@/lib/obligations/evaluate";
+import type { ObligationId } from "@/lib/obligations/catalog";
 
 const DAY = 86_400_000;
 
@@ -77,6 +81,8 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     riskAssessmentReviewOverdue: (await openTaskOverdue(["risk-assessment-review"])) > 0,
     policyInForce: (await tx.policyDocument.count({ where: { kind: "policy", status: "IN_FORCE" } })) > 0,
     policyReviewOverdue: (await openTaskOverdue(["policy-review"])) > 0,
+    policyChanges: (await programChanges(tx, firmId)).map((c) => c.text),
+    riskAssessmentChanges: ((await bwraChanges(tx, firmId))?.items ?? []).map((x) => x.text.split(". ")[0].replace(/\.$/, "")),
     countryProfileMissing: setupChecklist(profile).filter((c) => c.status === "required-missing").length,
     clientsTotal: files.length,
     clientsInProgress: files.filter((f) => f.status === "OPEN").length,
@@ -101,7 +107,23 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
   };
 }
 
+/** Inspection readiness gaps, folded into the obligation they belong to [11 Dec 2026]. */
+const READINESS_TO_OBLIGATION: Record<string, ObligationId> = {
+  bra: "risk-assessment", program: "policies", co: "compliance-officer", training: "training", integrity: "staff-integrity",
+  clients: "client-checks", reviews: "reviews", alerts: "screening", reports: "reporting",
+};
+
 export async function firmObligations(tx: Tx, firmId: string, opts: { seeCases: boolean }) {
   const input = await obligationInput(tx, firmId, opts);
-  return { input, statuses: evaluateObligations(input) };
+  const statuses = evaluateObligations(input);
+  // An obligation that looks in order but has an inspection gap (e.g. supervisor not informed) shows that gap.
+  for (const c of await readinessChecks(tx, firmId)) {
+    const id = READINESS_TO_OBLIGATION[c.key];
+    const st = id && statuses.find((x) => x.id === id);
+    if (!st || c.status === "OK" || st.state !== "done") continue;
+    st.state = c.status === "FAIL" ? "overdue" : "todo";
+    st.detail = `${st.detail}\n${c.finding}`;
+    st.fix = { href: c.fixUrl, label: "Fix" };
+  }
+  return { input, statuses };
 }
