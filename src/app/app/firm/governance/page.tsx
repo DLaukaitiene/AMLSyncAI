@@ -6,7 +6,6 @@ import { appointeeName, ensureAppointments, isOnePersonFirm } from "@/lib/server
 import { ActionForm, Submit } from "@/components/form";
 import { acceptAppointmentAction, reassignDutyAction, saveAppointmentsAction } from "./actions";
 import { ActionButton } from "@/components/action-button";
-import { IntegrityForm } from "@/components/integrity-form";
 import { AppointmentsForm } from "@/components/appointments-form";
 import { resolveDuties, withoutArticles, type DutyRole, type Holder } from "@/lib/firm/responsibilities";
 import { Help, PageTitle } from "@/components/help";
@@ -130,8 +129,7 @@ export default async function GovernancePage() {
             <p className="font-semibold">You&apos;ve been appointed {mine.length === 2 ? "Compliance Manager & Compliance Officer" : FN[mine[0]]}. Accept the role to confirm it.</p>
             {!data.onePerson && (
               <div className="space-y-2">
-                <p><strong>1. Integrity declaration</strong>{declaredFor ? <> · done on {day(data.myDeclaration!.declaredAt)} ✓</> : null}</p>
-                {!declaredFor && <div className="rounded-lg bg-background p-3 text-foreground"><IntegrityForm name={s.user.name} /></div>}
+                <p><strong>1. Integrity declaration</strong>{declaredFor ? <> · done on {day(data.myDeclaration!.declaredAt)} ✓</> : <> · <Link href="/app/firm/integrity" className="underline">Make your declaration in Declarations &amp; Checks</Link></>}</p>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3">
