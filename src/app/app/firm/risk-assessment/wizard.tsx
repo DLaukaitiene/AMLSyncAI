@@ -77,7 +77,7 @@ export function BwraWizard(props: {
     return (
       <section className="space-y-5" data-testid="bwra-step0">
         <p className="text-sm font-medium">Step 1 of 7 · Data check</p>
-        <div className="space-y-1"><h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2><p className="text-muted">{t("bwra.s0.pick")}</p></div>
+        <h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
           <Stat label="Payments recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
