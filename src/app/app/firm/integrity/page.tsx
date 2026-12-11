@@ -30,7 +30,7 @@ export default async function IntegrityPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageTitle className="text-3xl">Declarations &amp; Checks</PageTitle>
-      <p className="text-sm">{data.mine ? `Your last declaration: ${data.mine.declaredAt.toISOString().slice(0, 10)}.` : "You haven't made a declaration yet."}</p>
+      {data.mine && <p className="text-sm">Your last declaration: {data.mine.declaredAt.toISOString().slice(0, 10)}.</p>}
       <details className="group" data-testid="declaration">
         <summary className="inline-flex cursor-pointer list-none rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105 [&::-webkit-details-marker]:hidden">Make declaration</summary>
         <div className="mt-4"><IntegrityForm name={s.user.name} /></div>
@@ -56,7 +56,7 @@ export default async function IntegrityPage() {
                     <span>{u.name}</span>
                     <span className={tone}>{label}{r ? ` · ${r.screenedAt.toISOString().slice(0, 10)}` : ""}{r && <> · <a href={`/api/docs/staff-screening/${r.id}`} className="text-accent underline">PDF</a></>}</span>
                   </div>
-                  {r && <p className="text-xs text-muted">Lists: {((r.listsUsed ?? []) as { name: string; version: string }[]).map((l) => `${l.name} (${l.version})`).join(", ") || `${r.listsChecked} list(s)`}</p>}
+                  {r && <p className="text-xs text-muted">Fuzzy matching · Lists: {((r.listsUsed ?? []) as { name: string; version: string }[]).map((l) => `${l.name} (${l.version})`).join(", ") || `${r.listsChecked} list(s)`}</p>}
                   {r && matches.length > 0 && (
                     <ul className="text-xs text-muted">
                       {matches.map((m, i) => <li key={i}>{m.listName}: {m.matchedName} ({Math.round(m.score * 100)}%){m.reference ? ` · ref ${m.reference}` : ""}</li>)}

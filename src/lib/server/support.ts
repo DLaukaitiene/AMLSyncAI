@@ -24,7 +24,7 @@ export async function requestSupportAccess(requesterEmail: string, emailDomain: 
   const g = await adminDb.supportGrant.create({ data: { firmId: firm.id, requesterEmail, reason: reason.trim(), hours: h } });
   await securityEvent({ firmId: firm.id, kind: "staff-access-requested", details: { grant: g.id, by: requesterEmail, hours: h } });
   await adminAudit({ adminEmail: requesterEmail, action: "support.access-requested", targetType: "Firm", targetId: firm.id, reason: reason.trim(), details: { grant: g.id, hours: h } });
-  const approvers = await adminDb.user.findMany({ where: { firmId: firm.id, roles: { hasSome: ["OWNER", "COMPLIANCE_OFFICER"] }, deactivatedAt: null } });
+  const approvers = await adminDb.user.findMany({ where: { firmId: firm.id, roles: { hasSome: ["OWNER", "COMPLIANCE_MANAGER", "COMPLIANCE_OFFICER"] }, deactivatedAt: null } });
   for (const a of approvers) {
     await sendEmail(a.email, "AMLSync support asks for access to your firm", `${requesterEmail} asks for read-only access for ${h} hour(s).\nReason: ${reason}\n\nApprove or deny it in the security log: ${appUrl("/app/security")}\nNothing is visible to AMLSync App until you approve.`);
   }

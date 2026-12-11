@@ -20,11 +20,12 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 enum Role {
-  OWNER // Owner / Compliance Manager (member of the management body, Art. 11)
+  OWNER // the firm's Owner: account, billing, team
+  COMPLIANCE_MANAGER // member of management responsible for AML, separate from Owner [11 Dec 2026]
   COMPLIANCE_OFFICER
   STAFF
   EXTERNAL_REVIEWER // AMLSync Expert: recommend only (Art. 18)
-  READ_ONLY // supervisor / auditor view
+  READ_ONLY // supervisor / auditor view; no longer offered when inviting or changing roles [11 Dec 2026]
 }
 
 enum Sector {

@@ -166,7 +166,7 @@ export async function confirmSignup(token: string): Promise<{ ok: true; user: { 
       // A new firm's first user holds both roles until they appoint others (one-person firms hold every role).
       const user = await tx.user.create({
         data: {
-          firmId: firm.id, email: t.email, name: d.name, roles: ["OWNER", "COMPLIANCE_OFFICER"],
+          firmId: firm.id, email: t.email, name: d.name, roles: ["OWNER", "COMPLIANCE_MANAGER", "COMPLIANCE_OFFICER"],
           passwordHash: d.passwordHash, emailVerifiedAt: new Date(),
         },
       });
@@ -259,7 +259,7 @@ export async function newDeviceCheck(userId: string, ip: string | null, userAgen
   await securityEvent({ firmId: user.firmId, userId, kind: "new-device", ip, userAgent });
   const text = `A new sign-in to AMLSync App for ${user.email} from a new device or location.\nTime: ${new Date().toISOString()}\nIf this wasn't you, sign out everywhere and tell your Compliance Officer.`;
   await notify(user.email, "AMLSync App: new sign-in", text);
-  if (user.roles.some((r) => r === "OWNER" || r === "COMPLIANCE_OFFICER")) {
+  if (user.roles.some((r) => r === "OWNER" || r === "COMPLIANCE_MANAGER" || r === "COMPLIANCE_OFFICER")) {
     const owners = await adminDb.user.findMany({ where: { firmId: user.firmId, roles: { has: "OWNER" }, deactivatedAt: null, NOT: { id: userId } } });
     for (const o of owners) await notify(o.email, "AMLSync App: new sign-in by a privileged user", text);
   }
@@ -331,7 +331,7 @@ export async function verifySecondFactor(userId: string, sessionId: string, code
 export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
   name: z.string().trim().min(2, "Enter the person's name").max(200),
-  role: z.enum(["OWNER", "COMPLIANCE_OFFICER", "STAFF", "EXTERNAL_REVIEWER", "READ_ONLY"]),
+  role: z.enum(["OWNER", "COMPLIANCE_MANAGER", "COMPLIANCE_OFFICER", "STAFF", "EXTERNAL_REVIEWER"]),
   allowExternal: z.boolean().default(true), // any email domain is allowed [28 Nov 2026]; kept for older callers
 });
 
@@ -402,7 +402,7 @@ export async function acceptInvitation(token: string, password: string): Promise
       await tx.appointment.updateMany({ where: { firmId: inv.firmId, userId: null, email: inv.email }, data: { userId: user.id } });
       const fns = (await tx.appointment.findMany({ where: { userId: user.id, toDate: null }, select: { function: true } })).map((a) => a.function);
       const roles = new Set<Role>(user.roles);
-      if (fns.includes("compliance-manager")) roles.add("OWNER");
+      if (fns.includes("compliance-manager")) roles.add("COMPLIANCE_MANAGER");
       if (fns.includes("compliance-officer")) roles.add("COMPLIANCE_OFFICER");
       if (roles.size !== user.roles.length) await tx.user.update({ where: { id: user.id }, data: { roles: [...roles] } });
       // They replace someone: that person's access for the function ends now.
@@ -476,7 +476,7 @@ export async function requestSelfRecovery(email: string, password: string, ip: s
     await verifyPassword(await dummyHash(), password);
     return; // same response either way
   }
-  const others = await adminDb.user.count({ where: { firmId: u.firmId, deactivatedAt: null, id: { not: u.id }, roles: { hasSome: ["OWNER", "COMPLIANCE_OFFICER"] } } });
+  const others = await adminDb.user.count({ where: { firmId: u.firmId, deactivatedAt: null, id: { not: u.id }, roles: { hasSome: ["OWNER", "COMPLIANCE_MANAGER", "COMPLIANCE_OFFICER"] } } });
   if (others > 0) {
     await sendEmail(u.email, "AMLSync App: two-factor recovery", "Ask another Owner or Compliance Officer of your firm to reset your two-factor authentication in Team.");
     return;

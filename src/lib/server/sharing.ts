@@ -71,7 +71,7 @@ function cleanDetails(d: unknown): Record<string, unknown> {
 }
 
 async function firmHandlers(firmId: string) {
-  return adminDb.user.findMany({ where: { firmId, roles: { hasSome: ["OWNER", "COMPLIANCE_OFFICER"] }, deactivatedAt: null }, select: { email: true } });
+  return adminDb.user.findMany({ where: { firmId, roles: { hasSome: ["OWNER", "COMPLIANCE_MANAGER", "COMPLIANCE_OFFICER"] }, deactivatedAt: null }, select: { email: true } });
 }
 
 export async function createShare(ctx: { firmId: string; userId: string }, fileId: string, input: { code: string; legalBasis: string; note: string }): Promise<{ toFirm: string; documents: number }> {

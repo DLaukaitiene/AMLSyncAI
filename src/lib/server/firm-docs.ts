@@ -110,7 +110,7 @@ export async function generatePolicies(tx: Tx, ctx: Ctx) {
   const raResult = ra?.result as { overallResidual?: string; actions?: string[] } | undefined;
   const input = {
     firm: { name: firm.name, sectors: firm.sectors, memberState: firm.homeState, onePersonFirm: firm.size === 1 },
-    officers: { complianceManager: officer("compliance-manager", "OWNER"), complianceOfficer: officer("compliance-officer", "COMPLIANCE_OFFICER") },
+    officers: { complianceManager: officer("compliance-manager", "COMPLIANCE_MANAGER"), complianceOfficer: officer("compliance-officer", "COMPLIANCE_OFFICER") },
     riskLevel: raResult?.overallResidual,
     riskActions: raResult?.actions,
     profile,

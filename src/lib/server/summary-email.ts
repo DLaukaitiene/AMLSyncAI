@@ -9,7 +9,7 @@ import { obligationSummary } from "@/lib/obligations/evaluate";
 /** Who gets the summary: "auto" = weekly for the Owner and Compliance Officer, off for others. */
 export function summaryFrequency(pref: string, roles: string[]): "weekly" | "monthly" | "off" {
   if (pref === "weekly" || pref === "monthly" || pref === "off") return pref;
-  return roles.includes("OWNER") || roles.includes("COMPLIANCE_OFFICER") ? "weekly" : "off";
+  return roles.includes("OWNER") || roles.includes("COMPLIANCE_MANAGER") || roles.includes("COMPLIANCE_OFFICER") ? "weekly" : "off";
 }
 
 /** The summary text: where the firm stands on each obligation, what to do first. */
@@ -46,7 +46,7 @@ export async function sendDueSummaries(now = new Date()): Promise<{ sent: number
     const f = summaryFrequency(u.emailSummary, u.roles);
     if (!((f === "weekly" && monday) || (f === "monthly" && first))) continue;
     if (!(await hit(`summary:${u.id}:${now.toISOString().slice(0, 10)}`, { limit: 1, windowSec: 86_400 }))) continue;
-    const seeCases = u.roles.includes("OWNER") || u.roles.includes("COMPLIANCE_OFFICER");
+    const seeCases = u.roles.includes("COMPLIANCE_OFFICER");
     const key = `${u.firmId}:${seeCases}`;
     if (!cache.has(key)) cache.set(key, await summaryText(u.firmId, seeCases));
     const m = cache.get(key);

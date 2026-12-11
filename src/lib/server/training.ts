@@ -13,7 +13,7 @@ export function trainingRoleOf(u: { trainingRole: string | null; roles: string[]
   if (u.trainingRole) return u.trainingRole as TrainingRole;
   if (u.external || u.roles.includes("EXTERNAL_REVIEWER")) return null;
   if (u.roles.includes("COMPLIANCE_OFFICER")) return "compliance_officer";
-  if (u.roles.includes("OWNER")) return "approver";
+  if (u.roles.includes("OWNER") || u.roles.includes("COMPLIANCE_MANAGER")) return "approver";
   if (u.roles.includes("READ_ONLY")) return "back_office";
   return "client_facing";
 }

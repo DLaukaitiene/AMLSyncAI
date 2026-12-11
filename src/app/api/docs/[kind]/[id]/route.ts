@@ -3,6 +3,7 @@ import { getSession } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { can } from "@/lib/auth/permissions";
+import { MATCH_THRESHOLD } from "@/lib/screening/match";
 import { riskAssessmentAsDoc } from "@/lib/server/firm-docs";
 import { renderPdf } from "@/lib/docs/pdf";
 import type { GeneratedDoc } from "@/lib/docs/model";
@@ -49,6 +50,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ kind: stri
         title: "Staff screening result", subtitle: `${names.get(r.userId) ?? ""} · ${firm.name}`, meta: [`Screened ${r.screenedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`],
         sections: [
           { id: "result", heading: "Result", blocks: [{ kv: [["Name", names.get(r.userId) ?? ""], ["Result", result], ["Screened by", r.screenedById ? names.get(r.screenedById) ?? "" : "Automatic check"], ...(r.reviewNote ? [["Review", `${r.reviewNote}${r.reviewedById ? ` (${names.get(r.reviewedById) ?? ""})` : ""}`] as [string, string]] : [])] }] },
+          { id: "method", heading: "How names were matched", blocks: [{ kv: [["Fuzzy matching", "Yes"], ["What it allows for", "Accents, punctuation, upper/lower case, word order and small spelling differences"], ["Shown as a possible match from", `${Math.round(MATCH_THRESHOLD * 100)}% similarity`]] }] },
           { id: "lists", heading: "Lists checked", blocks: [lists.length ? { table: { head: ["List", "Version", "Loaded"], rows: lists.map((l) => [l.name, l.version, l.loadedAt]) } } : { p: `${r.listsChecked} list(s); the list names were not recorded for checks made before 11 Dec 2026.` }] },
           { id: "matches", heading: "Matches", blocks: [matches.length ? { table: { head: ["List", "Name on the list", "Similarity", "Reference"], rows: matches.map((m) => [m.listName, m.matchedName, `${Math.round(m.score * 100)}%`, m.reference ?? ""]) } } : { p: "No names on these lists matched." }] },
         ],

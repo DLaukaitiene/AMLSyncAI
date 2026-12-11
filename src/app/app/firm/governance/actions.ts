@@ -26,7 +26,7 @@ export async function saveAppointmentsAction(_: ActionState, fd: FormData): Prom
   const reason = String(fd.get("reason") ?? "").trim() || "Change of appointment";
   const pick = (slot: "manager" | "officer"): Target | { error: string } => {
     if (fd.get(`${slot}Mode`) === "invite") {
-      const parsed = inviteSchema.safeParse({ name: fd.get(`${slot}Name`), email: fd.get(`${slot}Email`), role: slot === "manager" ? "OWNER" : "COMPLIANCE_OFFICER", allowExternal: true });
+      const parsed = inviteSchema.safeParse({ name: fd.get(`${slot}Name`), email: fd.get(`${slot}Email`), role: slot === "manager" ? "COMPLIANCE_MANAGER" : "COMPLIANCE_OFFICER", allowExternal: true });
       return parsed.success ? { invited: { name: parsed.data.name, email: parsed.data.email } } : { error: parsed.error.issues[0]?.message ?? "Check the name and email." };
     }
     const id = String(fd.get(slot) ?? "");
@@ -44,7 +44,7 @@ export async function saveAppointmentsAction(_: ActionState, fd: FormData): Prom
     const existing = await adminDb.user.findUnique({ where: { email: t.invited.email }, select: { firmId: true, deactivatedAt: true } });
     if (existing) return { error: existing.firmId === s.firm.id && !existing.deactivatedAt ? `${t.invited.email} is already on the app: choose them from the list.` : `${t.invited.email} already has an AMLSync App account.` };
     try {
-      const r = await createInvitation(s.firm.id, s.user.id, { name: t.invited.name, email: t.invited.email, role: fn === "compliance-manager" ? "OWNER" : "COMPLIANCE_OFFICER", allowExternal: true });
+      const r = await createInvitation(s.firm.id, s.user.id, { name: t.invited.name, email: t.invited.email, role: fn === "compliance-manager" ? "COMPLIANCE_MANAGER" : "COMPLIANCE_OFFICER", allowExternal: true });
       if (!r.ok) return { error: r.error };
     } catch (e) {
       if (e instanceof EmailDeliveryError) return { error: "The invitation email could not be sent. Try again in a few minutes." };

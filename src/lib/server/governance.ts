@@ -29,7 +29,7 @@ export async function isOnePersonFirm(tx: Tx, firmId: string): Promise<boolean> 
 // Appointments (Art. 11). Removing the compliance officer → supervisor notice draft.
 // ---------------------------------------------------------------------------
 
-const FN_ROLE = { "compliance-officer": "COMPLIANCE_OFFICER", "compliance-manager": "OWNER" } as const;
+const FN_ROLE = { "compliance-officer": "COMPLIANCE_OFFICER", "compliance-manager": "COMPLIANCE_MANAGER" } as const;
 
 /**
  * Removes a function's role from people who held the function before and no longer do
@@ -60,7 +60,7 @@ export async function appoint(tx: Tx, ctx: Ctx, fn: "compliance-manager" | "comp
     const user = await tx.user.findUniqueOrThrow({ where: { id: t.userId } });
     if (user.deactivatedAt) throw new Error("This user has left the firm.");
     if (user.external) throw new Error("External users can't hold this function (Art. 18: these tasks can't be outsourced).");
-    const role = fn === "compliance-officer" ? "COMPLIANCE_OFFICER" : "OWNER";
+    const role = FN_ROLE[fn];
     if (!user.roles.includes(role)) await tx.user.update({ where: { id: t.userId }, data: { roles: [...user.roles, role] } });
     person = { userId: user.id, name: user.name, email: null };
   } else {
@@ -128,9 +128,9 @@ export function appointeeName(a: { userId: string | null; name: string | null },
 }
 
 export async function ensureAppointments(tx: Tx, firmId: string) {
-  for (const [fn, role] of [["compliance-manager", "OWNER"], ["compliance-officer", "COMPLIANCE_OFFICER"]] as const) {
+  for (const [fn, roles] of [["compliance-manager", ["COMPLIANCE_MANAGER", "OWNER"]], ["compliance-officer", ["COMPLIANCE_OFFICER"]]] as const) {
     if (await tx.appointment.count({ where: { function: fn } })) continue;
-    const u = await tx.user.findFirst({ where: { roles: { has: role }, deactivatedAt: null }, orderBy: { createdAt: "asc" } });
+    const u = await tx.user.findFirst({ where: { roles: { hasSome: [...roles] }, deactivatedAt: null }, orderBy: { createdAt: "asc" } });
     if (u) await tx.appointment.create({ data: { firmId, function: fn, userId: u.id, fromDate: u.createdAt, acceptedAt: new Date() } });
   }
 }

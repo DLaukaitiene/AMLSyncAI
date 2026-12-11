@@ -4,7 +4,7 @@ import { can, ROLE_LABELS, type AppRole } from "@/lib/auth/permissions";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
 import { changeRoleAction, inviteAction, removeUserAction, resetMfaAction, revokeInviteAction } from "./actions";
-import { CAPABILITIES, ROLE_CHOICES, ROLE_ORDER } from "@/lib/auth/role-guide";
+import { CAPABILITIES, ROLE_CHOICES, ROLE_ORDER, INVITE_ROLES } from "@/lib/auth/role-guide";
 import { Help } from "@/components/help";
 
 export default async function TeamPage() {
@@ -86,7 +86,7 @@ export default async function TeamPage() {
               <Field label="Email" name="email" type="email" required />
               <Field label="Role" name="role" required>
                 <select name="role" defaultValue="STAFF" aria-label="Role" className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
-                  {(Object.keys(ROLE_LABELS) as AppRole[]).map((r) => (
+                  {INVITE_ROLES.map((r) => (
                     <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                   ))}
                 </select>

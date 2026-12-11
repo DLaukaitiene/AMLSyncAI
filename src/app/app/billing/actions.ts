@@ -49,6 +49,7 @@ export async function saveBillingDetails(_: ActionState, fd: FormData): Promise<
  */
 export async function cancelSubscriptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
+  if (!s.user.roles.includes("OWNER")) return { error: "Only the Owner can cancel the subscription." };
   { const c = confirmFirst(fd, "This cancels your subscription. Your records become a read-only archive until the end of the retention period."); if (c) return c; }
   const today = new Date().toISOString().slice(0, 10);
   const archiveUntil = await withTenant(s.firm.id, async (tx) => {

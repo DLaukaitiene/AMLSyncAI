@@ -108,7 +108,7 @@ export async function changeRoleAction(userId: string, _: ActionState, fd: FormD
       // Appointed functions keep their role: change the appointment in Governance first.
       const fns = (await tx.appointment.findMany({ where: { userId, toDate: null }, select: { function: true } })).map((a) => a.function);
       if (fns.includes("compliance-officer") && !roles.includes("COMPLIANCE_OFFICER")) throw new Error(`${target.name} is your appointed Compliance Officer. Appoint someone else in Governance first.`);
-      if (fns.includes("compliance-manager") && !roles.includes("OWNER")) throw new Error(`${target.name} is your appointed Compliance Manager. Appoint someone else in Governance first.`);
+      if (fns.includes("compliance-manager") && !roles.includes("COMPLIANCE_MANAGER")) throw new Error(`${target.name} is your appointed Compliance Manager. Appoint someone else in Governance first.`);
       await tx.user.update({ where: { id: userId }, data: { roles } });
       await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "User", objectId: userId, fields: ["roles", ...roles.map((r) => `role:${r}`)] });
     });
