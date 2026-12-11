@@ -27,7 +27,7 @@ const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string }> }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const status = (FILTERS as readonly string[]).includes(sp.status ?? "") ? sp.status! : "all";
@@ -83,7 +83,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted">Transactions belong to a case. <Link href="/app/matters/new" className="text-accent underline">Open a case</Link> for the client first, then log its payments here.</p>
         )}
         {edit && data.links.length > 0 && (
-          <details className="w-full rounded-2xl border border-border p-4 lg:w-auto lg:min-w-[40rem]">
+          <details id="log" open={sp.log === "1"} className="w-full rounded-2xl border border-border p-4 lg:w-auto lg:min-w-[40rem]">
             <summary className="cursor-pointer font-semibold">Log Transaction</summary>
               <ActionForm action={logTransactionAction} className="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field label="Client and case" name="link">

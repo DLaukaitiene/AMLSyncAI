@@ -372,7 +372,7 @@ const sectorLesson = (c: Ctx): Section => {
 
 export const MODULES: ModuleDef[] = [
   { key: "essentials", title: "AML essentials", lengthMin: 35, version: 3, retrainFrom: 1,
-    summary: "What everyone in the firm needs to know: how laundering works, client checks, risk and PEPs, cash, reporting a suspicion, sanctions, client data, and what's different in your sector.",
+    summary: "What everyone in the firm needs to know: how money-laundering works, client checks, risk-scoring and PEPs, cash, reporting a suspicion, sanctions, client data, and what's different for your sector.",
     sections: (c) => [...essentials(c), sectorLesson(c)],
     scenario: (c) => ({ q: `A buyer wants to pay ${eur(c.cashCap + 7000)} in cash and says it's 'savings from abroad'. What do you do?`, a: `Refuse the cash: the limit in your country is ${eur(c.cashCap)}. Ask for a bank transfer, and report it to ${c.coName} if the explanation doesn't make sense.` }),
     quiz: (c) => [...quizBase(c), ...(VARIANTS[c.sector] ?? VARIANTS.general).quiz] },

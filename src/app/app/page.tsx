@@ -144,7 +144,12 @@ export default async function Dashboard() {
           <h1 className="text-3xl">Dashboard</h1>
           <p className="text-muted">Welcome, {s.user.name.split(" ")[0]}. What needs you today, and where your firm stands on its AML duties.</p>
         </div>
-        <Link href="/app/clients/new" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105"><UserPlus aria-hidden className="h-4 w-4" />Add Client</Link>
+        {/* Quick actions for the most common work [11 Dec 2026]. */}
+        <div className="flex flex-wrap gap-2" data-testid="quick-actions">
+          {can(r, "client.edit") && <Link href="/app/matters/new" className="inline-flex items-center rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-accent">Open Case</Link>}
+          {can(r, "client.edit") && <Link href="/app/transactions?log=1#log" className="inline-flex items-center rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-accent">Log Transaction</Link>}
+          <Link href="/app/clients/new" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105"><UserPlus aria-hidden className="h-4 w-4" />Add Client</Link>
+        </div>
       </div>
 
       {me?.newsConsent === null && (
