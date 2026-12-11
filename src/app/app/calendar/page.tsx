@@ -6,6 +6,7 @@ import { withTenant } from "@/lib/server/db";
 import { bucket, type CalendarBucket } from "@/lib/rules/deadlines";
 import { toIsoDate } from "@/lib/rules/dates";
 import { can } from "@/lib/auth/permissions";
+import { whistleblowingHandlers } from "@/lib/server/governance";
 import { TASK_KIND as KIND, taskHref } from "@/lib/tasks/labels";
 
 
@@ -18,7 +19,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   // Case and whistleblowing deadlines are need-to-know: hidden from users who can't open them (§8C.7).
   const hidden = [
     ...(can(s.user.roles, "case.view") ? [] : ["Case"]),
-    ...(can(s.user.roles, "approve.compliance") ? [] : ["WhistleblowingReport"]),
+    ...((await withTenant(s.firm.id, (tx) => whistleblowingHandlers(tx, s.firm.id))).includes(s.user.id) ? [] : ["WhistleblowingReport"]),
   ];
   const tasks = await withTenant(s.firm.id, (tx) =>
     tx.task.findMany({

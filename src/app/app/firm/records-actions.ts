@@ -6,7 +6,7 @@ import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import {
   addOutsourcing, appoint, assignTraining, completeTraining, declareIntegrity, ensureBuiltInModules, generateAnnualReport, INTEGRITY_QUESTIONS,
-  isOnePersonFirm, submitWhistleblowing, updateWhistleblowing,
+  isOnePersonFirm, submitWhistleblowing, updateWhistleblowing, whistleblowingHandlers,
 } from "@/lib/server/governance";
 import { approvePolicy } from "@/lib/server/firm-docs";
 import { addCalendarDays, toIsoDate } from "@/lib/rules/dates";
@@ -161,8 +161,13 @@ export async function whistleblowAction(_: ActionState, fd: FormData): Promise<A
 }
 
 export async function whistleStatusAction(id: string, status: "acknowledged" | "closed"): Promise<ActionState> {
-  const s = await requireUser("approve.compliance");
-  await withTenant(s.firm.id, (tx) => updateWhistleblowing(tx, ctxOf(s), id, status));
+  const s = await requireUser();
+  const ok = await withTenant(s.firm.id, async (tx) => {
+    if (!(await whistleblowingHandlers(tx, s.firm.id)).includes(s.user.id)) return false;
+    await updateWhistleblowing(tx, ctxOf(s), id, status);
+    return true;
+  });
+  if (!ok) return { error: "Only the person responsible for whistleblowing reports can do this." };
   revalidatePath("/app/firm/whistleblowing");
   return { message: status === "acknowledged" ? "Acknowledged." : "Closed." };
 }

@@ -13,6 +13,7 @@ import { addCalendarDays, addYears, toIsoDate } from "@/lib/rules/dates";
 import { professionOf, resolvePack } from "@/lib/country-pack";
 import { addWorkingDays } from "@/lib/rules/dates";
 import { workingCalendar } from "@/lib/rules/country-profile";
+import { dutySetting } from "@/lib/firm/responsibilities";
 
 type Ctx = { firmId: string; userId: string };
 
@@ -257,6 +258,24 @@ export async function declareIntegrity(tx: Tx, ctx: Ctx, kind: "joining" | "annu
 // Whistleblowing (Art. 14) — acknowledge within 7 days (Directive 2019/1937 Art. 9)
 // ---------------------------------------------------------------------------
 
+/**
+ * Who receives whistleblowing reports: whoever holds the "Whistleblowing channel" duty in Roles and duties
+ * (the Compliance Officer unless it was reassigned); the Compliance Manager if there is no Compliance Officer.
+ * Nobody else sees the reports or is emailed about them [11 Dec 2026].
+ */
+export async function whistleblowingHandlers(tx: Tx, firmId: string): Promise<string[]> {
+  const active = new Set((await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true } })).map((u) => u.id));
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { responsibilities: true } });
+  const set = dutySetting(((firm.responsibilities ?? {}) as Record<string, unknown>).whistleblowing);
+  const to = (set.outsourced ? [] : set.to ?? []).filter((id) => active.has(id));
+  if (to.length) return to;
+  for (const fn of ["compliance-officer", "compliance-manager"]) {
+    const a = await tx.appointment.findFirst({ where: { function: fn, toDate: null } });
+    if (a?.userId && active.has(a.userId)) return [a.userId];
+  }
+  return [];
+}
+
 export async function submitWhistleblowing(tx: Tx, ctx: Ctx, text: string, anonymous: boolean) {
   const r = await tx.whistleblowingReport.create({
     data: { firmId: ctx.firmId, contentEnc: encryptField(ctx.firmId, JSON.stringify({ text, submittedAt: new Date().toISOString() })), reporterId: anonymous ? null : ctx.userId },
@@ -264,8 +283,9 @@ export async function submitWhistleblowing(tx: Tx, ctx: Ctx, text: string, anony
   await upsertTask(tx, { firmId: ctx.firmId, kind: "whistleblowing-ack", objectType: "WhistleblowingReport", objectId: r.id, dueOn: addCalendarDays(toIsoDate(new Date()), 7), article: "Art. 14" });
   // Audit without the reporter, so an anonymous report stays anonymous.
   await tx.auditEvent.create({ data: { firmId: ctx.firmId, userId: null, action: "create", objectType: "WhistleblowingReport", objectId: r.id, fields: [] } });
-  const handlers = await tx.user.findMany({ where: { roles: { hasSome: ["OWNER", "COMPLIANCE_OFFICER"] }, deactivatedAt: null } });
-  for (const h of handlers) await sendEmail(h.email, "A whistleblowing report was received", `Acknowledge it within 7 days:\n${appUrl("/app/firm/whistleblowing")}`);
+  // Only the person responsible for the channel is told; the email carries no content, only the link.
+  const handlers = await tx.user.findMany({ where: { id: { in: await whistleblowingHandlers(tx, ctx.firmId) } } });
+  for (const h of handlers) await sendEmail(h.email, "A whistleblowing report was received", `A new whistleblowing report is waiting for you. Acknowledge it within 7 days:\n${appUrl("/app/firm/whistleblowing")}`);
 }
 
 export async function updateWhistleblowing(tx: Tx, ctx: Ctx, id: string, status: "acknowledged" | "closed") {
