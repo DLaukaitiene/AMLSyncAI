@@ -140,7 +140,7 @@ export async function completeModule(tx: Tx, ctx: { firmId: string; userId: stri
   const c = await trainingContext(tx, ctx.firmId);
   const pool = m.quiz(c);
   const asked = Object.keys(input.answers).filter((id) => pool.some((q) => q.id === id));
-  if (asked.length < Math.min(5, pool.length)) throw new Error("Answer every question.");
+  if (asked.length < Math.min(m.ask, pool.length)) throw new Error("Answer every question.");
   const review = asked.map((id) => { const q = pool.find((x) => x.id === id)!; return { id, correct: q.answer === input.answers[id], why: q.why }; });
   const right = review.filter((r) => r.correct).length;
   const score = Math.round((right / asked.length) * 100);

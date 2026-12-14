@@ -28,6 +28,8 @@ export interface ModuleDef {
   sections: (c: Ctx) => Section[];
   scenario: (c: Ctx) => { q: string; a: string };
   quiz: (c: Ctx) => QuizQ[];
+  /** Questions asked per attempt; the pool holds at least twice as many, so a retry gets a different mix [14 Dec 2026]. */
+  ask: number;
 }
 
 const eur = (n: number) => `€${n.toLocaleString("en")}`;
@@ -48,6 +50,8 @@ const quizBase = (c: Ctx): QuizQ[] => [
   { id: "q-pep", q: "A new client is a former minister's spouse. What applies?", options: ["Nothing special", "Enhanced checks and management approval", "You must refuse the client"], answer: 1, why: "Family members of politically exposed persons are treated the same way: more checks, not a refusal." },
   { id: "q-sanc", q: "A company is 55% owned by a person on the EU sanctions list. The company itself isn't listed. Can you work for it?", options: ["Yes, the company isn't listed", "No: it is treated as sanctioned", "Yes, with management approval"], answer: 1, why: "Sanctions also cover companies owned more than 50% by a listed person." },
   { id: "q-match", q: "Screening shows a possible match: same name, but a different date of birth and nationality. What do you do?", options: ["Refuse the client", "Record 'not the same person' with the reason", "Ignore it; the app will clear it"], answer: 1, why: "A person reviews each possible match and records the reason for the decision." },
+  { id: "q-purpose", q: "A client won't say why they want to buy through a newly formed company. What do you do?", options: ["Go ahead: it's their business", "Ask, record the answer, and tell the Compliance Officer if it doesn't make sense", "Refuse without asking"], answer: 1, why: "Understanding the purpose is part of every client check. An answer that doesn't make sense is a reason to tell the Compliance Officer." },
+  { id: "q-incomplete", q: "You can't complete the checks on a new client. What happens?", options: ["Start the work and finish the checks later", "Don't take them on, and consider reporting a suspicion", "Ask a colleague to accept them instead"], answer: 1, why: "A client whose checks can't be completed isn't taken on, and the reason they can't be completed may itself be suspicious." },
   { id: "q-data", q: "Can you use copies of clients' identity documents for marketing?", options: ["Yes", "No, only for these checks"], answer: 1, why: "Client data collected for anti-money laundering checks may only be used for those checks." },
 ];
 const pick = (c: Ctx, ids: string[]) => quizBase(c).filter((q) => ids.includes(q.id));
@@ -371,12 +375,12 @@ const sectorLesson = (c: Ctx): Section => {
 // ---------------------------------------------------------------------------
 
 export const MODULES: ModuleDef[] = [
-  { key: "essentials", title: "AML essentials", lengthMin: 35, version: 3, retrainFrom: 1,
+  { key: "essentials", title: "AML essentials", lengthMin: 35, version: 3, retrainFrom: 1, ask: 8,
     summary: "What everyone in the firm needs to know: how money-laundering works, client checks, risk-scoring and PEPs, cash, reporting a suspicion, sanctions, client data, and what's different for your sector.",
     sections: (c) => [...essentials(c), sectorLesson(c)],
     scenario: (c) => ({ q: `A buyer wants to pay ${eur(c.cashCap + 7000)} in cash and says it's 'savings from abroad'. What do you do?`, a: `Refuse the cash: the limit in your country is ${eur(c.cashCap)}. Ask for a bank transfer, and report it to ${c.coName} if the explanation doesn't make sense.` }),
     quiz: (c) => [...quizBase(c), ...(VARIANTS[c.sector] ?? VARIANTS.general).quiz] },
-  { key: "our_program", title: "Our firm's AML Program", lengthMin: 5, version: 1, // effective version = the approved AML Program version
+  { key: "our_program", title: "Our firm's AML Program", lengthMin: 5, version: 1, ask: 5, // effective version = the approved AML Program version
     summary: "How we do things at our firm: who's who, our risk level and our rules for taking on clients.",
     sections: (c) => [
       { title: "How we do things here", blocks: [
@@ -391,8 +395,14 @@ export const MODULES: ModuleDef[] = [
     scenario: (c) => ({ q: "A long-standing client suddenly asks you to receive money for a third party. What does our program say?", a: `Treat it as a possible warning sign: ask why, record the answer, and tell ${c.coName} if it doesn't make sense.` }),
     quiz: (c) => [...pick(c, ["q-who", "q-bo", "q-pep"]),
       { id: "q-prog1", q: "Can you start work for a client while checks are still open?", options: ["Yes", "No"], answer: 1, why: "No client is accepted until all checks are complete." },
-      { id: "q-prog2", q: `What is ${c.firmName}'s current risk level?`, options: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"] : [c.firmRisk, "Unknown"], answer: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"].indexOf(c.firmRisk) : 0, why: `Our Business Risk Assessment rates the firm as ${c.firmRisk} risk.` }] },
-  { key: "co_deep", title: "Compliance Officer essentials", lengthMin: 20, version: 3, retrainFrom: 1,
+      { id: "q-prog2", q: `What is ${c.firmName}'s current risk level?`, options: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"] : [c.firmRisk, "Unknown"], answer: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"].indexOf(c.firmRisk) : 0, why: `Our Business Risk Assessment rates the firm as ${c.firmRisk} risk.` },
+      { id: "q-prog3", q: "Which clients need management approval before you accept them as a client?", options: ["High-risk and PEP clients", "Every client", "None"], answer: 0, why: "Our rules: high-risk and PEP clients need management approval." },
+      { id: "q-prog4", q: "Where is each decision on a client recorded?", options: ["In AMLSync App, with a reason", "In your own notes", "Nowhere: a verbal OK is enough"], answer: 0, why: "Every decision is recorded with a reason in AMLSync App, so it can be shown to a supervisor." },
+      { id: "q-prog5", q: "How often are high-risk clients reviewed?", options: ["Every year", "Only when they ask", "Never"], answer: 0, why: "High-risk clients are reviewed every year." },
+      { id: "q-prog6", q: "Our AML Program changes in a way that affects your work. What happens?", options: ["You're asked to take this module again", "Nothing changes for you", "You rewrite the program"], answer: 0, why: "When the program changes in a way that affects your work, this module is assigned again." },
+      { id: "q-prog7", q: "A client's request doesn't make sense to you. Who do you tell?", options: [`${c.coName}, through 'Report a suspicion'`, "The client's bank", "Nobody"], answer: 0, why: `Doubts go to the Compliance Officer, ${c.coName}, through 'Report a suspicion'.` },
+    ] },
+  { key: "co_deep", title: "Compliance Officer essentials", lengthMin: 20, version: 3, retrainFrom: 1, ask: 6,
     summary: "For the Compliance Officer and management: keeping the risk assessment current, deciding on reports and staying ready for inspections.",
     sections: (c) => [
       { title: "Your role", blocks: [
@@ -424,9 +434,15 @@ export const MODULES: ModuleDef[] = [
       { id: "q-co3", q: "How often is the Business Risk Assessment reviewed?", options: ["At least once a year, and when something important changes", "Only when the supervisor asks"], answer: 0, why: "The risk assessment is kept current: at least yearly, and after important changes." },
       { id: "q-co4", q: "While a report to the FIU is being prepared, the transaction should…", options: ["Go ahead as planned", "Be held until you're told it may go ahead"], answer: 1, why: "A suspicious transaction isn't carried out until it's reported and the FIU has had time to act." },
       { id: "q-co5", q: "Who approves taking on a high-risk or PEP client?", options: ["Any member of staff", "Management"], answer: 1, why: "High-risk and PEP clients need management approval." },
+      { id: "q-co6", q: "A colleague's integrity declaration shows a conflict with a client. What do you do?", options: ["Keep them away from that client's work", "Nothing", "Ask the client to choose someone else"], answer: 0, why: "Staff with a conflict of interest don't work on that client." },
+      { id: "q-co7", q: "Who must complete AML training?", options: ["Everyone who works with clients, including you", "Only new staff"], answer: 0, why: "All staff, including the Compliance Officer, are trained when they join and at least once a year." },
+      { id: "q-co8", q: "A client stopped being a minister 6 months ago. What applies?", options: ["Still treat them as a PEP", "Treat them as a standard client"], answer: 0, why: "A former PEP is still treated as a PEP for at least 12 months after leaving the post, and longer while a risk remains." },
+      { id: "q-co9", q: "The firm plans to offer a new service. What should happen first?", options: ["Review the Business Risk Assessment", "Wait for the annual review"], answer: 0, why: "The risk assessment is reviewed before a new service, channel or market starts." },
+      { id: "q-co10", q: "What should be ready in the Inspection pack?", options: ["Risk assessment, AML Program, training records, client decisions and reports", "Only invoices and contracts"], answer: 0, why: "A supervisor asks for these first, so keep them complete and current." },
+      { id: "q-co11", q: "An existing client turns out to be on a sanctions list. What do you do?", options: ["Make no money, assets or services available, and report it", "Finish the current job first"], answer: 0, why: "Sanctions apply at once: nothing may be made available to a listed person, and the match must be reported." },
       ...pick(c, ["q-tip"]),
     ] },
-  { key: "app_basics", title: "Using AMLSync (product onboarding)", lengthMin: 10, version: 2, retrainFrom: 1, legal: false,
+  { key: "app_basics", title: "Using AMLSync (product onboarding)", lengthMin: 10, version: 2, retrainFrom: 1, legal: false, ask: 5,
     summary: "A quick tour of where things are in AMLSync App.",
     sections: () => [{ title: "Getting around", blocks: [
       { type: "cards", items: [
@@ -443,6 +459,11 @@ export const MODULES: ModuleDef[] = [
       { id: "q-app3", q: "Where do you add a client?", options: ["All Clients → Add Client", "Settings"], answer: 0, why: "Clients are added under Clients." },
       { id: "q-app4", q: "Who sees internal reports?", options: ["Only the Compliance Officer", "Everyone"], answer: 0, why: "Reports are confidential to the Compliance Officer." },
       { id: "q-app5", q: "Can you accept a client with open checks?", options: ["No", "Yes"], answer: 0, why: "All checks must be complete first." },
+      { id: "q-app6", q: "Where do you see upcoming deadlines?", options: ["Compliance Calendar", "Billing"], answer: 0, why: "The Compliance Calendar lists every deadline." },
+      { id: "q-app7", q: "Where do you make your integrity declaration?", options: ["Declarations & Checks", "My Training"], answer: 0, why: "Declarations & Checks holds your declaration." },
+      { id: "q-app8", q: "How does a client give you their details?", options: ["Through the secure link the app sends", "By email with copies of their ID"], answer: 0, why: "The secure link keeps client data out of email." },
+      { id: "q-app9", q: "Where do you log a payment for a case?", options: ["Transactions → Log Transaction", "Settings"], answer: 0, why: "Payments are logged under Transactions." },
+      { id: "q-app10", q: "Where are your firm's AML duties explained?", options: ["My Obligations", "Audit Trail"], answer: 0, why: "My Obligations explains each duty." },
     ] },
 ];
 
@@ -466,12 +487,12 @@ export function requiredModules(role: TrainingRole, profession: Profession): str
   return core;
 }
 
-/** Quiz: 5–8 questions shuffled from the pool (seeded per attempt so a page reload keeps the same set). */
-export function drawQuiz<T extends { id: string }>(pool: T[], seed: number): T[] {
+/** Quiz: the module's number of questions (5–8) shuffled from the pool (seeded per attempt so a page reload keeps the same set). */
+export function drawQuiz<T extends { id: string }>(pool: T[], seed: number, ask = 8): T[] {
   const a = [...pool];
   let x = seed || 1;
   for (let i = a.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) % 2147483648; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, Math.min(8, Math.max(5, a.length)));
+  return a.slice(0, Math.min(ask, a.length));
 }
 export const PASS_MARK = 80;
 export const ATTESTATION = "I have read and understood this training and will follow our AML Program.";

@@ -21,7 +21,7 @@ export default async function TrainingPlayerPage({ params }: { params: Promise<{
   const pool = m.quiz(d.ctx).map(({ id: qid, q, options }) => ({ id: qid, q, options })); // answers stay on the server
   return (
     <Player
-      title={m.title} summary={m.summary} lengthMin={m.lengthMin} sections={m.sections(d.ctx)} scenario={m.scenario(d.ctx)} pool={pool}
+      title={m.title} summary={m.summary} lengthMin={m.lengthMin} sections={m.sections(d.ctx)} scenario={m.scenario(d.ctx)} pool={pool} ask={m.ask}
       startSection={((d.a.progress ?? {}) as { section?: number }).section ?? 0} done={!!d.a.completedAt} userName={s.user.name}
       passMark={PASS_MARK} attestation={ATTESTATION} seed={[...id].reduce((x, ch) => x + ch.charCodeAt(0), 0)}
       saveProgress={saveProgressAction.bind(null, id)} complete={completeModuleAction.bind(null, id)}

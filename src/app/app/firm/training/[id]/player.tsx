@@ -14,7 +14,7 @@ type Q = { id: string; q: string; options: string[] };
  * and the signed attestation. Back/Next stay in the same place on every step; progress is saved.
  */
 export function Player(p: {
-  title: string; summary: string; lengthMin: number; sections: Section[]; scenario: { q: string; a: string }; pool: Q[];
+  title: string; summary: string; lengthMin: number; sections: Section[]; scenario: { q: string; a: string }; pool: Q[]; ask: number;
   startSection: number; done: boolean; userName: string; passMark: number; attestation: string; seed: number;
   saveProgress: (section: number) => Promise<void>; complete: (answers: Record<string, number>, confirmed: boolean) => Promise<CompleteResult>;
 }) {
@@ -25,7 +25,7 @@ export function Player(p: {
   const [seen, setSeen] = useState(() => Array.from({ length: Math.min(p.startSection, total - 1) + 1 }, (_, n) => n));
   const [showAnswer, setShowAnswer] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const quiz = drawQuiz(p.pool, p.seed + attempt);
+  const quiz = drawQuiz(p.pool, p.seed + attempt, p.ask);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<CompleteResult | null>(null);
   const [agreed, setAgreed] = useState(false);

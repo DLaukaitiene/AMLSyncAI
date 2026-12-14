@@ -14,10 +14,12 @@ describe("training catalogue", () => {
   it("every module has a quiz of 5–8 questions drawn from a pool, and country-aware content", () => {
     for (const m of MODULES) {
       const pool = m.quiz(ctx);
-      expect(pool.length).toBeGreaterThanOrEqual(5);
-      const q = drawQuiz(pool, 7);
-      expect(q.length).toBeGreaterThanOrEqual(5);
-      expect(q.length).toBeLessThanOrEqual(8);
+      expect(pool.length).toBeGreaterThanOrEqual(2 * m.ask); // a retry gets a genuinely different mix
+      expect(new Set(pool.map((q) => q.id)).size).toBe(pool.length);
+      const q = drawQuiz(pool, 7, m.ask);
+      expect(q.length).toBe(m.ask);
+      expect(m.ask).toBeGreaterThanOrEqual(5);
+      expect(m.ask).toBeLessThanOrEqual(8);
     }
     expect(JSON.stringify(MODULES[0].sections(ctx))).toContain("€5,000");
   });
