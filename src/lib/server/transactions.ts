@@ -59,7 +59,7 @@ const NEXT: Record<ReviewAction, string> = { clear: "cleared", investigate: "inv
 
 /** Every status change needs a written rationale (kept in the record and the audit trail). */
 export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: ReviewAction, note: string) {
-  if (note.trim().length < 20) throw new Error("Give a reason of at least 20 characters.");
+  if (!note.trim()) throw new Error("Write a reason.");
   const t = await tx.transaction.findUniqueOrThrow({ where: { id } });
   const stamp = `${new Date().toISOString().slice(0, 16).replace("T", " ")} ${NEXT[action]}: ${note.trim()}`;
   await tx.transaction.update({
@@ -74,7 +74,7 @@ export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: Re
  * report (Art. 69) — the CO then decides whether to report to the FIU.
  */
 export async function raiseFromTransaction(tx: Tx, ctx: Ctx, id: string, note: string) {
-  if (note.trim().length < 20) throw new Error("Describe what makes this suspicious (at least 20 characters).");
+  if (!note.trim()) throw new Error("Describe what makes this suspicious.");
   const t = await tx.transaction.findUniqueOrThrow({ where: { id }, include: { matter: { select: { title: true } } } });
   const flags = normalizeFlags(t.flags);
   const caseId = await raiseSuspicion(tx, ctx, {

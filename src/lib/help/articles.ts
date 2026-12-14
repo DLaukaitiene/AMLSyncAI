@@ -136,7 +136,7 @@ A confirmed sanctions match blocks the client and starts the steps for notifying
 Cash at or above your cash threshold (€3,000 by default), cash adding up within 24 hours, large transactions (€50,000 by default), amounts just under €10,000, crypto, a third-party payer, money from a high-risk country, and large transactions from a high-risk or PEP client.
 
 ## Reviewing
-Click Review on a transaction and choose: mark as cleared, mark as investigated, flag for review, or raise an internal suspicion report. Every decision needs a reason of at least 20 characters.
+Click Review on a flagged transaction. If it makes sense for the client, mark it as reviewed; if something seems wrong, report it to the Compliance Officer. Every decision needs a short reason, and you can attach up to 3 files (4 MB in total) as evidence. They are saved to the client's documents.
 
 > Change the thresholds under Threshold settings (Owner or Compliance Officer).`,
   },

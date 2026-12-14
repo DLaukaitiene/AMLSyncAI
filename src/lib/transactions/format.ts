@@ -6,6 +6,9 @@
 
 export const MAX_ROWS = 5000;
 export const MAX_BYTES = 5 * 1024 * 1024;
+/** Files attached to a transaction review: kept small so one upload fits the hosting request limit (4.5 MB). */
+export const REVIEW_MAX_FILES = 3;
+export const REVIEW_MAX_BYTES = 4 * 1024 * 1024;
 
 /** The app's payment methods (as stored on Transaction.method). */
 export const METHODS = ["cash", "bank-transfer", "card", "crypto", "other"] as const;

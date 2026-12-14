@@ -176,6 +176,7 @@ export const DOCUMENT_KINDS: Record<string, string> = {
   "sow-evidence": "Source of wealth evidence",
   "power-of-attorney": "Power of attorney",
   other: "Other",
+  "transaction-evidence": "Transaction review evidence",
   "idv-portrait": "ID check: document portrait",
   "idv-document-front": "ID check: document front",
   "idv-document-back": "ID check: document back",

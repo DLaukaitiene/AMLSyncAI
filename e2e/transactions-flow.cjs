@@ -64,17 +64,14 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.goto(BASE + "/app/transactions");
   log("filter by rule and severity");
 
-  // Clear the cash one: a short reason is refused
+  // Clear the cash one with a reason
   const cashRow = rows.filter({ hasText: "€4,000" });
   await cashRow.getByText("Review", { exact: true }).click();
   await cashRow.getByRole("radio", { name: /mark as reviewed/ }).check();
-  await cashRow.getByLabel("Reason *").fill("ok");
-  await cashRow.getByRole("button", { name: "Record decision" }).click();
-  await cashRow.getByText(/at least 20 characters/).first().waitFor();
   await cashRow.getByLabel("Reason *").fill("Reservation fee, receipt issued, cash below the €10,000 EU limit and client identified");
   await cashRow.getByRole("button", { name: "Record decision" }).click();
   await p.getByTestId("transaction").filter({ hasText: "€4,000" }).getByText("Reviewed", { exact: true }).waitFor();
-  log("reviewing needs a reason of at least 20 characters; transaction marked Reviewed");
+  log("reviewing needs a reason; transaction marked Reviewed");
 
   // Escalate the crypto one to the Compliance Officer
   const cryptoRow = p.getByTestId("transaction").filter({ hasText: "€20,000" });

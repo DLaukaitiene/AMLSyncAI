@@ -506,6 +506,7 @@ model Transaction {
   counterpartyName String?
   externalId  String? // the firm's own reference (invoice no., bank ref): duplicate check on import
   importBatchId String? @db.Uuid
+  attachments String[] @default([]) @db.Uuid // review evidence (Document ids)
   createdAt   DateTime @default(now())
 
   @@index([firmId, customerId, date])

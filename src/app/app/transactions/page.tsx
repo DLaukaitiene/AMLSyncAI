@@ -9,6 +9,7 @@ import { ActionForm, CountryField, Field, SelectWithOther, Submit } from "@/comp
 import { Chip, type Tone } from "@/components/chips";
 import { EmptyState } from "@/components/empty-state";
 import { toIsoDate } from "@/lib/rules/dates";
+import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import { normalizeFlags, NEEDS_REVIEW_WHERE, RULES, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
 import { logTransactionAction, reviewTransactionAction } from "./actions";
@@ -61,7 +62,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const counts = { review: await tx.transaction.count({ where: NEEDS_REVIEW_WHERE }), cleared: await tx.transaction.count({ where: { monitorStatus: { in: ["cleared", "investigated"] } } }) };
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
     const links = await tx.matterParty.findMany({ where: { matter: { status: { not: "COMPLETED" } } }, include: { party: { select: { displayName: true } }, matter: { select: { title: true } } }, take: 300 });
-    return { firm, all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    const docIds = all.flatMap((t) => t.attachments);
+    const docs = new Map((docIds.length ? await tx.document.findMany({ where: { id: { in: docIds } }, select: { id: true, fileName: true, malwareScan: true } }) : []).map((d) => [d.id, d]));
+    return { firm, docs, all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -163,6 +166,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     </span>
                   ) : <Chip tone={tone}>{label}</Chip>}
                 </div>
+                {t.attachments.length > 0 && <p className="mt-1 text-xs" data-testid="attachments">{t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d, i) => <span key={d!.id}>{i ? " · " : "📎 "}{d!.malwareScan === "clean" ? <a href={`/api/files/${d!.id}`} className="text-accent underline">{d!.fileName}</a> : <span className="text-muted">{d!.fileName} ({d!.malwareScan === "pending" ? "being checked" : "blocked"})</span>}</span>)}</p>}
                 {t.reviewNote && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
                 {t.caseId && can(r, "case.view") && <p className="mt-1 text-xs"><Link href={`/app/cases/${t.caseId}`} className="text-accent underline">Open the internal report</Link></p>}
                 {edit && t.monitorStatus !== "investigated" && (
@@ -177,7 +181,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
                         {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
                       </fieldset>
-                      <Field label="Reason" name="note" required hint="At least 20 characters. Kept in the record and the audit trail." />
+                      <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />
+                      <Field label="Attach files (optional)" name="files" hint={`Up to ${REVIEW_MAX_FILES} files, ${REVIEW_MAX_BYTES / 1024 / 1024} MB in total: PDF, JPG, PNG, HEIC or Word. Saved to the client's documents.`}>
+                        <input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label="Attach files" className="text-sm" />
+                      </Field>
                       <Submit variant="secondary">Record decision</Submit>
                     </ActionForm>
                   </details>
