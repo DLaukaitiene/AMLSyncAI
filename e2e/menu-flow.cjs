@@ -35,8 +35,8 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Viktor Malenko" }).waitFor();
 
   const fileUrl = p.url();
-  await p.getByTestId("action-strip").getByRole("link", { name: "Run Screening" }).waitFor();
-  for (const t of ["Overview", "Verification", "Screening results", "Risk reports", "Documents (0)", "Cases (0)", "Activity"]) await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: t, exact: true }).waitFor();
+  await p.getByTestId("tiles").getByRole("link", { name: /Screening/ }).waitFor();
+  for (const t of ["Overview", "Client details", "Verification", "Screening results", "Risk reports", "Documents (0)", "Cases (0)", "Activity"]) await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: t, exact: true }).waitFor();
   await p.goto(fileUrl + "?tab=risk");
   await p.getByTestId("risk-history").waitFor();
   if (await p.locator("#decision").count()) throw new Error("✘ Risk reports tab should not show the decision card");

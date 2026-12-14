@@ -98,9 +98,10 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await people.locator("li", { hasText: "Petras Vadovas" }).getByText("In the structure").waitFor();
   log("nothing added automatically; staff added the owner-director and the director after review");
 
-  await p.goto(fileUrl);
+  await p.goto(fileUrl + "?tab=directors");
   const main = await p.locator("main").innerText();
   if (!/director/.test(main) || !main.includes("60%")) throw new Error("✘ structure missing director / 60%");
+  await p.goto(fileUrl + "?tab=details");
   const prop = p.getByTestId("client-proposed");
   await prop.getByText("300111999").waitFor();
   await prop.getByRole("button", { name: "Use client's value" }).click();

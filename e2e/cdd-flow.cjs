@@ -3,7 +3,7 @@
 // e2e/fixtures/test-sanctions.csv loaded and two fresh sign-up codes:
 //   CODE1=… CODE2=… node e2e/cdd-flow.cjs
 const { chromium } = require("playwright");
-const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.cjs");
 
 (async () => {
   const b = await chromium.launch();
@@ -21,6 +21,7 @@ const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Baltic Trade UAB" }).waitFor();
   log("company client created");
+  await tab(p, "directors");
 
   const addOwner = async ({ of, kind, pct, first, last, name, dob, control }) => {
     await p.getByText("Add a shareholder or controller").click();
@@ -46,34 +47,39 @@ const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
   log("3-level structure: Carl 40%, Anna Owner2 30% (60%×50%) are BOs; Ivan 20%, Anna 10% below threshold");
 
   // Screening hit on Ivan Sidorov blocks acceptance
+  await tab(p, "screening");
   await p.getByText("Possible match").first().waitFor();
   log("screening hit:", (await p.getByText("Possible match").first().innerText()).slice(0, 100));
-  await p.getByLabel("Company / legal entity").first().isVisible().catch(() => {});
-  if (!(await p.getByText(/Resolve 1 possible screening match/).count())) throw new Error("gate missing screening item");
+  await tab(p, "overview");
+  if (!(await p.getByTestId("todo-box").getByText(/Resolve 1 possible screening match/).count())) throw new Error("gate missing screening item");
   // Try to accept before resolving
   await p.getByRole("button", { name: "Accept client", exact: true }).click();
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("accept refused while screening match and register extract are open");
+  if (!(await p.getByText(/Checks still needed in the structure: .*Carl Minority/).count())) throw new Error("✘ gate missing people checks");
+  await tab(p, "directors");
   const checks = p.getByTestId("checks-per-person");
   const row = (n) => checks.locator("li", { hasText: n });
   if (!/beneficial owner/.test(await row("Carl Minority").innerText()) || !/Needed/.test(await row("Carl Minority").innerText())) throw new Error("✘ Carl: " + await row("Carl Minority").innerText());
   if (!/shareholder below threshold/.test(await row("Anna Owner").first().innerText()) || !/Screening only/.test(await row("Anna Owner").first().innerText())) throw new Error("✘ Anna: " + await row("Anna Owner").first().innerText());
   if (!/owning company/.test(await row("X Holding").innerText())) throw new Error("✘ X Holding: " + await row("X Holding").innerText());
-  if (!(await p.getByText(/Checks still needed in the structure: .*Carl Minority/).count())) throw new Error("✘ gate missing people checks");
   log("checks per person: beneficial owners need reasonable measures, below-threshold owners screening only, owning companies their chain; acceptance blocked");
+  await tab(p, "screening");
   await p.getByLabel("Reason for your decision *").fill("Different date of birth (1990 vs 1965) and nationality LT; not the listed person.");
   await submit(p, "Record decision", "Decided matches (1)");
+  await tab(p, "verification");
   await openSection(p, "Record an extract you obtained yourself");
   await p.getByLabel("Register", { exact: true }).fill("JANGIS");
   await p.getByLabel("Extract date").fill("2027-08-01");
   await submit(p, "Record extract", "Register extract recorded");
-  await p.reload();
+  await tab(p, "directors");
   if (await p.getByTestId("checks-per-person").getByText("Needed").count()) throw new Error("✘ checks still needed after the register extract");
   log("after the register extract, reasonable measures for the owners are done");
+  await tab(p, "overview");
   await p.getByRole("heading", { name: "Ready to decide" }).waitFor();
   await submit(p, "Accept client", /Accepted · Risk/);
-  const header = await p.locator("main p").nth(1).innerText();
-  if (!/Accepted/.test(header) || !/Next refresh 20(3[1-9])/.test(header)) throw new Error("header: " + header);
+  const header = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("todo-box").innerText();
+  if (!/Accepted/.test(header) || !/Next review 20(3[1-9])/.test(header)) throw new Error("header: " + header);
   log("accepted; header:", header);
 
   // ---------------- PEP natural person → EDD ----------------
@@ -87,15 +93,17 @@ const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
   await p.getByLabel("Purpose and intended nature of the relationship").fill("Personal income tax returns");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Petras Politikas" }).waitFor();
+  await tab(p, "risk");
   await p.getByRole("heading", { name: /Risk: High/ }).waitFor();
   log("PEP → risk High, EDD required");
+  await tab(p, "verification");
   await openSection(p, "Record a check done another way (in person, eID)");
   await p.locator("select[name=method]").selectOption("IN_PERSON");
   await p.getByLabel("Document type").fill("ID card");
   await p.getByLabel("Document number").fill("LT1234567");
   await p.getByLabel("Why national eID wasn't used").fill("Client came to the office in person");
   await submit(p, "Record verification", "Identity verification recorded.");
-  await p.reload();
+  await tab(p, "risk");
   for (const box of await p.locator("input[name^='edd.']").all()) await box.check();
   await submit(p, "Save checklist", "EDD checklist saved (8/8).");
   await p.reload();
@@ -103,9 +111,10 @@ const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
   await submit(p, "Approve", "Approved.");
   await p.getByLabel("Reasons, incl. source of wealth and funds *").fill("Salary as MP, bank statements reviewed. Continue monitoring yearly.");
   await submit(p, "Approve PEP relationship", /PEP: approval to establish or continue\s*Approved\./);
+  await tab(p, "overview");
   await submit(p, "Accept client", /Accepted \(EDD\)/);
-  const pepHeader = await p.locator("main p").nth(1).innerText();
-  if (!/Accepted \(EDD\)/.test(pepHeader) || !/Next refresh 2027-/.test(pepHeader)) throw new Error("PEP header: " + pepHeader);
+  const pepHeader = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("todo-box").innerText();
+  if (!/Accepted \(EDD\)/.test(pepHeader) || !/Next review 2027-/.test(pepHeader)) throw new Error("PEP header: " + pepHeader);
   log("PEP accepted with EDD; refresh in 1 year:", pepHeader);
 
   // Refuse with suspicion → retention clock + tipping-off warning
@@ -118,7 +127,7 @@ const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
   await p.getByLabel(/Yes — report internally to the Compliance Officer/).check();
   await submit(p, "Refuse client", /Refused · Risk/);
   await p.getByText(/tipping-off is prohibited/).waitFor();
-  const rh = await p.locator("main p").nth(1).innerText();
+  const rh = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("fyi").textContent();
   if (!/Refused/.test(rh) || !/Delete after 2034/.test(rh)) throw new Error("refusal header: " + rh);
   log("refused with internal suspicion report; retention clock:", rh);
 

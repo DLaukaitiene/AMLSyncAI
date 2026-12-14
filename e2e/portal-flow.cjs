@@ -25,7 +25,8 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await p.getByLabel("Email").fill("rasa@example.lt");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Rasa Pirkėja" }).waitFor();
-  const fileUrl = p.url();
+  const fileUrl = p.url() + "?tab=documents";
+  await p.goto(fileUrl);
   await submit(p, "Send link", "Secure link sent to rasa@example.lt");
   log("staff created client with name + email and sent portal link");
 
@@ -92,8 +93,10 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   log("link shows only 'Thank you' after submission (no data)");
 
   // Staff sees the result
+  await p.goto(fileUrl.replace("?tab=documents", "?tab=details"));
+  let page = await p.locator("main").innerText();
   await p.goto(fileUrl);
-  const page = await p.locator("main").innerText();
+  page += await p.locator("main").innerText();
   for (const s of ["Kaunas", "Savings from salary", "Declaration signed by Rasa Pirkėja", "passport.png", "from client", "submitted"]) {
     if (!page.includes(s)) throw new Error("staff page missing: " + s);
   }

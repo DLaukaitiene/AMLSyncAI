@@ -78,6 +78,7 @@ const area = "w-full rounded border border-border bg-transparent px-3 py-2 text-
 /** Profile tabs (ClearAML's layout). "Overview" shows the whole file; the others show one part of it. */
 const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "details", label: "Client details" },
   { id: "directors", label: "Directors / UBOs", entityOnly: true },
   { id: "verification", label: "Verification" },
   { id: "screening", label: "Screening results" },
@@ -89,7 +90,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
-  "client-data": [], identity: ["verification"], extract: ["verification", "directors"], documents: ["documents"], ownership: ["directors"],
+  "client-data": ["details"], scope: ["details"], end: ["details"], refresh: ["details"], identity: ["verification"], extract: ["verification", "directors"], documents: ["documents"], ownership: ["directors"],
   checks: ["directors", "verification"], screening: ["screening"], risk: ["risk"], edd: ["risk"], approvals: ["risk"],
 };
 
@@ -97,7 +98,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const { fileId } = await params;
   const wantedTab = (await searchParams).tab;
   const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
-  const show = (k: string) => tab === "overview" || (IN_TAB[k] ?? []).includes(tab);
+  // Overview: only what needs doing (to-do box, decision), a tile per part of the file, and FYI at the end.
+  // Every form lives in its tab [14 Dec 2026].
+  const onOverview = new Set(["decision"]);
+  const show = (k: string) => (tab === "overview" ? onOverview.has(k) : (IN_TAB[k] ?? []).includes(tab));
   const s = await requireUser("client.view");
   const data = await withTenant(s.firm.id, async (tx) => {
     const exists = await tx.cddFile.findUnique({ where: { id: fileId } });
@@ -168,6 +172,54 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     identity: "identity", identification: "client-data", "beneficial-owners": "ownership", "people-checks": "checks", purpose: "client-data", risk: "risk",
     unscreened: "screening", screening: "screening", sanctions: "screening", edd: "edd", "senior-approval": "edd", "pep-approval": "edd", discrepancy: "identity",
   };
+  // Each part of the file lives in a tab: the to-do box and the tiles link straight to it.
+  const TAB_OF: Record<string, string> = { identity: "verification", "client-data": "details", ownership: "directors", checks: cf.party.kind === "NATURAL" ? "verification" : "directors", screening: "screening", risk: "risk", edd: "risk", documents: "documents", scope: "details" };
+  const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
+  const BUTTON: Record<string, string> = {
+    identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
+    unscreened: "Open screening", screening: "Decide the matches", edd: "Do the enhanced checks", "senior-approval": "Get approval", "pep-approval": "Get approval",
+    discrepancy: "Resolve it", identification: "Add the details",
+  };
+  const proposed = Object.keys((d.clientProposed as Record<string, string> | undefined) ?? {});
+  const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean }[] = decided ? [] : [
+    ...(d.declaredSanctions ? [{ id: "declared-sanctions", text: "The client declared a link to sanctions. Check it before going further.", href: goTo("client-data"), button: "See what they said", urgent: true }] : []),
+    ...(proposed.length ? [{ id: "client-proposed", text: `The client gave ${proposed.length === 1 ? "a different value" : `${proposed.length} different values`} in the secure link. Choose which to keep.`, href: goTo("client-data"), button: "Choose" }] : []),
+    ...items.map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
+  ];
+  const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
+  if (refreshSoon) onOverview.add("refresh");
+  const stepDone = (label: string) => steps.find((x) => x.label === label);
+  const tone = (x: { done: boolean; na: boolean } | undefined) => (!x || x.na ? "grey" : x.done ? "green" : "amber") as "grey" | "green" | "amber";
+  const word = (x: { done: boolean; na: boolean } | undefined) => (!x || x.na ? "Not needed" : x.done ? "Done" : "To do");
+  const lastLink = links[0];
+  const riskLevel = String(lastRisk?.final ?? cf.risk.level).toUpperCase();
+  const tiles: { title: string; href: string; state: string; tone: "grey" | "green" | "amber" | "red"; lines: (string | false | null | undefined)[] }[] = [
+    { title: "Client details", href: goTo("client-data"), state: word(stepDone("Purpose")), tone: tone(stepDone("Purpose")), lines: [
+      cf.party.kind === "NATURAL" ? (d.birthDate ? `Born ${String(d.birthDate)}` : null) : (d.registrationNumber ? `Reg. no. ${String(d.registrationNumber)}` : null),
+      cf.file.purpose ? `Purpose: ${cf.file.purpose}` : "Purpose not recorded yet",
+    ] },
+    { title: "Identity", href: goTo("identity"), state: word(stepDone("Identity")), tone: tone(stepDone("Identity")), lines: [
+      stepDone("Identity")?.done ? "Identity confirmed" : "Not confirmed yet",
+      idvSessions[0] && `Last check ${idvSessions[0].createdAt.toISOString().slice(0, 10)}`,
+    ] },
+    ...(cf.party.kind !== "NATURAL" ? [{ title: "Owners", href: goTo("ownership"), state: word(stepDone("Ownership")), tone: tone(stepDone("Ownership")), lines: [
+      `${Math.max(0, cf.tree.parties.size - 1)} people and companies in the structure`,
+      stepDone("People checks")?.done === false && !stepDone("People checks")?.na ? "Some people still need checks" : null,
+    ] }] : []),
+    { title: "Screening", href: goTo("screening"), state: pending.length ? "Matches to decide" : word(stepDone("Screening")), tone: pending.length || cf.state.trueSanctionsMatch ? "red" : tone(stepDone("Screening")), lines: [
+      pending.length ? `${pending.length} possible match${pending.length === 1 ? "" : "es"}` : "No open matches",
+      "Runs again automatically every day",
+    ] },
+    { title: "Risk", href: goTo("risk"), state: `${riskLevel[0]}${riskLevel.slice(1).toLowerCase()}`, tone: riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "amber" : "green", lines: [
+      cf.state.eddRequired ? (stepDone("Risk & EDD")?.done ? "Enhanced checks done" : "Enhanced checks needed") : "Standard checks",
+    ] },
+    { title: "Documents", href: goTo("documents"), state: `${documents.length}`, tone: "grey", lines: [
+      lastLink ? `Secure link ${lastLink.status === "SUBMITTED" ? "filled in" : lastLink.status === "OPENED" ? "opened by the client" : lastLink.status === "SENT" ? "sent" : "withdrawn"}` : "No secure link sent",
+    ] },
+    { title: "Cases & payments", href: `/app/clients/${fileId}?tab=${transactions.length && !matters.length ? "transactions" : "matters"}`, state: flaggedTx ? `${flaggedTx} flagged` : `${matters.length + transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
+      `${matters.length} case${matters.length === 1 ? "" : "s"} · ${transactions.length} payment${transactions.length === 1 ? "" : "s"}`,
+    ] },
+  ];
 
   return (
     <div className="space-y-6">
@@ -181,38 +233,15 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {cf.file.scope === "identification-only" && <Chip tone="grey">Identification only</Chip>}
             <span className="sr-only">{STATUS[cf.file.status]} · Risk {lastRisk?.final ?? cf.risk.level.toUpperCase()}</span>
             {lastRisk?.overrideReason ? <span className="text-muted">(calculated {lastRisk.calculated}, overridden)</span> : null}
-            {cf.file.nextRefreshOn && <span className="text-muted">Next refresh {cf.file.nextRefreshOn.toISOString().slice(0, 10)}</span>}
-            {cf.file.retentionUntil && <span className="text-muted">Delete after {cf.file.retentionUntil.toISOString().slice(0, 10)}</span>}
-          </p>
-          <p className="text-xs text-muted">
-            {cf.party.kind === "NATURAL" && d.birthDate ? <>Born {String(d.birthDate)} · </> : null}Added {cf.file.createdAt.toISOString().slice(0, 10)}
           </p>
         </div>
-        <nav aria-label="Actions" className="flex flex-wrap gap-2 text-sm" data-testid="action-strip">
-          <Link href={`/app/clients/${fileId}?tab=screening#screening`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Run Screening</Link>
-          <Link href={`/app/clients/${fileId}?tab=verification#identity`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">{cf.party.kind === "NATURAL" ? "Verify identity" : "Company check"}</Link>
-          {edit && <Link href={`/app/clients/${fileId}?tab=documents#documents`} className="rounded-full border border-border px-3 py-1.5 hover:border-accent">Send secure link</Link>}
-          {can(r, "approve.compliance") && <a className="rounded-full border border-border px-3 py-1.5 hover:border-accent" href={`/api/supervisor-file/client/${fileId}`}>Download client file <span className="text-xs text-muted">(PDF summary + documents, ZIP)</span></a>}
-        </nav>
+        {edit && !activeLink && (
+          <nav aria-label="Actions" className="flex flex-wrap gap-2 text-sm" data-testid="action-strip">
+            <Link href={`/app/clients/${fileId}?tab=documents#documents`} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Send secure link</Link>
+          </nav>
+        )}
       </div>
-      {can(r, "approve.compliance") && !hasCase && (
-        <span className="flex flex-wrap gap-4 text-sm">
-          <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>
-        </span>
-      )}
 
-      <nav aria-label="Completion checklist">
-        <ol className="flex flex-wrap gap-2">
-          {steps.map((st, i) => (
-            <li key={st.label}>
-              <a href={`#${st.anchor}`} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition hover:border-accent ${st.done ? "border-green-300 bg-green-50 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100" : st.na ? "border-border text-muted" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"}`}>
-                <span aria-hidden className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${st.done ? "bg-green-600 text-white" : st.na ? "bg-slate-300 text-slate-700" : "bg-amber-500 text-white"}`}>{st.done ? "✓" : i + 1}</span>
-                {st.label}<span className="sr-only">{st.done ? " — done" : st.na ? " — not needed" : " — to do"}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
 
       {(d.receivedFrom as { firm: string; sentAt: string; receivedAt: string; summary: string[] } | undefined) && (() => {
         const rf = d.receivedFrom as { firm: string; sentAt: string; receivedAt: string; summary: string[] };
@@ -287,31 +316,43 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </section>
       )}
 
-      {cf.file.source === "back-book" && cf.file.status === "OPEN" && (
-        <p role="note" className="rounded border border-border px-3 py-2 text-sm">
-          Existing client being brought up to the new CDD standard. Gaps found at import:{" "}
-          {((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label).join("; ") || "none"}. Accept the client again when nothing is open.
-        </p>
-      )}
-
       {hasCase && (
         <p role="note" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
           Don&apos;t tell the client about any internal compliance review of this file.
         </p>
       )}
 
-      {!decided && (
-        <Card title={items.length ? "What to do next" : "Ready to decide"} hide={tab !== "overview"}>
-          {items.length ? (
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
-              {items.map((i) => (
-                <li key={i.id}>{ANCHOR_FOR[i.id] ? <a className="hover:underline" href={`#${ANCHOR_FOR[i.id]}`}>{i.message}</a> : i.message}</li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-sm">All mandatory items are complete. Review the file and accept the client below.</p>
-          )}
-        </Card>
+      {tab === "overview" && (
+        <>
+          <section className="space-y-3" data-testid="todo-box" aria-label="What to do next">
+            <h2 className="font-semibold">{decided ? "Nothing to do" : todo.length ? "What to do next" : "Ready to decide"}</h2>
+            {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client below.</p>}
+            {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}</p>}
+            {todo.length > 0 && (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {todo.map((t) => (
+                  <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
+                    <p>{t.text}</p>
+                    {t.href && <Link href={t.href} className="self-start rounded-full border border-current px-3 py-1 font-semibold hover:opacity-80">{t.button}</Link>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-label="The file at a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="tiles">
+            {tiles.map((t) => (
+              <Link key={t.title} href={t.href} className="group flex flex-col gap-2 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)] transition hover:border-accent">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{t.title}</span>
+                  <Chip tone={t.tone}>{t.state}</Chip>
+                </span>
+                {t.lines.filter(Boolean).map((l, k) => <span key={k} className="text-sm text-muted">{l}</span>)}
+                <span className="mt-auto text-sm text-accent group-hover:underline">Open →</span>
+              </Link>
+            ))}
+          </section>
+        </>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -988,6 +1029,24 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             ))}
           </ul>
         </Card>
+      )}
+      {tab === "overview" && (
+        <details className="rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="fyi">
+          <summary className="cursor-pointer font-semibold">More about this file</summary>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted">Added</dt><dd>{cf.file.createdAt.toISOString().slice(0, 10)}{cf.file.source === "back-book" ? " (imported existing client)" : ""}</dd>
+            {cf.file.nextRefreshOn && <><dt className="text-muted">Next review</dt><dd>{cf.file.nextRefreshOn.toISOString().slice(0, 10)}</dd></>}
+            {cf.file.retentionUntil && <><dt className="text-muted">Delete after</dt><dd>{cf.file.retentionUntil.toISOString().slice(0, 10)}</dd></>}
+            {cf.file.source === "back-book" && cf.file.status === "OPEN" && <><dt className="text-muted">Gaps at import</dt><dd>{((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label).join("; ") || "none"}</dd></>}
+            {approvals.length > 0 && <><dt className="text-muted">Decisions and approvals</dt><dd><Link href={`/app/clients/${fileId}?tab=risk`} className="text-accent underline">{approvals.length} recorded</Link></dd></>}
+          </dl>
+          <p className="mt-3 flex flex-wrap gap-4 text-sm">
+            {can(r, "approve.compliance") && <a className="text-accent underline" href={`/api/supervisor-file/client/${fileId}`}>Download client file</a>}
+            {can(r, "approve.compliance") && !hasCase && <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>}
+            <Link className="text-accent underline" href={`/app/clients/${fileId}?tab=details#scope`}>Scope of checks</Link>
+            {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && <Link className="text-accent underline" href={`/app/clients/${fileId}?tab=details`}>End the relationship</Link>}
+          </p>
+        </details>
       )}
       {(tab === "overview" || tab === "activity") && (
       <details className="rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" id="activity" open={tab === "activity"}>

@@ -4,7 +4,7 @@
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const fs = require("fs");
-const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs");
+const { BASE, log, openSection, signupFirm, submit, lastMail, totp } = require("./helpers.cjs");
 const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stringify(q)}`).toString().trim();
 
 (async () => {
@@ -29,7 +29,8 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByLabel("First names (all) *").fill("Eglė"); await p.getByLabel("Surname *").fill("Klientė"); await p.getByLabel("Email").fill("egle@example.lt");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Eglė Klientė" }).waitFor();
-  const fileUrl = p.url();
+  const fileUrl = p.url() + "?tab=documents";
+  await p.goto(fileUrl);
   await submit(p, "Send link", "Secure link sent");
   const c = await (await b.newContext()).newPage();
   const link = await lastMail(c, "egle@example.lt");
@@ -41,7 +42,9 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   log("client sees the firm's privacy notice in the portal");
 
   // Explanation of decision
-  await p.goto(fileUrl);
+  const fileBase = fileUrl.split("?")[0];
+  await p.goto(fileBase);
+  await openSection(p, "More about this file");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Explanation of the decision/ }).click()]);
   if (fs.readFileSync(await dl.path()).subarray(0, 5).toString() !== "%PDF-") throw new Error("explanation pdf");
   log("explanation PDF for the client");
@@ -49,7 +52,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByLabel("What happened? *").fill("Client asked us to backdate invoices");
   await p.getByLabel("Why does it seem suspicious? *").fill("Possible false accounting to hide funds");
   await submit(p, "Send report", "Sent to the Compliance Officer");
-  const fileId = fileUrl.split("/").pop();
+  const fileId = fileBase.split("/").pop();
   const r409 = await p.request.get(BASE + "/api/explain/" + fileId);
   if (r409.status() !== 409) throw new Error("explain with case: " + r409.status());
   await p.reload();

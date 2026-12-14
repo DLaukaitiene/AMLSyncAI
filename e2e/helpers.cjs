@@ -70,4 +70,10 @@ async function openSection(p, summaryText) {
   if (await d.count()) await d.first().evaluate((el) => { el.open = true; });
 }
 
-module.exports = { BASE, totp, lastMail, log, openSection, signupFirm, submit, generateProgram };
+/** Client file: open one of its tabs (the overview only shows the to-do box, tiles and the decision). */
+async function tab(p, id) {
+  const url = p.url().split("#")[0].split("?")[0];
+  await p.goto(id === "overview" ? url : `${url}?tab=${id}`);
+}
+
+module.exports = { BASE, totp, lastMail, log, openSection, signupFirm, submit, generateProgram, tab };

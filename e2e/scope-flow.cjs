@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Identification-only scope (service outside AMLR): CODE=… node e2e/scope-flow.cjs
 const { chromium } = require("playwright");
-const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
 
 (async () => {
   const b = await chromium.launch();
@@ -23,16 +23,20 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("full due diligence: can't accept without verification and purpose");
 
+  await tab(p, "details");
   await p.getByText("Record as identification only").click();
   await p.locator("select[name=scopeReason]").selectOption("litigation-only");
   await p.locator("input[name=scopeNote]").fill("Defence in a civil court case");
   await p.getByRole("button", { name: "Record as identification only", exact: true }).click();
   await p.getByText("Identification only", { exact: true }).first().waitFor();
+  await tab(p, "overview");
   await submit(p, "Accept client", /Accepted/);
   log("identification only (court proceedings): accepted after identification and screening, no verification needed");
 
+  await tab(p, "details");
   await p.getByRole("button", { name: "Switch to full due diligence", exact: true }).click();
   await p.getByText("Full due diligence (AMLR).", { exact: false }).first().waitFor();
+  await tab(p, "overview");
   await p.getByRole("button", { name: "Accept client", exact: true }).waitFor();
   log("switched to full due diligence: the file reopens until full CDD is done");
 
@@ -43,6 +47,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByLabel("Legal name *").fill("Šakos UAB");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šakos UAB" }).waitFor();
+  await tab(p, "directors");
   const addOwner = async (fill) => {
     await p.getByText("Add a shareholder or controller").click();
     const f = p.locator("details", { hasText: "Add a shareholder or controller" });
@@ -56,7 +61,9 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const br = p.getByTestId("ownership-branches");
   const t1 = await br.innerText();
   if (!/2 open branch\(es\), 50% of the client/.test(t1) || !/Holdingas SIA · no owners recorded · 30% of the client/.test(t1) || !/20% of its shares not accounted for/.test(t1)) throw new Error("✘ branches: " + t1);
+  await tab(p, "overview");
   if (!(await p.getByText("Identify the beneficial owners or record the senior managing officials.").count())) throw new Error("✘ BO gate missing");
+  await tab(p, "directors");
   log("open branches shown with their share: Holdingas SIA 30% (no owners), 20% unaccounted; beneficial owners not resolved");
   const row = br.locator("li", { hasText: "Holdingas SIA" });
   await row.getByText("No further look-through needed").click();
@@ -66,6 +73,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await br.getByText(/all branches closed/).waitFor();
   const t2 = await br.innerText();
   if (!/Closed: Listed on an EU regulated market/.test(t2) || !/Closed: open branches together are below 25%/.test(t2)) throw new Error("✘ after close: " + t2);
+  await tab(p, "overview");
   if (await p.getByText("Identify the beneficial owners or record the senior managing officials.").count()) throw new Error("✘ BO gate still open");
   log("listed holding closed with a reason; the remaining 20% closes automatically (can't reach 25%); beneficial owner Rūta Savininkė resolved");
   // AI ownership draft from an uploaded shareholder register (AI_PROVIDER=mock)

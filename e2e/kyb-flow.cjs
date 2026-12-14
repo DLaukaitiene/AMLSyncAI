@@ -16,6 +16,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   await p.getByLabel("Registered office country").fill("United Kingdom");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Sandbox Holdings Ltd" }).waitFor();
+  await p.goto(p.url().split("?")[0] + "?tab=verification");
   const kyb = p.getByTestId("kyb-search");
   await kyb.getByRole("radio", { name: /Company and status/ }).check();
   await kyb.getByRole("button", { name: "Search register" }).click();

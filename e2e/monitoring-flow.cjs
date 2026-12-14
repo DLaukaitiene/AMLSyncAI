@@ -2,7 +2,7 @@
 // Monitoring and refresh (spec §4.5, §4A.5, §11.8–11.9).   CODE=… CRON_SECRET=… DATABASE_URL=… node e2e/monitoring-flow.cjs
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.cjs");
 const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stringify(q)}`).toString().trim();
 
 (async () => {
@@ -20,12 +20,13 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByRole("heading", { name: "Rūta Klientė" }).waitFor();
   const fileUrl = p.url();
   const fileId = fileUrl.split("/").pop();
+  await tab(p, "verification");
   await openSection(p, "Record a check done another way (in person, eID)");
   await p.locator("select[name=method]").selectOption("IN_PERSON");
   await p.getByLabel("Document type").fill("ID card"); await p.getByLabel("Document number").fill("AB1234567");
   await p.getByLabel("Why national eID wasn't used").fill("Met the client in the office");
   await submit(p, "Record verification", "Identity verification recorded.");
-  await p.reload();
+  await tab(p, "overview");
   await submit(p, "Accept client", /Accepted · Risk/);
 
   // Refresh due in 10 days → cron sends a refresh link
@@ -97,9 +98,10 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByLabel("First names (all) *").fill("Over"); await p.getByLabel("Surname *").fill("Limit");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Over Limit" }).waitFor();
-  const overLimitUrl = p.url();
+  const overLimitUrl = p.url() + "?tab=screening";
   await p.getByText(/haven't been screened yet/).first().waitFor();
   await p.getByText(/Request more screenings/).first().waitFor();
+  await p.goto(overLimitUrl);
   await submit(p, "Screen again now (EU/UN lists, free)", "You've reached your screening limit (30 per day)");
   if (!sql(`SELECT count(*) FROM "SecurityEvent" WHERE "firmId" = '${firmId}' AND kind = 'screening-limit-day'`).match(/^[1-9]/)) throw new Error("no security event");
   await p.goto(BASE + "/app");

@@ -63,7 +63,7 @@ const backdateApprovals = () => sql(`UPDATE "AdminApproval" SET "createdAt" = no
   await t.getByText(/Sanctions \/ KYB: Same name/).waitFor();
   log("firm KYB: sanctions match on a director confirmed, firm suspended");
 
-  await f.goto(clientUrl);
+  await f.goto(clientUrl.split("?")[0] + "?tab=screening");
   await f.getByRole("button", { name: /Screen again now/ }).click();
   await f.getByText(/suspended for your firm/).first().waitFor();
   log("suspended firm cannot start screenings, keeps read access");

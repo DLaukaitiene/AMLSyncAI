@@ -4,7 +4,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs");
 const { unzipSync, strFromU8 } = require("fflate");
-const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs");
+const { BASE, log, openSection, signupFirm, submit, lastMail, totp } = require("./helpers.cjs");
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000100e221bc330000000049454e44ae426082", "hex");
 
@@ -128,10 +128,14 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.getByLabel("First names (all) *").fill("Jonas"); await p.getByLabel("Surname *").fill("Klientas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Jonas Klientas" }).waitFor();
+  const clientBase = p.url().split("?")[0];
+  await p.goto(clientBase + "?tab=documents");
   fs.writeFileSync("/tmp/id-card.png", PNG);
   await p.locator("select[name=kind]").selectOption("id");
   await p.locator("input[type=file]").setInputFiles("/tmp/id-card.png");
   await submit(p, "Upload", "Uploaded.");
+  await p.goto(clientBase);
+  await openSection(p, "More about this file");
   await p.getByRole("link", { name: /Download client file/ }).click(); await p.waitForURL(/\/app\/confirm/);
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Confirm and download" }).click()]);
   const zip = unzipSync(fs.readFileSync(await dl.path()));

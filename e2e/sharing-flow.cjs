@@ -28,6 +28,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await a.getByRole("button", { name: "Create client" }).click();
   await a.getByRole("heading", { name: "Perkeliama UAB" }).waitFor();
   const fileUrl = a.url().split("?")[0];
+  await a.goto(fileUrl + "?tab=directors");
   await a.getByText("Add a shareholder or controller").click();
   const f = a.locator("details", { hasText: "Add a shareholder or controller" });
   await f.getByLabel("% held").fill("100"); await f.getByLabel("First names (all) *").fill("Aldona"); await f.getByLabel("Surname *").fill("Perkelta");

@@ -21,7 +21,8 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}" -c '${q}'`).
   await p.getByLabel("Email").fill("camila@example.lt");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Camila Diaz" }).waitFor();
-  const fileUrl = p.url();
+  const fileUrl = p.url() + "?tab=verification";
+  await p.goto(fileUrl);
   await submit(p, "Send identity check (€2.60)", "Identity check sent to camila@example.lt");
   log("identity check session created in Didit sandbox, link emailed");
   const sid = sql(`SELECT "diditSessionId" FROM "DiditSession" ORDER BY "createdAt" DESC LIMIT 1`);
@@ -34,7 +35,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}" -c '${q}'`).
   if (tasks !== "1") throw new Error("✘ expected idv-review task for approved-without-data, got " + tasks);
   log("approved session without ID data → review task, no verification recorded");
 
-  await p.goto(fileUrl);
+  await p.goto(fileUrl.replace("?tab=verification", "?tab=screening"));
   await p.getByText(/screening with Didit/).click();
   await submit(p, "Screen (€1.20)", "");
   await p.waitForTimeout(1500);
