@@ -138,6 +138,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             const amount = Number(t.amountEUR);
             const fileId = data.files.get(t.customerId);
             const orange = (t.method === "cash" && amount >= data.firm.txCashThresholdEUR) || amount >= data.firm.txHighValueThresholdEUR;
+            const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
             return (
               <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -152,17 +153,20 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     </p>
                     {t.description && <p className="text-muted">{t.description}</p>}
                   </div>
-                  <Chip tone={tone}>{label}</Chip>
+                  {flags.length > 0 ? (
+                    <span tabIndex={0} className="group relative cursor-help outline-none" aria-label={`${label}: ${flags.length} rule(s) triggered`}>
+                      <Chip tone={tone}>{label}</Chip> <span className="text-xs text-muted underline decoration-dotted">{flags.length} {flags.length === 1 ? "rule" : "rules"}</span>
+                      <span role="tooltip" className="absolute right-0 top-full z-20 mt-1 hidden w-80 max-w-[80vw] rounded-xl border border-border bg-background p-3 text-xs shadow-lg group-hover:block group-focus:block">{flagList}</span>
+                    </span>
+                  ) : <Chip tone={tone}>{label}</Chip>}
                 </div>
-                {flags.length > 0 && (
-                  <ul className="mt-2 space-y-0.5" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>
-                )}
                 {t.reviewNote && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
                 {t.caseId && can(r, "case.view") && <p className="mt-1 text-xs"><Link href={`/app/cases/${t.caseId}`} className="text-accent underline">Open the internal report</Link></p>}
                 {edit && t.monitorStatus !== "investigated" && (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-accent">Review</summary>
+                    <summary className="inline-flex cursor-pointer rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</summary>
                     <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
+                      {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
                       <fieldset className="flex flex-wrap gap-4">
                         <legend className="sr-only">Decision</legend>
                         {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Mark as reviewed (legitimate)</label>}

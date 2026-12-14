@@ -49,12 +49,12 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.reload();
   // 3) Crypto from a third party in a high-risk country → three flags
   await logTx(20000, "crypto", async (box) => { await box.getByLabel("Paid by someone other than the client").check(); await box.getByLabel("Funds come from (country)").fill("KP"); });
-  await p.getByText(/Paid in crypto-assets/).first().waitFor();
+  await p.getByTestId("transaction").filter({ hasText: "€20,000" }).first().waitFor();
   await p.reload();
   const rows = p.getByTestId("transaction");
   if ((await rows.count()) !== 3) throw new Error("✘ expected 3 transactions, got " + (await rows.count()));
   if (!/Flagged/.test(await rows.first().innerText())) throw new Error("✘ flagged should be listed first");
-  const crypto = await rows.filter({ hasText: "€20,000" }).getByTestId("flags").innerText();
+  const crypto = await rows.filter({ hasText: "€20,000" }).getByTestId("flags").first().textContent();
   for (const r of ["R6", "R7", "R9", "R11"]) if (!crypto.includes(r)) throw new Error(`✘ crypto row missing ${r}: ${crypto}`);
   log("rules R1, R6, R7, R9, R11 flag with rule, severity and message; flagged listed first");
   await p.goto(BASE + "/app/transactions?rule=R7");
