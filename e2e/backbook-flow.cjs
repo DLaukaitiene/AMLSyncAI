@@ -33,7 +33,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   if (secs > 300) throw new Error(`took ${secs}s`);
   log(`1,000 clients imported, screened and scored in ${secs} s`);
   await p.reload();
-  const first = await p.locator("tbody tr").first().innerText();
+  const first = await p.locator("[data-testid=todo] tbody tr").first().innerText();
   if (!/Petras Politikas/.test(first) || !/High/.test(first)) throw new Error("PEP not first: " + first);
   log("high-risk (PEP) file is at the top:", first.replace(/\s+/g, " "));
   const companyRow = await p.locator("tbody tr", { hasText: "Client Company 3 UAB" }).innerText();

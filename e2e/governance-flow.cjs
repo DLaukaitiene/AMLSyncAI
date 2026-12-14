@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Governance, training, integrity, whistleblowing, outsourcing, annual report, supervisor files (spec §4.1, §4.7, §11.1, §11.11).
-//   CODE=… node e2e/governance-flow.cjs
+//   CODE=… CRON_SECRET=… node e2e/governance-flow.cjs
 const { chromium } = require("playwright");
 const fs = require("fs");
 const { unzipSync, strFromU8 } = require("fflate");
@@ -48,7 +48,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   log("integrity declaration with a conflict is flagged to the CO");
 
   // Staff screening (free, against the loaded lists): the colleague's name matches the TEST list
-  await submit(p, "Screen all staff now", /2 colleague\(s\) screened against \d+ list\(s\): 1 possible match/);
+  // Runs automatically in the daily job (new staff, changed lists): no button on the page.
+  await (await b.newContext()).request.get(BASE + "/api/cron/daily", { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` }, timeout: 300_000 });
+  await p.reload();
   const staff = p.getByTestId("staff-screening");
   await staff.getByText("Possible match: review").waitFor();
   await staff.getByRole("radio", { name: "Not the same person" }).check();

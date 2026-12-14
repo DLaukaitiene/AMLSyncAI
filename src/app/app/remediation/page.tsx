@@ -4,6 +4,7 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { ImportForm } from "./import-form";
 import { PageTitle } from "@/components/help";
+import { CLIENT_COLUMNS, MAX_CLIENT_ROWS } from "@/lib/remediation/format";
 
 type Rem = { gaps: { id: string; label: string }[]; priority?: number; risk?: string; lastCddDate?: string | null };
 
@@ -17,24 +18,39 @@ export default async function RemediationPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-1">
-        <PageTitle className="text-3xl" help={<>Import your existing clients, then update their files: high-risk first.</>}>Import Clients</PageTitle>
+        <p className="text-sm"><Link href="/app/clients" className="text-accent underline">All Clients</Link></p>
+        <PageTitle className="text-3xl" help={<>A .csv or .xlsx file, up to {MAX_CLIENT_ROWS.toLocaleString("en")} rows and 5 MB. Each client is screened and risk-scored; then update their files, high-risk first.</>}>Import Clients</PageTitle>
         {files.length > 0 && <p className="text-sm"><strong>{done}</strong> of {files.length} files remediated ({Math.round((done / files.length) * 100)}%).</p>}
       </div>
       {can(s.user.roles, "client.edit") && (
-        <section className="max-w-2xl space-y-2">
-          <h2 className="text-lg font-semibold">Import existing clients</h2>
-          <p className="text-sm text-muted">
-            CSV with a header row: <code>type,first_names,last_name,name,birth_date,nationalities,residence_country,address,registration_number,country,email,purpose,last_cdd_date,pep,documents</code>.
-            type is person or company; dates YYYY-MM-DD; nationalities and documents separated by |; documents can be id, address, extract, bo, sof.
-          </p>
-          <ImportForm />
-        </section>
+        <div className="max-w-4xl space-y-6">
+          <section className="space-y-3 rounded-2xl border border-border p-4">
+            <h2 className="font-semibold">1. Download the template</h2>
+            <div className="flex flex-wrap gap-3 text-sm" data-testid="templates">
+              <a className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent" href="/api/remediation/template?format=xlsx">Download template (.xlsx, with instructions)</a>
+              <a className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent" href="/api/remediation/template?format=csv">Download template (.csv)</a>
+            </div>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-accent">What each column means</summary>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead><tr>{["Column", "Required", "Format", "Example"].map((h) => <th key={h} className="px-2 py-1">{h}</th>)}</tr></thead>
+                  <tbody className="divide-y divide-border">{CLIENT_COLUMNS.map((c) => <tr key={c.name}><td className="px-2 py-1 font-mono">{c.name}</td><td className="px-2 py-1">{c.required}</td><td className="px-2 py-1">{c.en} <span className="text-muted">({c.format})</span></td><td className="px-2 py-1 font-mono">{c.example}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+          <section className="space-y-3 rounded-2xl border border-border p-4">
+            <h2 className="font-semibold">2. Upload the file</h2>
+            <ImportForm />
+          </section>
+        </div>
       )}
       {open.length > 0 && (
         <section>
           <h2 className="mb-2 text-lg font-semibold">To do ({open.length})</h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm" data-testid="todo">
               <thead className="text-left text-muted"><tr><th className="py-1 pr-3 font-normal">Client</th><th className="py-1 pr-3 font-normal">Risk</th><th className="py-1 pr-3 font-normal">Gaps</th><th className="py-1 font-normal">Last CDD</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {open.slice(0, 500).map((f) => {

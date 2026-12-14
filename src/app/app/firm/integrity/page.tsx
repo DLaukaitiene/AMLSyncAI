@@ -3,7 +3,7 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { INTEGRITY_QUESTIONS, isOnePersonFirm } from "@/lib/server/governance";
 import { ActionForm, Field, Submit } from "@/components/form";
-import { reviewStaffScreeningAction, screenStaffAction } from "../records-actions";
+import { reviewStaffScreeningAction } from "../records-actions";
 import { IntegrityForm } from "@/components/integrity-form";
 import { latestStaffScreening } from "@/lib/server/staff-screening";
 import { PageTitle, Help } from "@/components/help";
@@ -40,9 +40,8 @@ export default async function IntegrityPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Staff screening</h2>
-              <div className="flex items-start gap-2 text-sm text-muted"><p>Free; repeat on joining and when lists change.</p><Help>Your colleagues&apos; names are checked against the sanctions and PEP lists loaded in the app. It doesn&apos;t count towards your screening limits.</Help></div>
+              <div className="flex items-start gap-2 text-sm text-muted"><p>Runs automatically for new staff and when lists change.</p><Help>Your colleagues&apos; names are checked against the sanctions and PEP lists loaded in the app. It doesn&apos;t count towards your screening limits.</Help></div>
             </div>
-            <ActionForm action={screenStaffAction}><Submit>Screen all staff now</Submit></ActionForm>
           </div>
           <ul className="divide-y divide-border rounded-xl border border-border text-sm">
             {data.staff.map((u) => {

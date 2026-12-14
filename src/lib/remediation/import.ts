@@ -39,7 +39,12 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KNOWN_DOCS = ["id", "address", "extract", "bo", "sof"];
 
 export function parseBackBook(text: string, maxRows = 50_000): { rows: BackBookRow[]; errors: RowError[] } {
-  const all = parseCsv(text);
+  return parseBackBookTable(parseCsv(text), maxRows);
+}
+
+/** Same as parseBackBook, for a table already read from a .csv or .xlsx file. */
+export function parseBackBookTable(table: string[][], maxRows = 50_000): { rows: BackBookRow[]; errors: RowError[] } {
+  const all = table.filter((r) => r.some((c) => c.trim()));
   if (all.length < 2) return { rows: [], errors: [{ line: 1, message: "The file has no client rows." }] };
   const head = all[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
   const col = (r: string[], n: string) => {
