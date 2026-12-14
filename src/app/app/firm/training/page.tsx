@@ -38,7 +38,14 @@ export default async function MyTrainingPage() {
       </div>
       <section className={`rounded-2xl border p-4 text-sm ${data.open.some((a) => statusOf(a) === "overdue") ? "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950" : data.open.length ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-950"}`} data-testid="training-status">
         {data.open.length
-          ? <p className="font-semibold">{data.open.length} module{data.open.length === 1 ? "" : "s"} due{dueSoon.length ? ` by ${day(dueSoon[dueSoon.length - 1].dueOn)}` : ""}</p>
+          ? <p className="font-semibold">{(() => {
+              // Past the due date it says overdue, not "due by" [14 Dec 2026].
+              const late = data.open.filter((a) => statusOf(a) === "overdue");
+              const plural = (k: number) => `${k} module${k === 1 ? "" : "s"}`;
+              return late.length
+                ? `${plural(late.length)} overdue since ${day(late[0].dueOn)}${data.open.length > late.length ? ` · ${plural(data.open.length - late.length)} still to do` : ""}`
+                : `${plural(data.open.length)} due${dueSoon.length ? ` by ${day(dueSoon[dueSoon.length - 1].dueOn)}` : ""}`;
+            })()}</p>
           : <p className="font-semibold">All training up to date ✓{nextRefresher ? ` · next refresher ${day(nextRefresher)}` : ""}</p>}
       </section>
       {data.open.length === 0 ? (

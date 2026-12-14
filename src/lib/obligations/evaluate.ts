@@ -37,7 +37,8 @@ export interface ObligationInput {
   openRequests?: number; // FIU / supervisor requests not yet answered
   nextReportDueDays?: number | null; // days until the earliest report deadline (null: as soon as possible)
   fiuName?: string;
-  trainingOverdue: number;
+  trainingOverdue: number; // modules, across the firm
+  trainingOverduePeople?: number;
   staffWithoutTraining: number; // active users with no training completed in the last 12 months
   integrityDue: number;
   staffScreeningOpen: number;
@@ -92,7 +93,7 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
           `${n(i.openRequests ?? 0, "open request")} from ${i.fiuName || "the FIU"}`,
         ].join(" · ") + ".")
       : s("reporting", "done", "Nothing to assess, send or answer. If anything seems suspicious, tell the Compliance Officer."),
-    training: i.trainingOverdue ? s("training", "overdue", `${n(i.trainingOverdue, "training")} overdue.`)
+    training: i.trainingOverdue ? { ...s("training", "overdue", `${n(i.trainingOverduePeople || 1, "person", "people")} with overdue training (${n(i.trainingOverdue, "module")} in total).`), fix: { href: "/app/team/training", label: "Team Training" } }
       : i.staffWithoutTraining ? s("training", "todo", `${n(i.staffWithoutTraining, "person", "people")} without AML training in the last 12 months.`)
       : s("training", "done", "Everyone trained in the last 12 months."),
     "staff-integrity": i.onePerson ? s("staff-integrity", "na", "Not needed for a one-person firm.")

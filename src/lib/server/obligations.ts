@@ -98,7 +98,12 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     internalReportsOpen: opts.seeCases ? await tx.case.count({ where: { type: "INTERNAL_SUSPICION", status: "open" } }) : 0,
     ...(await reportingDetail(tx, firmId, profile, opts.seeCases)),
     reportingOverdue: opts.seeCases ? await openTaskOverdue(["fiu-request", "discrepancy-report", "threshold-report", "cash-report"]) : 0,
-    trainingOverdue: await tx.trainingAssignment.count({ where: { completedAt: null, dueOn: { lt: now } } }),
+    // Same modules as each person's My Training: active colleagues, open modules past their due date [14 Dec 2026].
+    ...(await (async () => {
+      const ids = new Set(staff.map((u) => u.id));
+      const late = (await tx.trainingAssignment.findMany({ where: { completedAt: null, moduleKey: { not: null }, dueOn: { lt: now } }, select: { userId: true } })).filter((a) => ids.has(a.userId));
+      return { trainingOverdue: late.length, trainingOverduePeople: new Set(late.map((a) => a.userId)).size };
+    })()),
     staffWithoutTraining: staff.filter((u) => !trained.has(u.id)).length,
     integrityDue: onePerson ? 0 : staff.filter((u) => !declared.has(u.id)).length,
     staffScreeningOpen: onePerson ? 0 : (await tx.staffScreening.count({ where: { status: "possible-match" } })) + staff.filter((u) => !screened.has(u.id)).length,
