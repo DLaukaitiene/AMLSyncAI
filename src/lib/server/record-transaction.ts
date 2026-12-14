@@ -6,7 +6,7 @@ import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
 import { encryptField } from "./crypto";
 import { applyTransactionFlags } from "./transactions";
-import { checkDealThreshold, matchDeal, refreshFlags } from "./deals";
+import { checkDealThreshold, limitDealId, matchDeal, ongoingDealIds, refreshFlags } from "./deals";
 import { evaluateCddTriggers, checkCashPayment, thresholdReportRequired, type GoodsCategory, type Sector } from "@/lib/rules/cdd-triggers";
 import { thresholdReportDue, cashReportDue } from "@/lib/rules/deadlines";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
@@ -73,8 +73,9 @@ export async function recordTransaction(
     if (c.nationalReportRequired) messages.push("A national cash report is required: a draft was created.");
   }
 
+  const ongoing = await ongoingDealIds(tx); // ongoing deals group only: never added up for the limits
   const history = (await tx.transaction.findMany({ where: { customerId } })).map((t) => ({
-    id: t.id, customerId: t.customerId, date: toIsoDate(t.date), amountEUR: Number(t.amountEUR), method: t.method as "cash", occasional: t.occasional, dealId: t.dealId,
+    id: t.id, customerId: t.customerId, date: toIsoDate(t.date), amountEUR: Number(t.amountEUR), method: t.method as "cash", occasional: t.occasional, dealId: limitDealId(t.dealId, ongoing),
   }));
   const t = await tx.transaction.create({
     data: {
@@ -91,7 +92,7 @@ export async function recordTransaction(
     sector: SECTOR_KEY[sector] ?? "other",
     profile,
     history,
-    newTransaction: { id: t.id, customerId, date, amountEUR: amount, method, occasional: o.occasional === "on", dealId },
+    newTransaction: { id: t.id, customerId, date, amountEUR: amount, method, occasional: o.occasional === "on", dealId: limitDealId(dealId, ongoing) },
   });
   for (const tr of triggers) {
     messages.push(`Client checks required: ${tr.explanation}`);

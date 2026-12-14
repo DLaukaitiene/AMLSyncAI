@@ -30,6 +30,7 @@ export async function ruleContextFor(tx: Tx, firmId: string, customerId: string,
   const end = new Date(date + "T23:59:59Z");
   const kycComplete = files.some((f) => ["COMPLETE", "SDD", "EDD"].includes(f.status) && !!f.decidedAt && f.decidedAt <= end);
   const from = new Date(Date.parse(date) - 366 * 86_400_000), to = new Date(Date.parse(date) + 31 * 86_400_000);
+  const ongoing = new Set((await tx.deal.findMany({ where: { ongoing: true }, select: { id: true } })).map((d) => d.id)); // groups only, never added up
   const history = await tx.transaction.findMany({ where: { customerId, OR: [{ date: { gte: from, lte: to } }, ...(dealId ? [{ dealId }] : [])], ...(excludeId ? { id: { not: excludeId } } : {}) } });
   return {
     settings: { cashThresholdEUR: Math.min(firm.txCashThresholdEUR, 3_000), cashLegalLimitEUR: await cashLimitFor(tx, firmId), highValueThresholdEUR: firm.txHighValueThresholdEUR, occasionalThresholdEUR: 10_000, rulesOff: firm.txRulesOff ?? [] },
@@ -37,7 +38,7 @@ export async function ruleContextFor(tx: Tx, firmId: string, customerId: string,
     kycComplete,
     clientHighRisk: files.some((f) => f.riskAssessments[0]?.final === "HIGH"),
     clientIsPep: !!(party?.details as { isPep?: boolean } | null)?.isPep,
-    history: history.map(ruleTx),
+    history: history.map((h) => ({ ...ruleTx(h), dealId: h.dealId && !ongoing.has(h.dealId) ? h.dealId : null })),
   };
 }
 
@@ -48,7 +49,8 @@ export const ruleTx = (x: { id: string; date: Date; amountEUR: unknown; method: 
 /** Runs the monitoring rules (src/lib/monitoring/rules.ts) on a recorded transaction and stores the flags and status. */
 export async function applyTransactionFlags(tx: Tx, ctx: Ctx, transactionId: string, highRisk?: Set<string>): Promise<MonitoringFlag[]> {
   const t = await tx.transaction.findUniqueOrThrow({ where: { id: transactionId } });
-  const flags = runRules(ruleTx(t), await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), highRisk, t.id, t.dealId));
+  const dealId = t.dealId && !(await tx.deal.count({ where: { id: t.dealId, ongoing: true } })) ? t.dealId : null;
+  const flags = runRules({ ...ruleTx(t), dealId }, await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), highRisk, t.id, dealId));
   await tx.transaction.update({ where: { id: t.id }, data: { flags: flags as unknown as Prisma.InputJsonValue, monitorStatus: statusFor(flags) } });
   if (flags.length) await audit(tx, { firmId: ctx.firmId, userId: null, action: "update", objectType: "Transaction", objectId: t.id, fields: ["monitorStatus", ...flags.map((f) => `flag:${f.rule}`)] });
   return flags;

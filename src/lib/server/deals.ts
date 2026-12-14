@@ -24,13 +24,19 @@ type Ctx = { firmId: string; userId: string | null };
 export async function matchDeal(tx: Tx, clientId: string, date: string): Promise<string | null> {
   const d = new Date(date);
   const deals = await tx.deal.findMany({
-    where: { clientId, expectedFrom: { lte: d }, expectedTo: { gte: d } },
+    where: { clientId, expectedFrom: { lte: d }, OR: [{ expectedTo: { gte: d } }, { ongoing: true }] },
     include: { transactions: { select: { amountEUR: true } } },
-    orderBy: { expectedTo: "asc" },
+    orderBy: [{ ongoing: "asc" }, { expectedTo: "asc" }], // a deal with an end date first, then an ongoing one
   });
-  const open = deals.find((x) => x.priceEUR === null || x.transactions.reduce((s, t) => s + Number(t.amountEUR), 0) < Number(x.priceEUR));
+  const open = deals.find((x) => x.ongoing || x.priceEUR === null || x.transactions.reduce((s, t) => s + Number(t.amountEUR), 0) < Number(x.priceEUR));
   return open?.id ?? null;
 }
+
+/** Ongoing deals (e.g. monthly fees) only group transactions: they are never added up for the limits. */
+export async function ongoingDealIds(tx: Tx): Promise<Set<string>> {
+  return new Set((await tx.deal.findMany({ where: { ongoing: true }, select: { id: true } })).map((d) => d.id));
+}
+export const limitDealId = (dealId: string | null | undefined, ongoing: Set<string>) => (dealId && !ongoing.has(dealId) ? dealId : null);
 
 /**
  * Re-runs the rules on one transaction after its deal changed. A transaction that was
@@ -38,7 +44,8 @@ export async function matchDeal(tx: Tx, clientId: string, date: string): Promise
  */
 export async function refreshFlags(tx: Tx, ctx: Ctx, id: string) {
   const t = await tx.transaction.findUniqueOrThrow({ where: { id } });
-  const flags = runRules(ruleTx(t), await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), undefined, t.id, t.dealId));
+  const dealId = limitDealId(t.dealId, await ongoingDealIds(tx));
+  const flags = runRules({ ...ruleTx(t), dealId }, await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), undefined, t.id, dealId));
   const before = new Set(normalizeFlags(t.flags).map((f) => f.rule));
   const reviewed = t.monitorStatus === "cleared" || t.monitorStatus === "investigated";
   const isNew = flags.some((f) => !before.has(f.rule));
@@ -96,13 +103,13 @@ export async function removeFromDeal(tx: Tx, ctx: Ctx, id: string) {
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "Deal", objectId: t.dealId, fields: ["transactions"] });
 }
 
-export interface DealInput { clientId: string; details: string; priceEUR: number | null; expectedFrom: string | null; expectedTo: string | null; goodsCategory: string | null }
+export interface DealInput { clientId: string; details: string; priceEUR: number | null; expectedFrom: string | null; expectedTo: string | null; ongoing: boolean; goodsCategory: string | null }
 
 /** Records a deal in advance. Transactions of the client recorded later in the expected period join it automatically (earlier ones can be combined by hand). */
 export async function createDeal(tx: Tx, ctx: Ctx, d: DealInput): Promise<string> {
   const deal = await tx.deal.create({
     data: {
-      firmId: ctx.firmId, clientId: d.clientId, details: d.details, priceEUR: d.priceEUR, goodsCategory: d.goodsCategory, createdBy: ctx.userId,
+      firmId: ctx.firmId, clientId: d.clientId, details: d.details, priceEUR: d.priceEUR, goodsCategory: d.goodsCategory, ongoing: d.ongoing, createdBy: ctx.userId,
       expectedFrom: d.expectedFrom ? new Date(d.expectedFrom) : null, expectedTo: d.expectedTo ? new Date(d.expectedTo) : null,
     },
   });
@@ -114,7 +121,7 @@ export async function createDeal(tx: Tx, ctx: Ctx, d: DealInput): Promise<string
 export async function updateDeal(tx: Tx, ctx: Ctx, id: string, d: Omit<DealInput, "clientId">) {
   await tx.deal.update({
     where: { id },
-    data: { details: d.details, priceEUR: d.priceEUR, goodsCategory: d.goodsCategory, expectedFrom: d.expectedFrom ? new Date(d.expectedFrom) : null, expectedTo: d.expectedTo ? new Date(d.expectedTo) : null },
+    data: { details: d.details, priceEUR: d.priceEUR, goodsCategory: d.goodsCategory, ongoing: d.ongoing, expectedFrom: d.expectedFrom ? new Date(d.expectedFrom) : null, expectedTo: d.expectedTo ? new Date(d.expectedTo) : null },
   });
   await refreshDeal(tx, ctx, id);
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "Deal", objectId: id });

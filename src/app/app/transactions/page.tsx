@@ -55,7 +55,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         ...(rule || severity ? { flags: { array_contains: [{ ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) }] } } : {}),
         ...(q ? { OR: [{ customerId: { in: parties.map((p) => p.id) } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
       },
-      orderBy: { date: "desc" }, take: 300, include: { deal: { select: { id: true, details: true, priceEUR: true, expectedFrom: true, expectedTo: true } } },
+      orderBy: { date: "desc" }, take: 300, include: { deal: { select: { id: true, details: true, priceEUR: true, expectedFrom: true, expectedTo: true, ongoing: true } } },
     });
     // Flagged first, then newest.
     const rank = (x: { monitorStatus: string; flags: unknown }) => (x.monitorStatus === "flagged" ? 2 : x.monitorStatus === "pending" && normalizeFlags(x.flags).length ? 1 : 0);
@@ -102,7 +102,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     {t.deal && (
                       <p className="text-xs" data-testid="linked">
                         <span className="font-semibold">Linked {data.positions.get(t.id)}</span>
-                        <span className="text-muted">{t.deal.details ? ` · ${t.deal.details}` : ""}{t.deal.priceEUR ? ` · price ${eur(Number(t.deal.priceEUR))}` : ""}{t.deal.expectedFrom && t.deal.expectedTo ? ` · expected ${toIsoDate(t.deal.expectedFrom)} to ${toIsoDate(t.deal.expectedTo)}` : ""}</span>
+                        <span className="text-muted">{t.deal.details ? ` · ${t.deal.details}` : ""}{t.deal.priceEUR ? ` · ${t.deal.ongoing ? "usually" : "price"} ${eur(Number(t.deal.priceEUR))}` : ""}{t.deal.ongoing ? " · ongoing" : t.deal.expectedFrom && t.deal.expectedTo ? ` · expected ${toIsoDate(t.deal.expectedFrom)} to ${toIsoDate(t.deal.expectedTo)}` : ""}</span>
                         {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{edit ? "Deal details" : "See linked"}</Link>
                       </p>
                     )}
@@ -240,7 +240,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 id="linked-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Linked transactions</h2>
-                  <p className="text-sm text-muted">{data.linkedClient} · {eur(received)} in {l.transactions.length} {l.transactions.length === 1 ? "transaction" : "transactions"}{l.priceEUR ? ` of ${eur(Number(l.priceEUR))}` : ""}. They count together for the limits.</p>
+                  <p className="text-sm text-muted">{data.linkedClient} · {eur(received)} in {l.transactions.length} {l.transactions.length === 1 ? "transaction" : "transactions"}{l.priceEUR ? (l.ongoing ? `, usually ${eur(Number(l.priceEUR))}` : ` of ${eur(Number(l.priceEUR))}`) : ""}. {l.ongoing ? "Ongoing: grouped, not added up for the limits." : "They count together for the limits."}</p>
                 </div>
                 <Link href={close} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
               </div>
@@ -258,6 +258,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   <Field label="Price (EUR, optional)" name="priceEUR" type="number" inputMode="decimal" defaultValue={l.priceEUR ? String(Number(l.priceEUR)) : undefined} />
                   <Field label="More transactions expected from (optional)" name="expectedFrom" type="date" defaultValue={l.expectedFrom ? toIsoDate(l.expectedFrom) : undefined} />
                   <Field label="More transactions expected until (optional)" name="expectedTo" type="date" defaultValue={l.expectedTo ? toIsoDate(l.expectedTo) : undefined} hint="The client's transactions in this period link here automatically." />
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="ongoing" defaultChecked={l.ongoing} /> Ongoing, no end date (e.g. monthly fees). Groups only: not added up for the limits.</label>
                   {data.goods && (
                     <Field label="What is sold" name="goodsCategory">
                       <select name="goodsCategory" className={sel} aria-label="What is sold" defaultValue={l.goodsCategory ?? ""}><option value="">Not one of these</option><option value="motor-vehicle">Car or other motor vehicle</option><option value="aircraft">Aircraft</option><option value="watercraft">Boat or ship</option></select>

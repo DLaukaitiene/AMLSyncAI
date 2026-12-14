@@ -1755,6 +1755,7 @@ model Deal {
   priceEUR      Decimal?  @db.Decimal(14, 2)
   expectedFrom  DateTime? @db.Date
   expectedTo    DateTime? @db.Date
+  ongoing       Boolean   @default(false) // e.g. monthly fees: no end date, groups only, never added up for the limits
   goodsCategory String? // high-value goods dealers only: motor-vehicle, aircraft, watercraft (FIU threshold reports)
   createdBy     String?   @db.Uuid
   createdAt     DateTime  @default(now())

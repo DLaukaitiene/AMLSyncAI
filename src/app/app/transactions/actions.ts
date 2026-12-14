@@ -10,6 +10,8 @@ import { raiseFromTransaction, reviewTransaction, type ReviewAction } from "@/li
 import { formToObject } from "@/lib/server/form";
 import { recordTransaction } from "@/lib/server/record-transaction";
 import { redirect } from "next/navigation";
+import { parseDealForm } from "@/lib/deals/form";
+import { toIsoDate } from "@/lib/rules/dates";
 import { combineTransactions, deleteDeal, removeFromDeal, updateDeal } from "@/lib/server/deals";
 import { storeDocument } from "@/lib/server/storage";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
@@ -21,6 +23,7 @@ export async function logTransactionAction(_: ActionState, fd: FormData): Promis
   const o = formToObject(fd);
   const r = await withTenant(s.firm.id, (tx) => recordTransaction(tx, { firmId: s.firm.id, userId: s.user.id }, o, { deal: o.deal || "auto" }));
   revalidatePath("/app/transactions");
+  revalidatePath("/app/deals");
   return r;
 }
 
@@ -34,24 +37,15 @@ export async function combineAction(_: ActionState, fd: FormData): Promise<Actio
   redirect(`/app/transactions?linked=${r.dealId}`); // opens the card to record the deal details
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const GOODS = ["motor-vehicle", "aircraft", "watercraft"];
-
-/** The deal details recorded on linked transactions: what it's for, price, the period more transactions are expected in. */
+/** The deal details recorded on linked transactions: what it's for, price, the period more transactions are expected in (or ongoing). */
 export async function saveLinkAction(dealId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
-  const details = String(fd.get("details") ?? "").trim().slice(0, 300);
-  const priceRaw = String(fd.get("priceEUR") ?? "").trim().replace(",", ".");
-  const priceEUR = priceRaw ? Number(priceRaw) : null;
-  if (priceEUR !== null && !(priceEUR > 0)) return { error: "Enter the price as a number, e.g. 250000.", fieldErrors: { priceEUR: ["A number."] } };
-  const from = String(fd.get("expectedFrom") ?? ""), to = String(fd.get("expectedTo") ?? "");
-  if ((from && !DATE.test(from)) || (to && !DATE.test(to))) return { error: "Choose the dates again." };
-  if ((from && !to) || (!from && to)) return { error: "Enter both dates of the period, or neither.", fieldErrors: { expectedTo: ["Both dates."] } };
-  if (from && to && from > to) return { error: "The period ends before it starts.", fieldErrors: { expectedTo: ["After the start."] } };
-  const g = String(fd.get("goodsCategory") ?? "");
-  await withTenant(s.firm.id, (tx) => updateDeal(tx, { firmId: s.firm.id, userId: s.user.id }, dealId, { details, priceEUR, expectedFrom: from || null, expectedTo: to || null, goodsCategory: GOODS.includes(g) ? g : null }));
+  const r = parseDealForm(fd, toIsoDate(new Date()));
+  if (r.error) return { error: r.error, fieldErrors: { [r.field ?? "details"]: [r.error] } };
+  await withTenant(s.firm.id, (tx) => updateDeal(tx, { firmId: s.firm.id, userId: s.user.id }, dealId, r.d!));
   revalidatePath("/app/transactions");
-  return { message: to ? "Saved. The client's next transactions in this period are linked automatically." : "Saved." };
+  revalidatePath("/app/deals");
+  return { message: r.d!.ongoing ? "Saved. The client's next transactions link here automatically, with no end date." : r.d!.expectedTo ? "Saved. The client's next transactions in this period are linked automatically." : "Saved." };
 }
 
 /** Unlinks every transaction of the group; they stay recorded, no longer counted together. */

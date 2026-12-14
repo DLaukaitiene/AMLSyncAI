@@ -133,6 +133,19 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await card.getByRole("listitem").filter({ hasText: "€2,500" }).getByRole("button", { name: "Unlink" }).click();
   await p.getByRole("button", { name: "Confirm" }).click();
   await p.getByText("Unlinked.").first().waitFor();
+  // Deals page: an ongoing deal (monthly fees, no end date)
+  await p.goto(BASE + "/app/deals");
+  await p.getByText("Record a deal").click();
+  const nd = p.getByTestId("new-deal");
+  await nd.locator("select[name=clientId]").selectOption({ label: "Jonas Pirkėjas" });
+  await nd.getByLabel("Deal details").fill("Monthly bookkeeping");
+  await nd.getByLabel("Price (EUR, optional)").fill("300");
+  await nd.getByLabel(/Ongoing, no end date/).check();
+  await nd.getByRole("button", { name: "Record deal" }).click();
+  await p.getByText(/with no end date/).first().waitFor();
+  await p.reload();
+  await p.getByTestId("deal").filter({ hasText: "Monthly bookkeeping" }).getByText("Ongoing", { exact: true }).waitFor();
+  await p.getByTestId("deal").filter({ hasText: "Sale of Vokiečių g. 3" }).waitFor();
   log("linked transactions: link by hand (1/2, 2/2), deal details on the card and under each transaction, next one in the period links itself, unlink");
 
   const csv = await (await ctx.request.get(BASE + "/api/registers/transactions?confirmed=1", { maxRedirects: 0 })).text();
