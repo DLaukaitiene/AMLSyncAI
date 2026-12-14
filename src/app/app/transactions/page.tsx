@@ -75,14 +75,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             const [label, tone] = t.monitorStatus === "pending" && !flags.length ? STATUS.clear : STATUS[t.monitorStatus] ?? STATUS.pending;
             const amount = Number(t.amountEUR);
             const fileId = data.files.get(t.customerId);
-            const orange = (t.method === "cash" && amount >= data.firm.txCashThresholdEUR) || amount >= data.firm.txHighValueThresholdEUR;
             const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
             return (
               <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-0.5">
                     <p>
-                      <span className={`font-semibold ${orange ? "text-orange-700 dark:text-orange-300" : ""}`}>{eur(amount)}</span>{" "}
+                      <span className="font-semibold">{eur(amount)}</span>{" "}
                       <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
                     </p>
                     <p>
