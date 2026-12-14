@@ -99,7 +99,7 @@ export async function decideSuspicion(tx: Tx, ctx: Ctx, caseId: string, d: { dec
   const content = withLog(readContent(ctx.firmId, c), { by: ctx.userId, action: `decision: ${d.decision}`, text: d.reasons });
   const today = toIsoDate(new Date());
   let holdEnds: string | null = null;
-  if (d.decision === "report" && d.hold && c.matterIds.length) holdEnds = transactionHoldEnds(today, profile).due;
+  if (d.decision === "report" && d.hold) holdEnds = transactionHoldEnds(today, profile).due;
 
   await tx.case.update({
     where: { id: caseId },
@@ -144,7 +144,7 @@ function draftNarrative(c: CaseContent, names: string[]): string {
   ].filter(Boolean).join("\n\n");
 }
 
-/** FIU instruction during the hold (Art. 71): proceed lifts the hold, stop keeps the matter blocked. */
+/** FIU instruction during the hold (Art. 71): proceed lifts the hold, stop keeps the transactions blocked. */
 export async function recordFiuInstruction(tx: Tx, ctx: Ctx, caseId: string, instruction: "proceed" | "stop", note: string) {
   const c = await tx.case.findUniqueOrThrow({ where: { id: caseId } });
   const content = withLog(readContent(ctx.firmId, c), { by: ctx.userId, action: `FIU instruction: ${instruction}`, text: note });
@@ -156,14 +156,19 @@ export async function recordFiuInstruction(tx: Tx, ctx: Ctx, caseId: string, ins
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "Case", objectId: caseId, fields: ["fiuInstruction"] });
 }
 
-/** True while a matter is held by an STR (3 working days, or an FIU "stop"). */
-export async function matterHeld(tx: Tx, matterId: string): Promise<boolean> {
+/** True while a client's transactions are held by an STR (3 working days, or an FIU "stop"). */
+export async function clientHeld(tx: Tx, partyId: string): Promise<boolean> {
   const today = new Date(toIsoDate(new Date()));
   return (
     (await tx.case.count({
-      where: { matterIds: { has: matterId }, OR: [{ fiuInstruction: "stop" }, { fiuInstruction: null, holdEndsOn: { gt: today } }] },
+      where: { partyIds: { has: partyId }, holdEndsOn: { not: null }, OR: [{ fiuInstruction: "stop" }, { fiuInstruction: null, holdEndsOn: { gt: today } }] },
     })) > 0
   );
+}
+
+/** True when the client is a confirmed sanctions match: assets frozen, no transactions. */
+export async function clientSanctioned(tx: Tx, partyId: string): Promise<boolean> {
+  return (await tx.case.count({ where: { type: "SANCTIONS_HIT", partyIds: { has: partyId } } })) > 0;
 }
 
 export async function addCaseNote(tx: Tx, ctx: Ctx, caseId: string, text: string) {

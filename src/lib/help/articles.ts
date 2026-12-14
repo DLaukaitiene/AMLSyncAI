@@ -110,12 +110,12 @@ People behind a company (owners, directors, trustees) are listed under "Checks p
 > You pay only for what the register delivers. If it has no ownership data for the company, a full ownership check is charged as company and status and the difference is refunded.`,
   },
   {
-    slug: "screening", topic: "Screening and monitoring", title: "Screening and Monitoring Alerts",
+    slug: "screening", topic: "Screening and monitoring", title: "Screening Matches",
     summary: "Sanctions and PEP screening, and how to resolve possible matches.",
     body: `Every client and everyone in their structure is screened when added, when their details change, and again whenever a sanctions list is updated.
 
 ## Resolving a possible match
-1. Open Monitoring Alerts (or the alert on the Dashboard) and click Review.
+1. Open Clients → Screening Matches (or the alert on the Dashboard) and click Review.
 2. Compare the details: date of birth, nationality, other names.
 3. Choose "Not the same person" or "Confirmed match" and write the reason. The decision is kept for the supervisor.
 
@@ -154,7 +154,7 @@ The time the suspicion was formed and the decision time are recorded and can't b
   {
     slug: "reports", topic: "Reporting", title: "Reports for your supervisor",
     summary: "Audit-ready registers and the full export.",
-    body: `The Inspection pack has registers you can download as CSV (opens in Excel): Client Register, Risk Register, Identity Verification Register, Screening Alerts, Transaction Log, Cases Register, Investigations, Staff Training Register and Audit Trail.
+    body: `The Inspection pack has registers you can download as CSV (opens in Excel): Client Register, Risk Register, Identity Verification Register, Screening Matches, Transaction Log, Cases Register, Investigations, Staff Training Register and Audit Trail.
 
 Before an inspection, start with the Client Register, Risk Register, Staff Training Register and Audit Trail.
 

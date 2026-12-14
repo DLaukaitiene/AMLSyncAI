@@ -74,27 +74,6 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByLabel("Cash limit (EUR)").fill("3000");
   await p.locator('input[name=nraReviewed]').check();
   await submit(p, "Confirm", "Saved and confirmed (version 2)");
-  const cashTest = async (office) => {
-    await p.goto(BASE + "/app/matters/new");
-    await p.getByLabel("Title *").fill(`Engagement ${office}`);
-    if (office !== "head") await p.locator("select[name=officeId]").selectOption({ label: "Warsaw branch (PL)" });
-    await p.getByRole("button", { name: "Create case" }).click();
-    await p.getByRole("heading", { name: `Engagement ${office}` }).waitFor();
-    await p.getByText("Add a party").click();
-    const d = p.locator("details", { hasText: "Add a party" });
-    await d.locator("select[name=existingPartyId]").selectOption({ label: "Eglė Klientė" });
-    await d.getByRole("button", { name: "Add party" }).click();
-    await p.getByText("Party added.").first().waitFor(); await p.reload();
-    const f = p.locator("form", { hasText: "Paid by" });
-    await f.getByLabel("Date").fill("2026-11-13"); await f.getByLabel("Amount (EUR)").fill("4000"); await f.locator("select[name=method]").selectOption("cash");
-    await f.getByRole("button", { name: "Record" }).click();
-    return p.locator("form [role=alert], form [role=status]").first().innerText();
-  };
-  const head = await cashTest("head");
-  const pl = await cashTest("pl");
-  if (/not allowed/.test(head) || !/above €3,000 are not allowed/.test(pl)) throw new Error(`cash: head=${head} pl=${pl}`);
-  log("€4,000 cash: allowed at head office (LT limit €5,000), blocked at the Warsaw branch (PL profile limit €3,000)");
-
   // Colleague resets two-factor
   await p.goto(BASE + "/app/team");
   await p.getByLabel("Name *").fill("Bob"); await p.getByLabel("Email *").fill("bob@balticgold.lt");

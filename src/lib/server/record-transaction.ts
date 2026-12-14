@@ -7,8 +7,9 @@ import { upsertTask } from "./cdd";
 import { encryptField } from "./crypto";
 import { applyTransactionFlags } from "./transactions";
 import { checkDealThreshold, limitDealId, matchDeal, ongoingDealIds, refreshFlags } from "./deals";
-import { evaluateCddTriggers, checkCashPayment, thresholdReportRequired, type GoodsCategory, type Sector } from "@/lib/rules/cdd-triggers";
-import { thresholdReportDue, cashReportDue } from "@/lib/rules/deadlines";
+import { evaluateCddTriggers, checkCashPayment, type Sector } from "@/lib/rules/cdd-triggers";
+import { cashReportDue } from "@/lib/rules/deadlines";
+import { clientHeld, clientSanctioned } from "./cases";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
 import { toIsoDate } from "@/lib/rules/dates";
 import { toEur, validateRow } from "@/lib/transactions/format";
@@ -23,13 +24,12 @@ export const SECTOR_KEY: Record<string, Sector> = {
  * Records one transaction for a client and runs the CDD triggers, cash cap, national
  * cash report, threshold report and monitoring rules. `deal`: "auto" joins a deal
  * recorded in advance when the date and price fit, "none" leaves it alone, or a deal id.
- * `matterId` only for the old case pages (until Cases are removed).
  */
 export async function recordTransaction(
   tx: Tx,
   ctx: { firmId: string; userId: string },
   o: Record<string, string | undefined>,
-  opts: { deal: string; matterId?: string | null },
+  opts: { deal: string },
 ): Promise<ActionState> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date ?? "")) return { error: "Enter the date.", fieldErrors: { date: ["YYYY-MM-DD"] } };
   const currency = String(o.currency ?? "EUR").trim().toUpperCase() || "EUR";
@@ -48,9 +48,6 @@ export async function recordTransaction(
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) return { error: "Choose the client.", fieldErrors: { customerId: ["Required."] } };
   const date = o.date!;
 
-  const matterId = opts.matterId ?? null;
-  const matter = matterId ? await tx.matter.findUniqueOrThrow({ where: { id: matterId } }) : null;
-  if (matterId && !(await tx.matterParty.count({ where: { matterId, partyId: customerId } }))) return { error: "The payer must be a party to this matter." };
   if (!(await tx.party.count({ where: { id: customerId } }))) return { error: "Choose the client.", fieldErrors: { customerId: ["Not found."] } };
 
   let dealId: string | null = null;
@@ -62,10 +59,11 @@ export async function recordTransaction(
     dealId = d.id;
   }
 
-  // A matter of an office in another member state uses that office's Country Profile.
-  const { profile, version } = await currentProfile(tx, ctx.firmId, matter?.officeId ?? null);
+  const { profile, version } = await currentProfile(tx, ctx.firmId);
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { sectors: true } });
   const messages: string[] = [];
+  if (await clientSanctioned(tx, customerId)) messages.push("Warning: this client is a confirmed sanctions match. Their assets are frozen: don't carry out transactions for them.");
+  if (await clientHeld(tx, customerId)) messages.push("Warning: this client's transactions are on hold after a report to the FIU. Don't carry them out until the hold ends or the FIU allows it.");
 
   if (method === "cash") {
     const c = checkCashPayment(amount, profile);
@@ -79,7 +77,7 @@ export async function recordTransaction(
   }));
   const t = await tx.transaction.create({
     data: {
-      firmId: ctx.firmId, matterId, dealId, customerId, date: new Date(date), amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
+      firmId: ctx.firmId, dealId, customerId, date: new Date(date), amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
       description: v.row.description, thirdPartyPayer: v.row.thirdPartyPayer, fromCountry: v.row.fromCountry,
       originalAmount: v.row.originalAmount, originalCurrency: currency, fxRate: currency === "EUR" ? null : v.row.fxRate,
       direction: v.row.direction, counterpartyName: v.row.counterpartyName, externalId: v.row.externalId,
@@ -87,7 +85,7 @@ export async function recordTransaction(
   });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "Transaction", objectId: t.id, fields: ["amountEUR", "method", ...(dealId ? ["dealId"] : [])] });
 
-  const sector = matter?.sector ?? firm.sectors[0] ?? "OTHER";
+  const sector = firm.sectors[0] ?? "OTHER";
   const triggers = evaluateCddTriggers({
     sector: SECTOR_KEY[sector] ?? "other",
     profile,
@@ -96,34 +94,18 @@ export async function recordTransaction(
   });
   for (const tr of triggers) {
     messages.push(`Client checks required: ${tr.explanation}`);
-    const role = matterId ? (await tx.matterParty.findFirst({ where: { matterId, partyId: customerId } }))?.role ?? "CLIENT" : "CLIENT";
-    const file = await tx.cddFile.upsert({ where: { partyId_role: { partyId: customerId, role } }, create: { firmId: ctx.firmId, partyId: customerId, role }, update: {} });
+    const file = await tx.cddFile.upsert({ where: { partyId_role: { partyId: customerId, role: "CLIENT" } }, create: { firmId: ctx.firmId, partyId: customerId, role: "CLIENT" }, update: {} });
     if (file.status === "OPEN") await upsertTask(tx, { firmId: ctx.firmId, kind: "cdd-required", objectType: "CddFile", objectId: file.id, dueOn: date, article: tr.article });
   }
 
   if (method === "cash" && profile.nationalCashReport.enabled && profile.nationalCashReport.thresholdEUR && amount >= profile.nationalCashReport.thresholdEUR) {
     await tx.report.create({
-      data: { firmId: ctx.firmId, matterId, type: "CASH", format: "draft", contentEnc: encryptField(ctx.firmId, JSON.stringify({ transactionId: t.id, amount, date })), euCoreVersion: EU_CORE_VERSION, countryProfileVersion: version },
+      data: { firmId: ctx.firmId, type: "CASH", format: "draft", contentEnc: encryptField(ctx.firmId, JSON.stringify({ transactionId: t.id, amount, date })), euCoreVersion: EU_CORE_VERSION, countryProfileVersion: version },
     });
     const due = cashReportDue(date, profile);
     if (due) {
-      await upsertTask(tx, { firmId: ctx.firmId, kind: "cash-report", objectType: matterId ? "Matter" : "Transaction", objectId: matterId ?? t.id, dueOn: due.due, article: due.article });
+      await upsertTask(tx, { firmId: ctx.firmId, kind: "cash-report", objectType: "Transaction", objectId: t.id, dueOn: due.due, article: due.article });
       messages.push(`Report it to your FIU by ${due.due} (${profile.nationalCashReport.deadlineWorkingDays} working days).`);
-    }
-  }
-
-  const category = (matter?.details as { goodsCategory?: GoodsCategory } | undefined)?.goodsCategory;
-  if (matterId && category) {
-    const total = Number((await tx.transaction.aggregate({ where: { matterId }, _sum: { amountEUR: true } }))._sum.amountEUR ?? 0);
-    const tr = thresholdReportRequired(category, total);
-    if (tr.required && (await tx.report.count({ where: { matterId, type: "THRESHOLD" } })) === 0) {
-      const rep = await tx.report.create({
-        data: { firmId: ctx.firmId, matterId, type: "THRESHOLD", format: "draft", contentEnc: encryptField(ctx.firmId, JSON.stringify({ category, total, date })), euCoreVersion: EU_CORE_VERSION, countryProfileVersion: version },
-      });
-      const due = thresholdReportDue(date, profile);
-      if (due) await upsertTask(tx, { firmId: ctx.firmId, kind: "threshold-report", objectType: "Matter", objectId: matterId, dueOn: due.due, article: "Art. 74" });
-      await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "Report", objectId: rep.id });
-      messages.push(tr.explanation!);
     }
   }
 

@@ -14,18 +14,10 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByRole("link", { name: "Add a client" }).waitFor();
   log("empty Transaction Monitoring page asks for a client first");
 
-  await p.goto(BASE + "/app/matters/new");
-  await p.getByLabel("Title *").fill("Sale of Vokiečių g. 3");
-  await p.locator("select[name=type]").selectOption("PROPERTY_SALE");
-  await p.getByLabel("Price (EUR)").fill("180000");
-  await p.getByRole("button", { name: "Create case" }).click();
-  await p.getByRole("heading", { name: "Sale of Vokiečių g. 3" }).waitFor();
-  await p.getByText("Add a party").click();
-  const d = p.locator("details", { hasText: "Add a party" });
-  await d.locator("select[name=role]").selectOption("BUYER");
-  await d.getByLabel("First names (all) *").fill("Jonas"); await d.getByLabel("Surname *").fill("Pirkėjas");
-  await d.getByRole("button", { name: "Add party" }).click();
-  await p.getByText("Party added.").first().waitFor();
+  await p.goto(BASE + "/app/clients/new");
+  await p.getByLabel("First names (all) *").fill("Jonas"); await p.getByLabel("Surname *").fill("Pirkėjas");
+  await p.getByRole("button", { name: "Create client" }).click();
+  await p.getByRole("heading", { name: "Jonas Pirkėjas" }).waitFor();
 
   // 1) An ordinary transfer: recorded, no flag
   await p.goto(BASE + "/app/transactions");

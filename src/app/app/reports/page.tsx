@@ -50,7 +50,7 @@ export default async function ToSendPage() {
                   <p className={`text-sm font-medium ${c?.overdue ? "text-red-700 dark:text-red-300" : c && c.days <= 2 ? "text-amber-700 dark:text-amber-300" : ""}`} data-testid="deadline">
                     {d.rule}{d.dueOn ? ` · by ${d.dueOn} (${c!.text})` : ""}
                   </p>
-                  {(r.caseId || r.matterId) && <Link className="text-xs text-accent underline" href={r.caseId ? `/app/cases/${r.caseId}` : `/app/matters/${r.matterId}`}>{r.caseId ? "Open suspicion" : "Open case"}</Link>}
+                  {(r.caseId || r.matterId) && <Link className="text-xs text-accent underline" href={r.caseId ? `/app/cases/${r.caseId}` : "/app/transactions"}>{r.caseId ? "Open suspicion" : "Open transactions"}</Link>}
                   <ReportBlock r={r} narrative={r.narrative} aiDrafted={r.aiDrafted} profile={profile} back="/app/reports" ai={ai} recipient={shortName(who.name) ?? RECIPIENT_LABEL[rec]} />
                 </div>
               );

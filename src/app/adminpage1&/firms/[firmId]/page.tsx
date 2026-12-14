@@ -185,7 +185,7 @@ export default async function Firm360({ params, searchParams }: { params: Promis
           <Tile label="Active users (30 d)" value={`${m.activeUsers30d} / ${m.users}`} />
         </Tiles>
         <Section title="Per month" note="Metadata only: counts of records, never their content.">
-          <Table head={["Month", "Clients", "Matters", "Screenings", "Paid checks", "Portal links sent", "Portal completed", "AI drafts"]} rows={rows.map((r) => [r.month, r.clients, r.matters, r.screenings, r.paidChecks, r.portalSent, r.portalSubmitted, r.aiCalls])} />
+          <Table head={["Month", "Clients", "Deals", "Screenings", "Paid checks", "Portal links sent", "Portal completed", "AI drafts"]} rows={rows.map((r) => [r.month, r.clients, r.matters, r.screenings, r.paidChecks, r.portalSent, r.portalSubmitted, r.aiCalls])} />
         </Section>
       </>
     );

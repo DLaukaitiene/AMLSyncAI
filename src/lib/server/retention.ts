@@ -89,9 +89,15 @@ export async function purgeParties(firmId: string, userId: string, partyIds: str
     // Identity-check sessions are also deleted at the provider (their copy of images, video and data).
     diditIds.push(...(await tx.diditSession.findMany({ where: { partyId: { in: ids } }, select: { diditSessionId: true } })).map((d) => d.diditSessionId));
     await tx.diditSession.deleteMany({ where: { partyId: { in: ids } } });
+    // Transactions and deals of these clients (older ones also go with their case below).
+    const txIds = (await tx.transaction.findMany({ where: { customerId: { in: ids } }, select: { id: true } })).map((t) => t.id);
+    const dealIds = (await tx.deal.findMany({ where: { clientId: { in: ids } }, select: { id: true } })).map((d) => d.id);
+    await tx.task.deleteMany({ where: { objectId: { in: [...txIds, ...dealIds] } } });
+    await tx.transaction.deleteMany({ where: { id: { in: txIds } } });
+    await tx.deal.deleteMany({ where: { id: { in: dealIds } } });
     await tx.party.deleteMany({ where: { id: { in: ids } } }); // cascades: links, matter roles, CDD files, risk, screening, extracts, IDV
 
-    // Matters left with no parties are deleted too.
+    // Old cases (matters) left with no parties are deleted too.
     for (const mId of new Set(matterIds)) {
       if ((await tx.matterParty.count({ where: { matterId: mId } })) === 0) {
         await tx.task.deleteMany({ where: { objectId: mId } });

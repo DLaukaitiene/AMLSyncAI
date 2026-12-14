@@ -181,7 +181,7 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
       { id: "contacts", heading: "Who to contact", blocks: [
         { p: `Compliance Officer: ${co}.${deputy ? ` When they are away: ${deputy} (Compliance Manager).` : ""} If you are unsure about anything in these procedures, ask before you act.` },
       ] },
-      { id: "new-client", heading: "1. New client or new case", blocks: steps([
+      { id: "new-client", heading: "1. New client or new deal", blocks: steps([
         "Create the client (or the case and each party) in AMLSync App with at least the name and email.",
         "Send the client the secure portal link, or enter the information yourself.",
         "Verify identity: national eID first; otherwise in person or remote document + NFC + liveness, with the reason recorded.",
@@ -205,7 +205,7 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
         ] },
       ] },
       { id: "transactions", heading: "3. Transactions", blocks: steps([
-        "Record each transaction on the case. AMLSync App flags when client checks are needed, including for linked transactions.",
+        "Record each transaction for the client. AMLSync App flags when client checks are needed, including for linked transactions.",
         `Refuse cash of ${cash} or more, including several smaller transactions that add up to it.`,
         "If a transaction doesn't fit what you know about the client, report it internally before going ahead.",
       ]) },

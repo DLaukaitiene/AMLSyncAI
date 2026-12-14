@@ -13,9 +13,9 @@ export const REGISTERS = [
   { id: "clients", pillar: "Clients", title: "Client Register", text: "Every client with type, status, risk level, date onboarded and next review." },
   { id: "risk", pillar: "Risk", title: "Risk Register", text: "All client risk assessments with score, calculated and final rating, override reason and date." },
   { id: "verifications", pillar: "Clients", title: "Identity Verification Register", text: "Every identity verification: person, method, provider and date." },
-  { id: "screening", pillar: "Monitoring", title: "Screening Alerts", text: "All possible matches for clients and staff, with how each was resolved." },
+  { id: "screening", pillar: "Monitoring", title: "Screening Matches", text: "All possible matches for clients and staff, with how each was resolved." },
   { id: "transactions", pillar: "Monitoring", title: "Transaction Log", text: "Every recorded transaction with method, flags, monitoring status and review reasons." },
-  { id: "matters", pillar: "Clients", title: "Cases Register", text: "Every case with type, sector, status and date opened." },
+  { id: "matters", pillar: "Clients", title: "Deals Register", text: "Every deal with client, price, expected period and date recorded." },
   { id: "suspicious", pillar: "Regulatory", title: "Suspicions", text: "Internal reports and FIU reports: dates, decision and submission reference. No case content." },
   { id: "training", pillar: "People", title: "Staff Training Register", text: "In-app training per staff member with due dates, plus external workshops and courses attended." },
   { id: "audit", pillar: "System", title: "Audit Trail", text: "Every recorded action: when, who, what and which fields changed (never the values)." },
@@ -60,14 +60,16 @@ export async function buildRegister(tx: Tx, id: RegisterId, only?: string[]): Pr
         ...staff.flatMap((s) => (s.matches as { listName: string; matchedName: string; score: number }[]).map((m) => [who(s.userId), "Staff", m.listName, m.matchedName, m.score, s.status, s.reviewNote ?? "", s.reviewedById ? who(s.reviewedById) : "", t(s.screenedAt), ""]))];
     }
     case "transactions": {
-      const ts = await tx.transaction.findMany({ orderBy: { date: "asc" }, include: { matter: { select: { title: true } }, deal: { select: { details: true } } } });
+      const ts = await tx.transaction.findMany({ orderBy: { date: "asc" }, include: { deal: { select: { details: true } } } });
       const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(ts.map((x) => x.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
       return [["Date", "Client", "Deal", "Amount EUR", "Method", "From country", "Third-party payer", "Description", "Status", "Flags", "Review", "Reviewed by"],
-        ...ts.map((x) => [d(x.date), names.get(x.customerId) ?? "", x.deal ? x.deal.details || "Combined" : x.matter?.title ?? "", Number(x.amountEUR), x.method, x.fromCountry ?? "", x.thirdPartyPayer ? "yes" : "", x.description ?? "", x.monitorStatus, normalizeFlags(x.flags).map((f) => `${f.rule}: ${f.message}`).join(" "), x.reviewNote ?? "", x.reviewedById ? who(x.reviewedById) : ""])];
+        ...ts.map((x) => [d(x.date), names.get(x.customerId) ?? "", x.deal ? x.deal.details || "Linked" : "", Number(x.amountEUR), x.method, x.fromCountry ?? "", x.thirdPartyPayer ? "yes" : "", x.description ?? "", x.monitorStatus, normalizeFlags(x.flags).map((f) => `${f.rule}: ${f.message}`).join(" "), x.reviewNote ?? "", x.reviewedById ? who(x.reviewedById) : ""])];
     }
     case "matters": {
-      const ms = await tx.matter.findMany({ orderBy: { createdAt: "asc" } });
-      return [["Case", "Type", "Sector", "Status", "Opened"], ...ms.map((m) => [m.title, m.type, m.sector, m.status, d(m.createdAt)])];
+      const ds = await tx.deal.findMany({ orderBy: { createdAt: "asc" } });
+      const dealNames = new Map((await tx.party.findMany({ where: { id: { in: ds.map((x) => x.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
+      return [["Deal", "Client", "Price (EUR)", "Expected", "Recorded"], ...ds.map((x) => [x.details || "Linked transactions", dealNames.get(x.clientId) ?? "", x.priceEUR ? Number(x.priceEUR) : "",
+        x.ongoing ? `ongoing from ${x.expectedFrom ? d(x.expectedFrom) : ""}` : x.expectedFrom && x.expectedTo ? `${d(x.expectedFrom)} to ${d(x.expectedTo)}` : "", d(x.createdAt)])];
     }
     case "suspicious": {
       const cs = await tx.case.findMany({ orderBy: { createdAt: "asc" }, include: { reports: true } });

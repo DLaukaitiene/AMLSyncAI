@@ -22,7 +22,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
     if (!c) return null;
     const content = readContent(s.firm.id, c);
     const parties = await tx.party.findMany({ where: { id: { in: c.partyIds } }, include: { cddFiles: { select: { id: true, role: true } } } });
-    const matters = await tx.matter.findMany({ where: { id: { in: c.matterIds } }, select: { id: true, title: true } });
+    const txs = await tx.transaction.findMany({ where: { caseId }, select: { id: true, date: true, amountEUR: true, customerId: true }, orderBy: { date: "asc" } });
     const reports = (await tx.report.findMany({ where: { caseId }, orderBy: { createdAt: "asc" } })).map((r) => ({
       ...r, ...(({ narrative, aiDrafted }) => ({ narrative, aiDrafted }))(JSON.parse(decryptField(s.firm.id, r.contentEnc)) as { narrative?: string; aiDrafted?: boolean }),
     }));
@@ -30,10 +30,10 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id } });
     const ai = await aiForFirm(tx, s.firm.id);
     const { profile } = await currentProfile(tx, s.firm.id);
-    return { c, content, parties, matters, reports, users, firm, profile, ai };
+    return { c, content, parties, txs, reports, users, firm, profile, ai };
   });
   if (!data) notFound();
-  const { c, content, parties, matters, reports, users, firm, profile } = data;
+  const { c, content, parties, txs, reports, users, firm, profile } = data;
   const today = toIsoDate(new Date());
   const holdActive = c.holdEndsOn && !c.fiuInstruction && toIsoDate(c.holdEndsOn) > today;
 
@@ -64,7 +64,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
             <span key={p.id}>{i > 0 && ", "}{p.cddFiles[0] ? <Link className="text-accent underline" href={`/app/clients/${p.cddFiles[0].id}`}>{p.displayName}</Link> : p.displayName}</span>
           ))}</p>
         )}
-        {matters.length > 0 && <p>Cases: {matters.map((m) => <Link key={m.id} className="text-accent underline" href={`/app/matters/${m.id}`}>{m.title}</Link>)}</p>}
+        {txs.length > 0 && <p>Transactions: {txs.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link className="text-accent underline" href={`/app/transactions?client=${t.customerId}`}>€{Number(t.amountEUR).toLocaleString("en")} on {toIsoDate(t.date)}</Link></span>)}</p>}
         {content.summary && <p><strong>What happened:</strong> {content.summary}</p>}
         {content.details && <p><strong>Why suspicious:</strong> {content.details}</p>}
         {content.amountEUR ? <p><strong>Amount:</strong> €{content.amountEUR.toLocaleString("en")}</p> : null}
@@ -102,9 +102,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
                 </p>
               )}
             </fieldset>
-            {c.matterIds.length > 0 && (
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked /> Hold the related transaction</label>
-            )}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked={txs.length > 0} /> Hold the client&apos;s transactions for now</label>
             <Field label="Reasons" name="reasons" required hint="Kept for the supervisor, whatever the decision." />
             <Submit>Record decision</Submit>
           </ActionForm>

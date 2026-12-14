@@ -78,12 +78,12 @@ export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: Re
  */
 export async function raiseFromTransaction(tx: Tx, ctx: Ctx, id: string, note: string) {
   if (!note.trim()) throw new Error("Describe what makes this suspicious.");
-  const t = await tx.transaction.findUniqueOrThrow({ where: { id }, include: { matter: { select: { title: true } } } });
+  const t = await tx.transaction.findUniqueOrThrow({ where: { id }, include: { deal: { select: { details: true } } } });
   const party = await tx.party.findUnique({ where: { id: t.customerId }, select: { displayName: true } });
   const flags = normalizeFlags(t.flags);
   const caseId = await raiseSuspicion(tx, ctx, {
-    partyIds: [t.customerId], matterIds: t.matterId ? [t.matterId] : [],
-    summary: `Transaction of €${Number(t.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(t.date)} (${t.method}) — ${t.matter?.title ?? party?.displayName ?? "client"}`,
+    partyIds: [t.customerId], matterIds: [],
+    summary: `Transaction of €${Number(t.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(t.date)} (${t.method}) — ${party?.displayName ?? "client"}${t.deal?.details ? `, ${t.deal.details}` : ""}`,
     details: [note.trim(), flags.length ? `Flags: ${flags.map((f) => `${f.rule} ${f.message}`).join("; ")}` : "", t.description ? `Description: ${t.description}` : ""].filter(Boolean).join("\n"),
     attempted: false, amountEUR: Number(t.amountEUR),
   });

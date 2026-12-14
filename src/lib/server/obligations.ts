@@ -91,7 +91,7 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     openAlerts: (await tx.screeningResult.count({ where: { decision: "PENDING" } })) + (await tx.staffScreening.count({ where: { status: "possible-match" } })),
     highRiskOrPepAwaitingApproval: awaiting,
     highRiskTotal: high.length,
-    openMatters: await tx.matter.count({ where: { status: { in: ["OPEN", "ON_HOLD"] } } }),
+    deals: await tx.deal.count(),
     flaggedTransactions: await tx.transaction.count({ where: NEEDS_REVIEW_WHERE }),
     overdueReviews: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn < now).length,
     reviewsDue30: accepted.filter((f) => f.nextRefreshOn && f.nextRefreshOn >= now && f.nextRefreshOn <= in30).length,

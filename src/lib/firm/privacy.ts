@@ -48,7 +48,7 @@ export function dpiaDoc(i: PrivacyInput, version: number, date: string): Generat
       { id: "description", heading: "1. Description of the processing", blocks: [{ p: "Customer due diligence, screening, risk assessment, monitoring, suspicion reporting and record-keeping as required by AMLR, using AMLSync App as processor." }] },
       { id: "necessity", heading: "2. Necessity and proportionality", blocks: [{ list: [
         "Legal basis: legal obligation (GDPR Art. 6(1)(c)); criminal-offence data only as permitted by AMLR Art. 76 and national law.",
-        "Data minimisation: only the AMLR / CDD RTS data set is collected; screening is limited to parties linked to a matter.",
+        "Data minimisation: only the AMLR / CDD RTS data set is collected; screening is limited to clients and the people linked to them.",
         "Retention: deleted after the AMLR retention period unless under legal hold; the audit log keeps no identifiable data.",
         "No commercial reuse; no use of data to train AI models.",
       ] }] },

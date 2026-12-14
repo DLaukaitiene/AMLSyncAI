@@ -234,8 +234,7 @@ export async function loadClientFile(tx: Tx, firmId: string, cddFileId: string, 
   const channel: DeliveryChannel = !lastVerification
     ? "remote-document"
     : lastVerification.method === "IN_PERSON" ? "face-to-face" : lastVerification.method === "EID" ? "remote-eid" : "remote-document";
-  const matterIds = (await tx.matterParty.findMany({ where: { partyId: party.id }, select: { matterId: true } })).map((m) => m.matterId);
-  const usesCash = (await tx.transaction.count({ where: { matterId: { in: matterIds }, method: "cash" } })) > 0;
+  const usesCash = (await tx.transaction.count({ where: { customerId: party.id, method: "cash" } })) > 0;
 
   const risk = scoreClientRisk(
     {

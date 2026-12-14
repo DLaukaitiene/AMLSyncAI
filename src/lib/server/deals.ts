@@ -127,6 +127,26 @@ export async function updateDeal(tx: Tx, ctx: Ctx, id: string, d: Omit<DealInput
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "Deal", objectId: id });
 }
 
+/**
+ * Compares a new deal with what we know about an accepted client (earlier deal prices,
+ * source of funds). A mismatch creates a review task; returns the reasons, or null.
+ */
+export async function compareDealWithProfile(tx: Tx, firmId: string, dealId: string): Promise<string | null> {
+  const deal = await tx.deal.findUniqueOrThrow({ where: { id: dealId } });
+  const price = Number(deal.priceEUR ?? 0);
+  if (!price) return null;
+  if (!(await tx.cddFile.count({ where: { partyId: deal.clientId, status: { in: ["COMPLETE", "SDD", "EDD"] } } }))) return null;
+  const earlier = await tx.deal.findMany({ where: { clientId: deal.clientId, id: { not: dealId }, priceEUR: { not: null } }, select: { priceEUR: true } });
+  const max = Math.max(0, ...earlier.map((e) => Number(e.priceEUR)));
+  const reasons: string[] = [];
+  if (max > 0 && price > 2 * max) reasons.push(`price €${price.toLocaleString("en")} is more than twice the client's largest earlier deal (€${max.toLocaleString("en")})`);
+  const party = await tx.party.findUniqueOrThrow({ where: { id: deal.clientId } });
+  if (price >= 100_000 && !(party.details as { sourceOfFunds?: string } | null)?.sourceOfFunds) reasons.push("large deal and no source of funds on file");
+  if (!reasons.length) return null;
+  await upsertTask(tx, { firmId, kind: "matter-review", objectType: "Deal", objectId: dealId, dueOn: toIsoDate(new Date()), article: "Art. 26" });
+  return reasons.join("; ") + ".";
+}
+
 /** Deletes a deal; its transactions stay, no longer combined. */
 export async function deleteDeal(tx: Tx, ctx: Ctx, id: string) {
   const ids = (await tx.transaction.findMany({ where: { dealId: id }, select: { id: true } })).map((t) => t.id);

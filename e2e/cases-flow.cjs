@@ -26,22 +26,22 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await q.getByTestId("recovery-codes").waitFor(); await q.getByRole("link", { name: /continue/ }).click();
   await q.getByRole("heading", { name: "Dashboard" }).waitFor();
 
-  // Matter with buyer and seller
-  await q.goto(BASE + "/app/matters/new");
-  await q.getByLabel("Title *").fill("Sale of Pilies g. 5");
-  await q.locator("select[name=type]").selectOption("PROPERTY_SALE");
-  await q.getByLabel("Price (EUR)").fill("420000");
-  await q.getByRole("button", { name: "Create case" }).click();
-  await q.getByRole("heading", { name: "Sale of Pilies g. 5" }).waitFor();
-  const matterUrl = q.url();
-  for (const [role, f, l] of [["BUYER", "Marius", "Pirkėjas"], ["SELLER", "Ona", "Pardavėja"]]) {
-    await q.getByText("Add a party").click();
-    const d = q.locator("details", { hasText: "Add a party" });
-    await d.locator("select[name=role]").selectOption(role);
-    await d.getByLabel("First names (all) *").fill(f); await d.getByLabel("Surname *").fill(l);
-    await d.getByRole("button", { name: "Add party" }).click();
-    await q.getByText("Party added.").first().waitFor(); await q.reload();
-  }
+  // A client (the buyer)
+  await q.goto(BASE + "/app/clients/new");
+  await q.getByLabel("First names (all) *").fill("Marius"); await q.getByLabel("Surname *").fill("Pirkėjas");
+  await q.getByRole("button", { name: "Create client" }).click();
+  await q.getByRole("heading", { name: "Marius Pirkėjas" }).waitFor();
+  const clientUrl = q.url();
+  const logTx = async (amount) => {
+    await q.goto(BASE + "/app/transactions?log=1#log");
+    const box = q.locator("details", { hasText: "Log Transaction" });
+    if ((await box.getAttribute("open")) === null) await box.locator("summary").click();
+    await box.locator("select[name=customerId]").selectOption({ label: "Marius Pirkėjas" });
+    await box.getByLabel("Amount", { exact: true }).fill(String(amount));
+    await box.getByRole("button", { name: "Record Transaction" }).click();
+    return box.locator("[role=alert], [role=status]").first().innerText();
+  };
+  await q.goto(clientUrl);
 
   // Staff raises a suspicion, then can't see it
   await q.getByText("Report a suspicion to the Compliance Officer").click();
@@ -55,9 +55,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   if ((await q.goto(BASE + "/app/cases")).status() !== 404) throw new Error("staff can open cases");
   if ((await q.goto(BASE + "/app/reports")).status() !== 404) throw new Error("staff can open reports");
   log("staff can't open Cases or Reports afterwards (404)");
-  await q.goto(matterUrl);
-  const buyerFile = await q.getByRole("link", { name: "CDD in progress" }).first().getAttribute("href");
-  await q.goto(BASE + buyerFile);
+  await q.goto(clientUrl);
   await q.getByText(/tipping-off is prohibited/).waitFor();
   log("client file shows the tipping-off warning, not the case");
 
@@ -67,6 +65,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.waitForURL(/\/app\/cases\/[0-9a-f-]{36}$/);
   await p.getByText("Buyer wants to pay €200,000").first().waitFor();
   await p.getByRole("radio", { name: "Report to the FIU" }).check();
+  await p.getByLabel("Hold the client's transactions for now").check();
   await p.getByLabel("Reasons *").fill("Cash via an unrelated third person with no explanation of source; buyer evasive. Grounds for suspicion.");
   await submit(p, "Record decision", /Held until \d{4}-\d{2}-\d{2}/);
   log("CO decision recorded:", await p.getByText(/Held until/).first().innerText());
@@ -75,13 +74,9 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   if (!/Suspicion formed \(decision to report\)\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/.test(times)) throw new Error("locked suspicion time missing: " + times);
   log("suspicion-formed time recorded and shown as locked");
 
-  await q.goto(matterUrl);
-  await q.getByText(/Transaction on hold pending FIU/).waitFor();
-  log("matter shows the hold");
-  await p.goto(matterUrl);
-  await p.getByLabel("Override reason (Compliance Officer)").last().fill("Client insists on completing today");
-  await submit(p, "Mark case completed", /Cannot be overridden/);
-  log("hold can't be overridden");
+  const held = await logTx(5000);
+  if (!/transactions are on hold after a report to the FIU/.test(held)) throw new Error("no hold warning: " + held);
+  log("logging a transaction for the client shows the hold");
 
   // STR: export; submitted blocked until FIU channel set
   await p.goto(caseUrl);
@@ -110,8 +105,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   // FIU says proceed → hold lifted
   await p.getByLabel("How and when the FIU instructed you *").fill("Phone call from FNTT analyst, 14:10");
   await submit(p, "Record FIU instruction", "The FIU allowed the transaction to proceed.");
-  await q.goto(matterUrl);
-  if (await q.getByText(/Transaction on hold pending FIU/).count()) throw new Error("hold not lifted");
+  if (/on hold/.test(await logTx(5000))) throw new Error("hold not lifted");
   log("FIU 'proceed' lifts the hold");
 
   // FIU request with 2-working-day deadline (received Friday)
@@ -127,7 +121,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.getByText("FIU request").first().waitFor();
 
   // A "no report" decision is kept
-  await q.goto(matterUrl);
+  await q.goto(clientUrl);
   await q.getByText("Report a suspicion to the Compliance Officer").click();
   await q.getByLabel("What happened? *").fill("Seller asked to be paid to a relative's account");
   await q.getByLabel("Why does it seem suspicious? *").fill("Transaction to a third party account");

@@ -114,7 +114,7 @@ export async function firmUsage(firmId: string, months = 6) {
     const w = { firmId, createdAt: { gte: from, lt: to } };
     const [clients, matters, screenings, paidChecks, portalSent, portalSubmitted, aiCalls] = await Promise.all([
       adminDb.cddFile.count({ where: { ...w, role: "CLIENT" } }),
-      adminDb.matter.count({ where: w }),
+      adminDb.deal.count({ where: w }),
       adminDb.screeningEvent.count({ where: w }),
       adminDb.creditEntry.count({ where: { ...w, kind: "charge" } }),
       adminDb.portalLink.count({ where: w }),

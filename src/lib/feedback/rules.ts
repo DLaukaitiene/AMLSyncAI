@@ -56,7 +56,7 @@ export function statusChangeProblem(status: Status, reason?: string, releaseNote
 /** Module pre-filled from the screen the user was on. */
 export function moduleFromPath(path: string): string {
   const map: [RegExp, string][] = [
-    [/^\/app\/clients/, "Clients and CDD"], [/^\/app\/matters/, "Matters"], [/^\/app\/remediation/, "Back-book"], [/^\/app\/calendar/, "Compliance Calendar"],
+    [/^\/app\/clients/, "Clients and CDD"], [/^\/app\/deals/, "Deals"], [/^\/app\/remediation/, "Back-book"], [/^\/app\/calendar/, "Compliance Calendar"],
     [/^\/app\/cases|^\/app\/reports/, "Reporting"], [/^\/app\/firm\/risk/, "Business Risk Assessment"], [/^\/app\/firm\/policies/, "Policy Builder"], [/^\/app\/firm/, "Firm and governance"],
     [/^\/app\/settings\/country/, "Country Profile"], [/^\/app\/settings\/screening/, "Screening"], [/^\/app\/team|^\/app\/security/, "Users and security"], [/^\/app\/records/, "Records"],
   ];

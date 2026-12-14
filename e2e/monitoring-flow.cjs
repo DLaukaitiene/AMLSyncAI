@@ -71,23 +71,21 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await submit(p, "Accept client", /Cannot be overridden/);
   log("Russia rule pack: service to a Russian-established entity blocked, override refused");
 
-  // Per-matter monitoring
-  const matter = async (title, price) => {
-    await p.goto(BASE + "/app/matters/new");
-    await p.getByLabel("Title *").fill(title);
-    await p.getByLabel("Price (EUR)").fill(String(price));
-    await p.getByRole("button", { name: "Create case" }).click();
-    await p.getByRole("heading", { name: title }).waitFor();
-    await p.getByText("Add a party").click();
-    const d = p.locator("details", { hasText: "Add a party" });
-    await d.locator("select[name=existingPartyId]").selectOption({ label: "Rūta Klientė" });
-    await d.getByRole("button", { name: "Add party" }).click();
-    return p.getByText(/Party added\./).first().innerText();
+  // Per-deal monitoring
+  const deal = async (title, price) => {
+    await p.goto(BASE + "/app/deals");
+    const box = p.getByTestId("new-deal");
+    if ((await box.getAttribute("open")) === null) await box.locator("summary").click();
+    await box.locator("select[name=clientId]").selectOption({ label: "Rūta Klientė" });
+    await box.getByLabel("Deal details").fill(title);
+    await box.getByLabel("Price (EUR, optional)").fill(String(price));
+    await box.getByRole("button", { name: "Record deal" }).click();
+    return box.getByText(/Deal recorded\./).first().innerText();
   };
-  await matter("2026 tax return", 2000);
-  const msg = await matter("Advice on sale of company", 250000);
-  if (!/Review needed: value €250,000 is more than twice/.test(msg)) throw new Error("no review: " + msg);
-  log("new matter far above the client's profile → review:", msg);
+  await deal("2026 tax return", 2000);
+  const msg = await deal("Advice on sale of company", 250000);
+  if (!/Review needed: price €250,000 is more than twice/.test(msg)) throw new Error("no review: " + msg);
+  log("new deal far above the client's earlier deals → review:", msg);
 
   // Screening limits (Solo plan: 5 per minute, 30 per day, 100 per month)
   const firmId = sql(`SELECT id FROM "Firm" WHERE name = 'Stebėsena UAB'`);

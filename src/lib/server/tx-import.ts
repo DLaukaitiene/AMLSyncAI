@@ -18,10 +18,10 @@ export interface PreviewRow {
   error?: string;
   note?: string; // e.g. the name in the file differs from the client's name
   clientName?: string;
-  matterTitle?: string; // existing case, or the general case that will be created
+  matterTitle?: string; // the deal the row joins
   amountEUR?: number;
   fxRate?: number | null;
-  data?: ParsedRow & { customerId: string; matterId: string | null; dealId?: string | null };
+  data?: ParsedRow & { customerId: string; matterId?: string | null; dealId?: string | null };
   flags?: MonitoringFlag[];
 }
 
@@ -85,7 +85,6 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       if (reg) add(String(reg), v);
     }
     const dealRows = await tx.deal.findMany({ select: { id: true, clientId: true, details: true } });
-    const matters = await tx.matterParty.findMany({ select: { partyId: true, matterId: true, matter: { select: { title: true } } } });
     const existingExt = new Set((await tx.transaction.findMany({ where: { externalId: { not: null } }, select: { externalId: true } })).map((t) => norm(t.externalId!)));
     const seenExt = new Set<string>(), seenKeys = new Set<string>();
     const contexts = new Map<string, Awaited<ReturnType<typeof ruleContextFor>>>();
@@ -99,13 +98,11 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       if (!hits.length) { out.push({ line, raw, status: "error", error: `Row ${line}: client code ${r.clientCode} not found — add the client first or fix the code.` }); continue; }
       if (hits.length > 1) { out.push({ line, raw, status: "error", error: `Row ${line}: client code ${r.clientCode} matches ${hits.length} clients — use the client's ID from AMLSync instead.` }); continue; }
       const client = hits[0];
-      let matterId: string | null = null, matterTitle: string | undefined;
+      let matterTitle: string | undefined;
       let dealId: string | null = null;
       if (r.matterRef) {
         const deal = dealRows.find((x) => x.clientId === client.partyId && norm(x.details) === norm(r.matterRef));
-        const m = matters.filter((x) => x.partyId === client.partyId && norm(x.matter.title) === norm(r.matterRef));
         if (deal) { dealId = deal.id; matterTitle = deal.details; }
-        else if (m.length) { matterId = m[0].matterId; matterTitle = m[0].matter.title; }
         else { out.push({ line, raw, status: "error", error: `Row ${line}: deal "${r.matterRef}" not found for ${client.name} — check the name or leave the deal column empty.` }); continue; }
       }
       let fx = r.fxRate;
@@ -132,7 +129,7 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       const earlier = fileHistory.get(client.partyId) ?? [];
       const flags = runRules(rt, { ...base, history: [...base.history, ...earlier] });
       fileHistory.set(client.partyId, [...earlier, rt]);
-      out.push({ line, raw, status: "ok", note, clientName: client.name, matterTitle, amountEUR, fxRate: fx, flags, data: { ...r, fxRate: fx, customerId: client.partyId, matterId, dealId } });
+      out.push({ line, raw, status: "ok", note, clientName: client.name, matterTitle, amountEUR, fxRate: fx, flags, data: { ...r, fxRate: fx, customerId: client.partyId, dealId } });
     }
     const batch = await tx.txImportBatch.create({
       data: { firmId: ctx.firmId, fileName: fileName.slice(0, 200), rows: out as unknown as Prisma.InputJsonValue, createdById: ctx.userId,

@@ -154,35 +154,21 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   // ---------------- Jewellery trader: supplier CDD, linked transactions, cash cap ----------------
   const { p: q } = await signupFirm(b, { code: process.env.CODE2, company: "Auksas UAB", email: "owner@auksas.lt", sector: "HVG_TRADER" });
   q.on("pageerror", (e) => errors.push(e.message));
-  await q.goto(BASE + "/app/matters/new");
-  await q.getByLabel("Title *").fill("Rolex sale");
-  await q.locator("select[name=type]").selectOption("GOODS_SALE");
-  await q.locator("select[name=goodsCategory]").selectOption("jewellery-watches");
-  await q.getByRole("button", { name: "Create case" }).click();
-  await q.getByRole("heading", { name: "Rolex sale" }).waitFor();
-  const addParty = async (role, first, last) => {
-    await q.getByText("Add a party").click();
-    const f = q.locator("details", { hasText: "Add a party" });
-    await f.locator("select[name=role]").selectOption(role);
-    await f.getByLabel("First names (all) *").fill(first);
-    await f.getByLabel("Surname *").fill(last);
-    await f.getByRole("button", { name: "Add party" }).click();
-    await q.getByText("Party added.").first().waitFor();
-    await q.reload();
-  };
-  await addParty("CLIENT", "Jonas", "Pirkėjas");
-  let open = await q.locator("section", { hasText: "Open before completion" }).innerText();
-  if (!/Add the supplier/.test(open)) throw new Error("supplier gate missing: " + open);
-  log("goods sale requires supplier CDD");
-  await addParty("SUPPLIER", "Sigitas", "Tiekėjas");
+  await q.goto(BASE + "/app/clients/new");
+  await q.getByLabel("First names (all) *").fill("Jonas"); await q.getByLabel("Surname *").fill("Pirkėjas");
+  await q.getByRole("button", { name: "Create client" }).click();
+  await q.getByRole("heading", { name: "Jonas Pirkėjas" }).waitFor();
 
   const pay = async (date, amount, method) => {
-    const f = q.locator("form", { hasText: "Paid by" });
-    await f.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas (client)" });
+    await q.goto(BASE + "/app/transactions?log=1#log");
+    const f = q.locator("details", { hasText: "Log Transaction" });
+    if ((await f.getAttribute("open")) === null) await f.locator("summary").click();
+    await f.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
     await f.getByLabel("Date").fill(date);
-    await f.getByLabel("Amount (EUR)").fill(String(amount));
+    await f.getByLabel("Amount", { exact: true }).fill(String(amount));
     await f.locator("select[name=method]").selectOption(method);
-    await f.getByRole("button", { name: "Record" }).click();
+    await f.locator("input[name=occasional]").check();
+    await f.getByRole("button", { name: "Record Transaction" }).click();
   };
   await pay("2027-08-01", 4000, "bank-transfer"); await q.getByText(/Needs review: Transaction for a client whose KYC isn.t complete/).first().waitFor(); await q.reload();
   await pay("2027-08-10", 4000, "bank-transfer"); await q.getByText(/Needs review/).first().waitFor(); await q.reload();
@@ -194,9 +180,6 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await q.reload();
   await pay("2027-08-21", 3000, "cash"); await q.getByText(/Cash transactions of €3,000 reach the €3,000 identification threshold/).first().waitFor();
   log("cash €3,000 triggers identification (Art. 19(4))");
-  await q.reload();
-  await submit(q, "Mark case completed", "Not yet:");
-  log("matter can't complete while CDD is open");
 
   console.log("page errors:", errors);
   await b.close();

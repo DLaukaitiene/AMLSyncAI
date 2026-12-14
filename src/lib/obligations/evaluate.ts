@@ -27,7 +27,7 @@ export interface ObligationInput {
   openAlerts: number; // client + staff possible matches
   highRiskOrPepAwaitingApproval: number;
   highRiskTotal: number;
-  openMatters: number;
+  deals: number;
   flaggedTransactions: number;
   overdueReviews: number;
   reviewsDue30: number;
@@ -81,7 +81,7 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
     "high-risk": i.highRiskOrPepAwaitingApproval ? s("high-risk", "todo", `${n(i.highRiskOrPepAwaitingApproval, "high-risk or PEP client")} without senior management approval.`)
       : s("high-risk", "done", i.highRiskTotal ? `${n(i.highRiskTotal, "high-risk client")}, all approved.` : "No high-risk clients."),
     deals: i.flaggedTransactions ? s("deals", "overdue", `${n(i.flaggedTransactions, "flagged transaction")} to review.`)
-      : s("deals", "done", i.openMatters ? `${n(i.openMatters, "open case")}; no flagged transactions.` : "Record your next deal as a case."),
+      : s("deals", "done", i.deals ? `${n(i.deals, "deal")} recorded; no transactions need review.` : "No transactions need review."),
     reviews: i.overdueReviews ? s("reviews", "overdue", `${n(i.overdueReviews, "client review")} overdue.`)
       : i.reviewsDue30 ? s("reviews", "todo", `${n(i.reviewsDue30, "review")} due in the next 30 days.`)
       : s("reviews", "done", "No reviews due."),

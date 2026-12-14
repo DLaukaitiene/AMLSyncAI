@@ -30,16 +30,13 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await v.getByRole("radio", { name: "Report to the FIU" }).check();
   await v.getByLabel("Reasons *").fill("Unexplained third-party cash, grounds for suspicion established.");
   await submit(v, "Record decision", /Decision|Investigation · decided/);
-  await v.goto(BASE + "/app/matters/new"); await v.getByLabel("Title *").fill("Victim matter"); await v.getByRole("button", { name: "Create case" }).click();
-  await v.getByRole("heading", { name: "Victim matter" }).waitFor();
-  const matterUrl = v.url();
   await v.goto(BASE + "/app/firm/policies"); await generateProgram(v, /Draft: AML\/CTF policy v1/);
   await v.goto(BASE + "/app/firm/risk-assessment"); await v.getByText("Step 1 of 7 · Data check").waitFor();
   await v.goto(BASE + "/app/feature-requests/new"); await v.getByLabel("Title *").fill("Victim feature idea"); await v.getByLabel("Explain the feature. What problem does it solve? *").fill("Something long enough here."); await v.getByRole("button", { name: "Submit request" }).click(); await v.waitForURL(/feature-requests\/[0-9a-f-]{36}$/);
 
   const firmB = sql(`SELECT id FROM "Firm" WHERE name = 'Victim Firm UAB'`);
   const ids = {
-    file: fileUrl.split("/").pop(), matter: matterUrl.split("/").pop(), case: caseId,
+    file: fileUrl.split("/").pop(), case: caseId,
     doc: sql(`SELECT id FROM "Document" WHERE "firmId" = '${firmB}' LIMIT 1`),
     report: sql(`SELECT id FROM "Report" WHERE "firmId" = '${firmB}' LIMIT 1`),
     policy: sql(`SELECT id FROM "PolicyDocument" WHERE "firmId" = '${firmB}' LIMIT 1`),
@@ -50,7 +47,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   // Firm A (attacker): Owner + Compliance Officer with fresh MFA
   const { p: a } = await signupFirm(b, { code: process.env.CODE2, company: "Attacker Firm UAB", email: "owner@attacker.lt", sector: "ACCOUNTANT" });
   const targets = [
-    `/app/clients/${ids.file}`, `/app/matters/${ids.matter}`, `/app/cases/${ids.case}`,
+    `/app/clients/${ids.file}`, `/app/cases/${ids.case}`,
     `/api/files/${ids.doc}`, `/api/reports/${ids.report}`, `/api/docs/policy/${ids.policy}`, `/api/docs/risk-assessment/${ids.ra}`,
     `/api/supervisor-file/client/${ids.file}`, `/api/explain/${ids.file}`,
     // past the download confirmation too
@@ -59,19 +56,19 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   for (const t of targets) {
     const r = await a.request.get(BASE + t, { maxRedirects: 0 });
     const body = await r.text();
-    if (r.status() === 200 || /Victimclient|Victim matter|Cash from an unknown/.test(body)) throw new Error(`LEAK ${t}: ${r.status()}`);
+    if (r.status() === 200 || /Victimclient|Cash from an unknown/.test(body)) throw new Error(`LEAK ${t}: ${r.status()}`);
   }
   log(`firm A gets nothing from firm B on ${targets.length} id-based pages/routes (all 404)`);
   const fr = await a.request.get(BASE + "/app/feature-requests");
   if (/Victim Firm/.test(await fr.text())) throw new Error("feature request firm name leaked");
-  const lists = ["/app/clients", "/app/matters", "/app/cases", "/app/reports", "/app/calendar", "/app/records", "/app/remediation", "/app/security", "/app/identity-verification", "/app/risk-assessments", "/app/monitoring-alerts", "/app/audit-trail", "/app/transactions", "/app/firm/documents", "/app/team/training-register"];
-  for (const t of lists) if (/Victimclient|Victim matter|Victim Firm/.test(await (await a.request.get(BASE + t)).text())) throw new Error("list leak " + t);
+  const lists = ["/app/clients", "/app/deals", "/app/cases", "/app/reports", "/app/calendar", "/app/records", "/app/remediation", "/app/security", "/app/identity-verification", "/app/risk-assessments", "/app/monitoring-alerts", "/app/audit-trail", "/app/transactions", "/app/firm/documents", "/app/team/training-register"];
+  for (const t of lists) if (/Victimclient|Victim Firm/.test(await (await a.request.get(BASE + t)).text())) throw new Error("list leak " + t);
   log(`and none of firm B's data appears in ${lists.length} list pages`);
 
   // Accessibility: WCAG 2.1 A/AA on the main screens (victim firm has data)
   const pages = [
     "/", "/login", "/signup", "/forgot", "/recover", "/security", "/subprocessors", "/pricing",
-    "/app", "/app/clients", "/app/clients/new", `/app/clients/${ids.file}`, "/app/matters", "/app/matters/new", `/app/matters/${ids.matter}`,
+    "/app", "/app/clients", "/app/clients/new", `/app/clients/${ids.file}`, "/app/deals",
     "/app/remediation", "/app/calendar", `/app/cases`, `/app/cases/${ids.case}`, "/app/reports", "/app/settings/company-profile", "/app/firm/risk-assessment", "/app/firm/policies",
     "/app/firm/governance", "/app/firm/training", "/app/firm/privacy", "/app/settings/country-profile", "/app/settings/screening-lists", "/app/team",
     "/app/records", "/app/security", "/app/identity-verification", "/app/risk-assessments", "/app/monitoring-alerts", "/app/audit-trail", "/app/registers", "/app/inspection-pack", "/app/transactions", "/app/firm/documents", "/app/team/training-register", "/app/support", "/app/help/first-steps", "/app/feature-requests", "/app/feature-requests/new",

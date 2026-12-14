@@ -300,8 +300,6 @@ export async function decideMatchAction(fileId: string, resultId: string, _: Act
       });
       await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "Case", objectId: c.id });
       await ensureSanctionsNotice(tx, s.firm.id, c.id);
-      const matters = await tx.matterParty.findMany({ where: { partyId: r.partyId }, select: { matterId: true } });
-      await tx.matter.updateMany({ where: { id: { in: matters.map((m) => m.matterId) }, status: "OPEN" }, data: { status: "ON_HOLD" } });
     }
     await refresh(tx, s.firm.id, fileId);
   });

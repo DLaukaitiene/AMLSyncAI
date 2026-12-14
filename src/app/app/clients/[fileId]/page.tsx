@@ -85,7 +85,6 @@ const TABS = [
   { id: "risk", label: "Risk reports" },
   { id: "documents", label: "Documents" },
   { id: "transactions", label: "Transactions" },
-  { id: "matters", label: "Cases" },
   { id: "activity", label: "Activity" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -122,18 +121,18 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     const userIds = [...new Set(activity.map((a) => a.userId).filter((x): x is string => !!x))];
     const names = new Map((await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
     const riskHistory = await tx.clientRiskAssessment.findMany({ where: { cddFileId: fileId }, orderBy: { createdAt: "desc" }, take: 50 });
-    const matters = await tx.matterParty.findMany({ where: { partyId: cf.party.id }, include: { matter: { select: { id: true, title: true, status: true, type: true, createdAt: true } } } });
     const transactions = await tx.transaction.findMany({ where: { customerId: cf.party.id }, orderBy: { date: "desc" }, take: 100, include: { deal: { select: { id: true, details: true } } } });
     const aiOn = cf.party.kind !== "NATURAL" && (await aiForFirm(tx, s.firm.id));
-    return { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, matters, transactions, aiOn };
+    return { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, transactions, aiOn };
   });
   if (!data) notFound();
   const kybStatus = data.cf.party.kind !== "NATURAL" && diditEnabled() ? await kybSearchStatus(s.firm.id) : null;
   const pr = diditEnabled() ? await currentPricesOrNull() : null;
   const priceOf = (c: number | undefined) => (c === undefined ? "price updating" : formatEur(c));
   const kybCountryCode = String((data.cf.party.details as { countryOfCreation?: string }).countryOfCreation ?? s.firm.homeState).toUpperCase();
-  const { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, matters, transactions, aiOn } = data;
+  const { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, transactions, aiOn } = data;
   const flaggedTx = transactions.filter((t) => t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && normalizeFlags(t.flags).length > 0)).length;
+  const dealCount = new Set(transactions.map((t) => t.deal?.id).filter(Boolean)).size;
   const idvSessions = didit.filter((x) => x.kind === "idv" && x.partyId === cf.party.id);
   const kybSessions = didit.filter((x) => x.kind === "kyb" && x.partyId === cf.party.id);
   const mismatches = (cf.party.details as { idCheckMismatches?: string[] }).idCheckMismatches;
@@ -216,8 +215,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     { title: "Documents", href: goTo("documents"), state: `${documents.length}`, tone: "grey", lines: [
       lastLink ? `Secure link ${lastLink.status === "SUBMITTED" ? "filled in" : lastLink.status === "OPENED" ? "opened by the client" : lastLink.status === "SENT" ? "sent" : "withdrawn"}` : "No secure link sent",
     ] },
-    { title: "Cases & transactions", href: `/app/clients/${fileId}?tab=${transactions.length && !matters.length ? "transactions" : "matters"}`, state: flaggedTx ? `${flaggedTx} flagged` : `${matters.length + transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
-      `${matters.length} case${matters.length === 1 ? "" : "s"} · ${transactions.length} transaction${transactions.length === 1 ? "" : "s"}`,
+    { title: "Transactions", href: `/app/clients/${fileId}?tab=transactions`, state: flaggedTx ? `${flaggedTx} need review` : `${transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
+      `${transactions.length} transaction${transactions.length === 1 ? "" : "s"} · ${dealCount} deal${dealCount === 1 ? "" : "s"}`,
     ] },
   ];
 
@@ -259,7 +258,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <li key={t.id}>
               <Link href={t.id === "overview" ? `/app/clients/${fileId}` : `/app/clients/${fileId}?tab=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
                 className={`-mb-px inline-block border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-accent font-semibold text-foreground" : "border-transparent text-muted hover:text-foreground"}`}>
-                {t.label}{t.id === "documents" ? ` (${documents.length})` : t.id === "matters" ? ` (${matters.length})` : t.id === "transactions" ? (flaggedTx ? ` (${flaggedTx} flagged)` : ` (${transactions.length})`) : ""}
+                {t.label}{t.id === "documents" ? ` (${documents.length})` : t.id === "transactions" ? (flaggedTx ? ` (${flaggedTx} need review)` : ` (${transactions.length})`) : ""}
               </Link>
             </li>
           ))}
@@ -293,22 +292,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                     {normalizeFlags(t.flags).length > 0 && <span className="block text-xs text-red-800 dark:text-red-300">{normalizeFlags(t.flags).map((f) => f.message).join(" ")}</span>}
                   </span>
                   <Chip tone={t.monitorStatus === "flagged" ? "red" : t.monitorStatus === "investigated" ? "amber" : t.monitorStatus === "cleared" ? "green" : "grey"}>{t.monitorStatus === "flagged" ? "Flagged" : t.monitorStatus === "investigated" ? "Investigated" : t.monitorStatus === "cleared" ? "Reviewed" : t.monitorStatus === "clear" ? "No flags" : "To review"}</Chip>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {tab === "matters" && (
-        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
-          <div className="flex items-center justify-between"><h2 className="font-semibold">Cases</h2>{can(r, "client.edit") && <Link href="/app/matters/new" className="text-sm text-accent underline">New Case</Link>}</div>
-          {matters.length === 0 ? <p className="text-sm text-muted">No cases for this client yet.</p> : (
-            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-              {matters.map((m) => (
-                <li key={m.matter.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <Link href={`/app/matters/${m.matter.id}`} className="font-medium text-accent hover:underline">{m.matter.title}</Link>
-                  <span className="text-muted">{m.matter.status.toLowerCase().replace("_", " ")} · opened {m.matter.createdAt.toISOString().slice(0, 10)}</span>
                 </li>
               ))}
             </ul>

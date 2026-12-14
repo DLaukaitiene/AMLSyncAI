@@ -5,7 +5,7 @@ import { OBLIGATIONS, obligation } from "./catalog";
 const fresh: ObligationInput = {
   onePerson: true, complianceOfficer: null, responsibleManager: null, unassignedDuties: 14, riskAssessmentInForce: false, riskAssessmentReviewOverdue: false,
   policyInForce: false, policyReviewOverdue: false, countryProfileMissing: 4, clientsTotal: 0, clientsInProgress: 0, clientsStale: 0, openAlerts: 0,
-  highRiskOrPepAwaitingApproval: 0, highRiskTotal: 0, openMatters: 0, flaggedTransactions: 0, overdueReviews: 0, reviewsDue30: 0, internalReportsOpen: 0,
+  highRiskOrPepAwaitingApproval: 0, highRiskTotal: 0, deals: 0, flaggedTransactions: 0, overdueReviews: 0, reviewsDue30: 0, internalReportsOpen: 0,
   reportDrafts: 0, reportingOverdue: 0, trainingOverdue: 0, staffWithoutTraining: 1, declarationsToReview: 0, staffScreeningOpen: 0, whistleblowingUnacknowledged: 0,
   whistleblowingLate: 0, retentionDue: 0,
 };

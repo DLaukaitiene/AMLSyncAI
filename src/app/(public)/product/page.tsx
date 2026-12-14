@@ -16,7 +16,7 @@ const MODULES = [
   { icon: Network, title: "Ownership and beneficial owners", text: "Draw the structure once, through holdings and trusts. The app finds everyone with 25% or more or other control, and checks it against the company register." },
   { icon: ShieldCheck, title: "Sanctions and PEP screening", text: "Everyone in the structure is screened against EU and UN lists, and re-checked whenever the lists change." },
   { icon: AlertTriangle, title: "Risk scoring and approvals", text: "A clear, explainable risk score. High-risk and PEP clients go to enhanced checks and need a manager's approval before you accept them." },
-  { icon: Building2, title: "Matters and transactions", text: "Property deals, sales and other matters with all their parties. Red-flag rules catch cash, split transactions and unusual payers." },
+  { icon: Building2, title: "Deals and transactions", text: "Record each transaction for the client and link the ones that belong to one deal. Red-flag rules catch cash, split transactions and unusual payers." },
   { icon: BookOpenCheck, title: "Suspicion reporting", text: "Staff raise concerns; the compliance officer decides and drafts the report for the FIU. Requests from the FIU are tracked against the deadline." },
   { icon: CalendarClock, title: "Firm compliance", text: "Business Risk Assessment, AML policies, governance, staff training and integrity checks, with a calendar so nothing is missed." },
   { icon: FileArchive, title: "Inspection pack", text: "Every decision is recorded. Download everything your supervisor may ask for, or a complete client file, as PDF in one click when the supervisor asks." },
