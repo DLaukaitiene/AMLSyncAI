@@ -6,7 +6,11 @@ export const TASK_KIND: Record<string, string> = {
   "former-pep": "Former PEP review", "retention-end": "Records deletion", "portal-review": "Review client portal submission", "risk-assessment-review": "Review the Business Risk Assessment", "country-risk-review": "Client linked to a newly high-risk country", "policy-review": "Review the AML Program", "program-training": "Decide if staff redo the AML Program training", "annual-report": "Annual compliance report", "refresh-review": "Refresh needs review", "idv-review": "Identity check needs review", "idv-mismatch": "Identity check differs from the file", "provider-purge": "Delete identity-check session at Didit (retry)", "kyb-mismatch": "Company register differs from the file", "kyb-inactive": "Company is not active in the register", "kyb-owners": "Add the owners found in the company register", "matter-review": "New case doesn't match the client profile", "integrity-declaration": "Integrity declaration", "whistleblowing-ack": "Acknowledge whistleblowing report (7 days)", "portal-stalled": "Client hasn't completed the portal (7+ days)",
 };
 
+/** A task's name: the title typed for a calendar event, else the name of its kind. */
+export const taskLabel = (t: { kind: string; title?: string | null }) => t.title ?? TASK_KIND[t.kind] ?? t.kind;
+
 export function taskHref(t: { objectType: string; objectId: string; kind: string }): string {
+  if (t.kind === "custom") return "/app/calendar";
   if (t.kind.startsWith("appoint-")) return "/app/firm/governance";
   return t.objectType === "CddFile" ? `/app/clients/${t.objectId}` : t.objectType === "Matter" ? `/app/matters/${t.objectId}` : t.objectType === "Case" ? `/app/cases/${t.objectId}`
     : t.objectType === "TrainingAssignment" ? "/app/team/training"

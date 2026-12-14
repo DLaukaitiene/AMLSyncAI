@@ -6,7 +6,7 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { clientFileForParties } from "@/lib/server/client-of-party";
 import { toIsoDate, addCalendarDays } from "@/lib/rules/dates";
-import { TASK_KIND, taskHref } from "@/lib/tasks/labels";
+import { taskHref, taskLabel } from "@/lib/tasks/labels";
 import { RiskChip, StatusChip } from "@/components/chips";
 import { adminDb } from "@/lib/server/db";
 import { firmObligations } from "@/lib/server/obligations";
@@ -278,7 +278,7 @@ export default async function Dashboard() {
                 const tone = d < today ? "text-red-700 dark:text-red-300 font-semibold" : d <= addCalendarDays(today, 7) ? "text-amber-700 dark:text-amber-300" : "text-muted";
                 return (
                   <li key={t.id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={taskHref(t)} className="text-accent hover:underline">{TASK_KIND[t.kind] ?? t.kind}</Link>
+                    <Link href={taskHref(t)} className="text-accent hover:underline">{taskLabel(t)}</Link>
                     <span className={tone}>{d < today ? "Overdue · " : ""}{d}</span>
                   </li>
                 );

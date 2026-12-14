@@ -706,6 +706,9 @@ model Task {
   status      TaskStatus @default(OPEN)
   assigneeId  String?    @db.Uuid
   article     String?
+  title       String? // events added by hand in the Compliance Calendar (kind "custom")
+  note        String?
+  createdBy   String?    @db.Uuid
   createdAt   DateTime   @default(now())
 
   @@index([firmId, status, dueOn])
