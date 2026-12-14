@@ -76,20 +76,35 @@ export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: Re
  * Escalates a transaction to the Compliance Officer as an internal suspicion
  * report (Art. 69) — the CO then decides whether to report to the FIU.
  */
-export async function raiseFromTransaction(tx: Tx, ctx: Ctx, id: string, note: string) {
+export async function raiseFromTransaction(tx: Tx, ctx: Ctx, id: string, note: string, withLinked = false) {
   if (!note.trim()) throw new Error("Describe what makes this suspicious.");
   const t = await tx.transaction.findUniqueOrThrow({ where: { id }, include: { deal: { select: { details: true } } } });
   const party = await tx.party.findUnique({ where: { id: t.customerId }, select: { displayName: true } });
   const flags = normalizeFlags(t.flags);
+  // With withLinked, the deal's other transactions not yet reported join the same report.
+  const linked = t.dealId && withLinked
+    ? await tx.transaction.findMany({ where: { dealId: t.dealId, id: { not: id }, caseId: null }, orderBy: [{ date: "asc" }, { id: "asc" }] })
+    : [];
+  const fmt = (x: { amountEUR: unknown; date: Date; method: string }) => `€${Number(x.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(x.date)} (${x.method})`;
+  const total = Number(t.amountEUR) + linked.reduce((a, x) => a + Number(x.amountEUR), 0);
   const caseId = await raiseSuspicion(tx, ctx, {
     partyIds: [t.customerId], matterIds: [],
-    summary: `Transaction of €${Number(t.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(t.date)} (${t.method}) — ${party?.displayName ?? "client"}${t.deal?.details ? `, ${t.deal.details}` : ""}`,
-    details: [note.trim(), flags.length ? `Flags: ${flags.map((f) => `${f.rule} ${f.message}`).join("; ")}` : "", t.description ? `Description: ${t.description}` : ""].filter(Boolean).join("\n"),
-    attempted: false, amountEUR: Number(t.amountEUR),
+    summary: `Transaction of ${fmt(t)} — ${party?.displayName ?? "client"}${t.deal?.details ? `, ${t.deal.details}` : ""}${linked.length ? `, with ${linked.length} linked transaction${linked.length === 1 ? "" : "s"} (deal total €${total.toLocaleString("en-IE")})` : ""}`,
+    details: [
+      note.trim(),
+      flags.length ? `Flags: ${flags.map((f) => `${f.rule} ${f.message}`).join("; ")}` : "",
+      t.description ? `Description: ${t.description}` : "",
+      linked.length ? `Linked transactions in the same deal: ${linked.map(fmt).join("; ")}` : "",
+    ].filter(Boolean).join("\n"),
+    attempted: false, amountEUR: total,
   });
   // The reason goes into the case only (Compliance Officer); the transaction shows a neutral note,
   // because everyone who can see the client can see it (need-to-know, no tipping-off, Art. 73).
   await reviewTransaction(tx, ctx, id, "investigate", "Escalated to the Compliance Officer for review.");
   await tx.transaction.update({ where: { id }, data: { caseId } });
+  for (const x of linked) {
+    await reviewTransaction(tx, ctx, x.id, "investigate", "Escalated to the Compliance Officer with a linked transaction of the same deal.");
+    await tx.transaction.update({ where: { id: x.id }, data: { caseId } });
+  }
   return caseId;
 }

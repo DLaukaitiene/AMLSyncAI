@@ -67,14 +67,19 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const clients = (await tx.party.findMany({ where: { id: { in: clientIds } }, select: { id: true, displayName: true } })).sort((a, b) => a.displayName.localeCompare(b.displayName));
     const deals = await tx.deal.findMany({ orderBy: { createdAt: "desc" }, take: 200, select: { id: true, clientId: true, details: true } });
     const dealIds = [...new Set(all.map((t) => t.dealId).filter((d): d is string => !!d))];
-    const positions = dealPositions(dealIds.length ? await tx.transaction.findMany({ where: { dealId: { in: dealIds } }, select: { id: true, dealId: true, date: true } }) : []);
+    const inDeals = dealIds.length ? await tx.transaction.findMany({ where: { dealId: { in: dealIds } }, select: { id: true, dealId: true, date: true, caseId: true, monitorStatus: true } }) : [];
+    const positions = dealPositions(inDeals);
+    const reportedDeals = new Set(inDeals.filter((x) => x.monitorStatus === "investigated").map((x) => x.dealId!));
+    // Per deal: transactions not yet in an internal report (they can be reported together).
+    const unreported = new Map<string, string[]>();
+    for (const x of inDeals) if (!x.caseId) unreported.set(x.dealId!, [...(unreported.get(x.dealId!) ?? []), x.id]);
     const linked = sp.linked && /^[0-9a-f-]{36}$/i.test(sp.linked)
       ? await tx.deal.findUnique({ where: { id: sp.linked }, include: { transactions: { orderBy: [{ date: "asc" }, { id: "asc" }], select: { id: true, date: true, amountEUR: true, method: true, description: true } } } })
       : null;
     const firmSectors = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } })).sectors;
     const docIds = all.flatMap((t) => t.attachments);
     const docs = new Map((docIds.length ? await tx.document.findMany({ where: { id: { in: docIds } }, select: { id: true, fileName: true, malwareScan: true } }) : []).map((d) => [d.id, d]));
-    return { firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, deals, positions, clientName: new Map((await tx.party.findMany({ where: { id: { in: deals.map((d) => d.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName])), files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { reportedDeals, unreported, firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, deals, positions, clientName: new Map((await tx.party.findMany({ where: { id: { in: deals.map((d) => d.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName])), files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -85,6 +90,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             const [label, tone] = t.monitorStatus === "pending" && !flags.length ? STATUS.clear : STATUS[t.monitorStatus] ?? STATUS.pending;
             const amount = Number(t.amountEUR);
             const fileId = data.files.get(t.customerId);
+            const others = t.dealId ? (data.unreported.get(t.dealId) ?? []).filter((x) => x !== t.id).length : 0;
             const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
             return (
               <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "investigated" ? "border-2 border-red-500 dark:border-red-500" : t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
@@ -104,6 +110,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         <span className="font-semibold">Linked {data.positions.get(t.id)}</span>
                         <span className="text-muted">{t.deal.details ? ` · ${t.deal.details}` : ""}{t.deal.priceEUR ? ` · ${t.deal.ongoing ? "usually" : "price"} ${eur(Number(t.deal.priceEUR))}` : ""}{t.deal.ongoing ? " · ongoing" : t.deal.expectedFrom && t.deal.expectedTo ? ` · expected ${toIsoDate(t.deal.expectedFrom)} to ${toIsoDate(t.deal.expectedTo)}` : ""}</span>
                         {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{edit ? "Deal details" : "See linked"}</Link>
+                        {t.monitorStatus !== "investigated" && data.reportedDeals.has(t.deal.id) && <span className="ml-2 font-semibold text-red-600 dark:text-red-400" data-testid="linked-reported">· A linked transaction was reported internally</span>}
                       </p>
                     )}
                   </div>
@@ -127,6 +134,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         <legend className="sr-only">Decision</legend>
                         {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
                         {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
+                        {can(r, "case.raise") && others > 0 && (
+                          <fieldset className="ml-6 space-y-1 text-xs" data-testid="report-scope">
+                            <legend className="text-muted">If you report it, include:</legend>
+                            <label className="flex items-center gap-2"><input type="radio" name="scope" value="one" defaultChecked /> Only this transaction</label>
+                            <label className="flex items-center gap-2"><input type="radio" name="scope" value="all" /> All linked transactions ({others + 1})</label>
+                          </fieldset>
+                        )}
                         {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
                       </fieldset>
                       <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />

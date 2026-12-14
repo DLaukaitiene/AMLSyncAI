@@ -91,9 +91,9 @@ export async function reviewTransactionAction(id: string, _: ActionState, fd: Fo
   try {
     if (action === "raise") {
       if (!can(s.user.roles, "case.raise")) return { error: "You can't raise internal reports." };
-      await withTenant(s.firm.id, async (tx) => { await raiseFromTransaction(tx, ctx, id, note); await attachFiles(tx, ctx, id, files); });
+      await withTenant(s.firm.id, async (tx) => { await raiseFromTransaction(tx, ctx, id, note, fd.get("scope") === "all"); await attachFiles(tx, ctx, id, files); });
       revalidatePath("/app/transactions");
-      return { message: "Internal suspicion report sent to the Compliance Officer. Don't tell the client." };
+      return { message: `Internal suspicion report sent to the Compliance Officer${fd.get("scope") === "all" ? ", with the linked transactions" : ""}. Don't tell the client.` };
     }
     if (!["clear", "investigate", "flag"].includes(action)) return { error: "Choose what to do." };
     if (action !== "flag" && !can(s.user.roles, "approve.compliance")) return { error: "Only the Compliance Officer can mark a transaction as reviewed. You can ask them to look at it." };
