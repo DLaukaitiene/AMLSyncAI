@@ -30,14 +30,14 @@ export async function reviewTransactionAction(id: string, _: ActionState, fd: Fo
       if (!can(s.user.roles, "case.raise")) return { error: "You can't raise internal reports." };
       await withTenant(s.firm.id, (tx) => raiseFromTransaction(tx, ctx, id, note));
       revalidatePath("/app/transactions");
-      return { message: "Internal suspicion report sent to the Compliance Officer. The transaction is marked Investigated. Don't tell the client (Art. 73)." };
+      return { message: "Internal suspicion report sent to the Compliance Officer. Don't tell the client." };
     }
     if (!["clear", "investigate", "flag"].includes(action)) return { error: "Choose what to do." };
-    if (action !== "flag" && !can(s.user.roles, "approve.compliance")) return { error: "Only the Owner or Compliance Officer can clear or investigate a transaction. You can flag it for their review." };
+    if (action !== "flag" && !can(s.user.roles, "approve.compliance")) return { error: "Only the Compliance Officer can mark a transaction as reviewed. You can ask them to look at it." };
     await withTenant(s.firm.id, (tx) => reviewTransaction(tx, ctx, id, action as ReviewAction, note));
   } catch (e) {
     return { error: (e as Error).message };
   }
   revalidatePath("/app/transactions");
-  return { message: action === "clear" ? "Marked as cleared." : action === "investigate" ? "Marked as investigated." : "Flagged for review." };
+  return { message: action === "clear" ? "Marked as reviewed." : action === "investigate" ? "Marked as reported internally." : "Sent to the Compliance Officer for review." };
 }

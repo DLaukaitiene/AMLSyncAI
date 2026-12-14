@@ -71,7 +71,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await submit(p, "Load sample data", "Sample data loaded");
   await p.goto(BASE + "/app/clients");
   if ((await p.getByTestId("client-row").count()) !== 3) throw new Error("✘ expected 3 sample clients");
-  await p.goto(BASE + "/app/transactions?status=flagged");
+  await p.goto(BASE + "/app/transactions?status=review");
   if ((await p.getByTestId("transaction").count()) < 2) throw new Error("✘ sample transactions should raise flags");
   await p.goto(BASE + "/app");
   await p.getByTestId("sample-data").getByText("Sample data is loaded.").waitFor();

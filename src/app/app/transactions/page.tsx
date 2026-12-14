@@ -9,7 +9,7 @@ import { ActionForm, CountryField, Field, SelectWithOther, Submit } from "@/comp
 import { Chip, type Tone } from "@/components/chips";
 import { EmptyState } from "@/components/empty-state";
 import { toIsoDate } from "@/lib/rules/dates";
-import { normalizeFlags, RULES, RULE_IDS } from "@/lib/monitoring/rules";
+import { normalizeFlags, NEEDS_REVIEW_WHERE, RULES, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
 import { logTransactionAction, reviewTransactionAction } from "./actions";
 import { PageTitle } from "@/components/help";
@@ -21,9 +21,11 @@ import { PageTitle } from "@/components/help";
  * suspicion report — the CO decides whether to report to the FIU.
  */
 const STATUS: Record<string, [string, Tone]> = {
-  flagged: ["Flagged (high)", "red"], pending: ["To review", "amber"], clear: ["No flags", "grey"], investigated: ["Investigated", "amber"], cleared: ["Reviewed", "green"],
+  flagged: ["Needs review", "red"], pending: ["Needs review", "amber"], clear: ["No flags", "grey"], investigated: ["Reported internally", "amber"], cleared: ["Reviewed", "green"],
 };
-const FILTERS = ["all", "flagged", "pending", "clear", "investigated", "cleared"] as const;
+/** "review" = every transaction with a flag that nobody has reviewed yet (high, medium or low). */
+const FILTERS = ["all", "review", "cleared", "investigated", "clear"] as const;
+const FILTER_LABEL: Record<string, string> = { all: "All statuses", review: "Needs review", cleared: "Reviewed", investigated: "Reported internally", clear: "No flags" };
 const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300", medium: "text-amber-800 dark:text-amber-300", low: "text-muted" };
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
@@ -31,7 +33,8 @@ const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
-  const status = (FILTERS as readonly string[]).includes(sp.status ?? "") ? sp.status! : "all";
+  const asked = sp.status === "flagged" || sp.status === "pending" ? "review" : sp.status ?? ""; // old links
+  const status = (FILTERS as readonly string[]).includes(asked) ? asked : "all";
   const q = sp.q?.trim();
   if (sp.client && !/^[0-9a-f-]{36}$/i.test(sp.client)) sp.client = undefined;
   if (sp.batch && !/^[0-9a-f-]{36}$/i.test(sp.batch)) sp.batch = undefined;
@@ -43,7 +46,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const parties = (await tx.party.findMany({ select: { id: true, displayName: true } })).filter((p) => matches(p.displayName, q ?? "")); // any case, accents ignored
     const all = await tx.transaction.findMany({
       where: {
-        ...(status !== "all" ? { monitorStatus: status } : {}),
+        AND: [status === "review" ? NEEDS_REVIEW_WHERE : status === "clear" ? { OR: [{ monitorStatus: "clear" }, { monitorStatus: "pending", flags: { equals: [] } }] } : status !== "all" ? { monitorStatus: status } : {}],
         ...(sp.client ? { customerId: sp.client } : {}),
         ...(sp.batch ? { importBatchId: sp.batch } : {}),
         ...(rule || severity ? { flags: { array_contains: [{ ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) }] } } : {}),
@@ -55,7 +58,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const rank = (x: { monitorStatus: string; flags: unknown }) => (x.monitorStatus === "flagged" ? 2 : x.monitorStatus === "pending" && normalizeFlags(x.flags).length ? 1 : 0);
     all.sort((a, b) => rank(b) - rank(a));
     const sums = await tx.transaction.aggregate({ _sum: { amountEUR: true }, _count: true });
-    const counts = Object.fromEntries((await tx.transaction.groupBy({ by: ["monitorStatus"], _count: true })).map((g) => [g.monitorStatus, g._count]));
+    const counts = { review: await tx.transaction.count({ where: NEEDS_REVIEW_WHERE }), cleared: await tx.transaction.count({ where: { monitorStatus: { in: ["cleared", "investigated"] } } }) };
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
     const links = await tx.matterParty.findMany({ where: { matter: { status: { not: "COMPLETED" } } }, include: { party: { select: { displayName: true } }, matter: { select: { title: true } } }, take: 300 });
     return { firm, all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
@@ -73,9 +76,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       </div>
 
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <li className={card}><span className="block text-sm text-muted">Total volume</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{eur(Number(data.sums._sum.amountEUR ?? 0))}</span><span className="text-xs text-muted">{data.sums._count} transaction(s)</span></li>
-        <li><Link href={qs("flagged")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Flagged (high)</span><span className={`block font-[family-name:var(--font-heading)] text-2xl font-extrabold ${data.counts.flagged ? "text-red-700 dark:text-red-300" : ""}`}>{data.counts.flagged ?? 0}</span><span className="text-xs text-muted">Need a review</span></Link></li>
-        <li><Link href={qs("pending")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">To review</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{data.counts.pending ?? 0}</span><span className="text-xs text-muted">Medium or low flags</span></Link></li>
+        <li><Link href={qs("all")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">All transactions</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{eur(Number(data.sums._sum.amountEUR ?? 0))}</span><span className="text-xs text-muted">{data.sums._count} {data.sums._count === 1 ? "transaction" : "transactions"}</span></Link></li>
+        <li><Link href={qs("review")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Needs review</span><span className={`block font-[family-name:var(--font-heading)] text-2xl font-extrabold ${data.counts.review ? "text-red-700 dark:text-red-300" : ""}`}>{data.counts.review}</span><span className="text-xs text-muted">Flagged by the rules, not yet reviewed</span></Link></li>
+        <li><Link href={qs("cleared")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Reviewed</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{data.counts.cleared}</span><span className="text-xs text-muted">With a written reason</span></Link></li>
       </ul>
 
       <div className="flex flex-wrap gap-3">
@@ -115,7 +118,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
         <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
-          {FILTERS.map((f) => <option key={f} value={f}>{f === "all" ? "All statuses" : STATUS[f][0]}</option>)}
+          {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
         </select>
         <select name="rule" defaultValue={rule} aria-label="Rule" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           <option value="">All rules</option>
@@ -134,7 +137,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <ul className="space-y-2">
           {data.all.map((t) => {
             const flags = normalizeFlags(t.flags);
-            const [label, tone] = STATUS[t.monitorStatus] ?? STATUS.pending;
+            const [label, tone] = t.monitorStatus === "pending" && !flags.length ? STATUS.clear : STATUS[t.monitorStatus] ?? STATUS.pending;
             const amount = Number(t.amountEUR);
             const fileId = data.files.get(t.customerId);
             const orange = (t.method === "cash" && amount >= data.firm.txCashThresholdEUR) || amount >= data.firm.txHighValueThresholdEUR;
@@ -167,12 +170,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     <summary className="inline-flex cursor-pointer rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</summary>
                     <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
                       {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
-                      <fieldset className="flex flex-wrap gap-4">
+                      <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
+                      <fieldset className="space-y-1">
                         <legend className="sr-only">Decision</legend>
-                        {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Mark as reviewed (legitimate)</label>}
-                        {manage && <label className="flex items-center gap-2"><input type="radio" name="action" value="investigate" /> Mark as investigated</label>}
-                        {t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Flag for review</label>}
-                        {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Create investigation (internal suspicion report to the Compliance Officer)</label>}
+                        {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
+                        {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
+                        {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
                       </fieldset>
                       <Field label="Reason" name="note" required hint="At least 20 characters. Kept in the record and the audit trail." />
                       <Submit variant="secondary">Record decision</Submit>

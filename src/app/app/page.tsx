@@ -112,7 +112,7 @@ export default async function Dashboard() {
       return { key: a.id, tone: "red" as const, href: f ? `/app/clients/${f}#screening` : "/app/monitoring-alerts", text: <><strong>{a.party.displayName}</strong> · possible {a.listKind === "SANCTIONS" ? "sanctions" : a.listKind === "PEP" ? "PEP" : "adverse-media"} match</> };
     }),
     ...(data.openAlerts > data.pendingHits.length ? [{ key: "more-alerts", tone: "red" as const, href: "/app/monitoring-alerts", text: <>{data.openAlerts - data.pendingHits.length} more possible matches</> }] : []),
-    ...(data.flaggedTx ? [{ key: "tx", tone: "red" as const, href: "/app/transactions?status=flagged", text: <><strong>{data.flaggedTx} transaction(s)</strong> flagged by the monitoring rules</> }] : []),
+    ...(data.flaggedTx ? [{ key: "tx", tone: "red" as const, href: "/app/transactions?status=review", text: <><strong>{data.flaggedTx} transaction(s)</strong> flagged by the monitoring rules</> }] : []),
     ...data.staffOpen.map((x) => ({ key: x.id, tone: "red" as const, href: "/app/firm/integrity", text: <><strong>{data.userNames.get(x.userId) ?? "Staff member"}</strong> · staff screening: possible match</> })),
     ...data.reviewQueue.map((f) => ({ key: f.id, tone: "red" as const, href: `/app/clients/${f.id}`, text: <><strong>{f.party.displayName}</strong> · client review overdue since {toIsoDate(f.nextRefreshOn!)} ({f.status === "EDD" ? "high risk: yearly" : "every 5 years"})</> })),
     ...(data.reviewQueueCount > data.reviewQueue.length ? [{ key: "more-reviews", tone: "red" as const, href: "/app/clients?status=overdue", text: <>{data.reviewQueueCount - data.reviewQueue.length} more overdue client reviews</> }] : []),

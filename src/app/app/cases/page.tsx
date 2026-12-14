@@ -46,7 +46,7 @@ export default async function SuspicionsPage() {
                 <span className="text-muted">€{Number(t.amountEUR).toLocaleString("en")} · {toIsoDate(t.date)}{t.description ? ` · ${t.description.slice(0, 60)}` : ""}</span>
               </li>
             ))}
-            {counts.flagged > flagged.length && <li className="px-4 py-2"><Link href="/app/transactions?status=flagged" className="text-accent underline">See all {counts.flagged}</Link></li>}
+            {counts.flagged > flagged.length && <li className="px-4 py-2"><Link href="/app/transactions?status=review" className="text-accent underline">See all {counts.flagged}</Link></li>}
           </ul>
         )}
       </section>

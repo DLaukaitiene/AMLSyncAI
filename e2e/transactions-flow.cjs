@@ -53,7 +53,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.reload();
   const rows = p.getByTestId("transaction");
   if ((await rows.count()) !== 3) throw new Error("✘ expected 3 transactions, got " + (await rows.count()));
-  if (!/Flagged/.test(await rows.first().innerText())) throw new Error("✘ flagged should be listed first");
+  if (!/Needs review/.test(await rows.first().innerText())) throw new Error("✘ flagged should be listed first");
   const crypto = await rows.filter({ hasText: "€20,000" }).getByTestId("flags").first().textContent();
   for (const r of ["R6", "R7", "R9", "R11"]) if (!crypto.includes(r)) throw new Error(`✘ crypto row missing ${r}: ${crypto}`);
   log("rules R1, R6, R7, R9, R11 flag with rule, severity and message; flagged listed first");
@@ -67,7 +67,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   // Clear the cash one: a short reason is refused
   const cashRow = rows.filter({ hasText: "€4,000" });
   await cashRow.getByText("Review", { exact: true }).click();
-  await cashRow.getByRole("radio", { name: /Mark as reviewed/ }).check();
+  await cashRow.getByRole("radio", { name: /mark as reviewed/ }).check();
   await cashRow.getByLabel("Reason *").fill("ok");
   await cashRow.getByRole("button", { name: "Record decision" }).click();
   await cashRow.getByText(/at least 20 characters/).first().waitFor();
@@ -79,13 +79,13 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   // Escalate the crypto one to the Compliance Officer
   const cryptoRow = p.getByTestId("transaction").filter({ hasText: "€20,000" });
   await cryptoRow.getByText("Review", { exact: true }).click();
-  await cryptoRow.getByRole("radio", { name: /Create investigation/ }).check();
+  await cryptoRow.getByRole("radio", { name: /report to the Compliance Officer/ }).check();
   await cryptoRow.getByLabel("Reason *").fill("Crypto from a third party in North Korea, buyer could not explain the source");
   await cryptoRow.getByRole("button", { name: "Record decision" }).click();
-  await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByText("Investigated", { exact: true }).waitFor();
+  await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByText("Reported internally", { exact: true }).waitFor();
   await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByRole("link", { name: "Open the internal report" }).click();
   await p.getByText(/Transaction of €20,000/).first().waitFor();
-  log("escalation creates an internal suspicion report for the Compliance Officer; transaction Investigated");
+  log("escalation creates an internal suspicion report for the Compliance Officer; transaction Reported internally");
 
   // Client's Transactions tab, dashboard, register export
   await p.goto(BASE + "/app/transactions");
