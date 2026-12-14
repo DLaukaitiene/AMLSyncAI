@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterForm } from "@/components/filter-form";
 import { requireAdmin } from "@/lib/server/backoffice/access";
 import { triageList } from "@/lib/server/feedback";
 import { STATUSES, STATUS_LABELS, type Status } from "@/lib/feedback/rules";
@@ -16,12 +17,11 @@ export default async function TriagePage({ searchParams }: { searchParams: Promi
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-semibold">Feature request triage</h1>
-      <form className="flex flex-wrap gap-2 text-sm">
+      <FilterForm className="flex flex-wrap gap-2 text-sm" label="Search and filter">
         <input name="module" defaultValue={sp.module} placeholder="Module" aria-label="Module" className="rounded border border-border bg-transparent px-2 py-1" />
         <select name="status" defaultValue={sp.status ?? ""} aria-label="Status" className="rounded border border-border bg-background px-2 py-1"><option value="">Any status</option>{STATUSES.map((x) => <option key={x} value={x}>{STATUS_LABELS[x]}</option>)}</select>
         <label className="flex items-center gap-1"><input type="checkbox" name="regulatory" value="1" defaultChecked={sp.regulatory === "1"} /> Regulatory only</label>
-        <button className="rounded border border-border px-3 py-1">Filter</button>
-      </form>
+      </FilterForm>
       <ul className="space-y-3">
         {rows.map((r) => (
           <li key={r.id} className={`space-y-2 rounded-xl border border-border p-3 text-sm ${r.hidden ? "opacity-60" : ""}`} data-testid="triage-row">

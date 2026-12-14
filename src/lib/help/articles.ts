@@ -1,3 +1,4 @@
+import { fold } from "@/lib/search";
 /**
  * Help Centre articles (in the style of ClearAML's guides): short, step by step,
  * written for the people using the app. Plain text with simple markup:
@@ -201,10 +202,10 @@ Each client's file is on the client profile (Download client file). Everything f
 ];
 
 export function searchHelp(q: string): HelpArticle[] {
-  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  const words = fold(q).split(/\s+/).filter(Boolean); // from one letter, any case, accents ignored
   if (!words.length) return HELP_ARTICLES;
   return HELP_ARTICLES.map((a) => {
-    const t = `${a.title} ${a.summary}`.toLowerCase(), b = a.body.toLowerCase();
+    const t = fold(`${a.title} ${a.summary}`), b = fold(a.body);
     const score = words.reduce((n, w) => n + (t.includes(w) ? 3 : 0) + (b.includes(w) ? 1 : 0), 0);
     return { a, score };
   }).filter((x) => x.score > 0).sort((x, y) => y.score - x.score).map((x) => x.a);

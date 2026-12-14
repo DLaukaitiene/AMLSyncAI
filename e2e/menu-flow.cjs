@@ -57,8 +57,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.goto(BASE + "/app/clients");
   if ((await p.getByTestId("client-row").count()) !== 2) throw new Error("✘ expected 2 client rows");
   await p.locator("select[name=type]").selectOption("entity");
-  await p.getByRole("button", { name: "Apply" }).click();
-  await p.waitForURL(/type=entity/);
+  await p.waitForURL(/type=entity/); // filters apply as soon as a value is chosen
   if ((await p.getByTestId("client-row").count()) !== 1) throw new Error("✘ type filter");
   await p.getByTestId("client-row").getByText("Not checked").waitFor();
   await p.goto(BASE + "/app/clients?status=open&sort=name");
@@ -95,7 +94,6 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Audit Trail" }).waitFor();
   await p.getByRole("cell", { name: /Person \/ entity/ }).first().waitFor();
   await p.locator("select[name=action]").selectOption("create");
-  await p.getByRole("button", { name: "Filter" }).click();
   await p.waitForURL(/action=create/);
   log("Audit Trail shows events and filters by action");
 
@@ -119,8 +117,8 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
 
   await p.goto(BASE + "/app/support");
   await p.getByTestId("help-topics").getByRole("link", { name: "Transaction Monitoring" }).waitFor();
-  await p.locator("input[name=q][aria-label=\"Search help articles\"]").fill("crypto");
-  await p.getByRole("button", { name: "Search", exact: true }).click();
+  await p.locator("input[name=q][aria-label=\"Search help articles\"]").fill("CRYPTO"); // applies while typing, any case
+  await p.waitForURL(/q=CRYPTO/);
   await p.getByTestId("help-results").getByRole("link", { name: "Transaction Monitoring" }).click();
   await p.getByRole("heading", { name: "Transaction Monitoring", level: 1 }).waitFor();
   await p.getByText("Tip:").first().waitFor();

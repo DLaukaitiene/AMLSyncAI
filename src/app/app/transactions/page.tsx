@@ -1,4 +1,6 @@
 import { cashLimitFor } from "@/lib/server/transactions";
+import { FilterForm } from "@/components/filter-form";
+import { matches } from "@/lib/search";
 import Link from "next/link";
 import { ArrowLeftRight } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
@@ -39,7 +41,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const r = s.user.roles;
   const data = await withTenant(s.firm.id, async (tx) => {
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txRulesOff: true } });
-    const parties = await tx.party.findMany({ where: q ? { displayName: { contains: q, mode: "insensitive" } } : {}, select: { id: true, displayName: true } });
+    const parties = (await tx.party.findMany({ select: { id: true, displayName: true } })).filter((p) => matches(p.displayName, q ?? "")); // any case, accents ignored
     const all = await tx.transaction.findMany({
       where: {
         ...(status !== "all" ? { monitorStatus: status } : {}),
@@ -112,7 +114,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         )}
       </div>
 
-      <form className="flex flex-wrap items-center gap-2" role="search" aria-label="Search transactions">
+      <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
         <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           {FILTERS.map((f) => <option key={f} value={f}>{f === "all" ? "All statuses" : STATUS[f][0]}</option>)}
@@ -125,9 +127,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
         </select>
         {sp.client && <input type="hidden" name="client" value={sp.client} />}
-        <button className="rounded-full border border-border px-4 py-2 text-sm hover:border-accent">Apply</button>
         {(q || status !== "all" || sp.client || rule || severity || sp.batch) && <Link href="/app/transactions" className="px-2 text-sm text-accent underline">Clear</Link>}
-      </form>
+      </FilterForm>
 
       {data.all.length === 0 ? (
         <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record payments with Log Transaction or on a case. Cash, high-value and unusual payments are flagged automatically." />

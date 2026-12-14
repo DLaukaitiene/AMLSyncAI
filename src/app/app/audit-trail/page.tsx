@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterForm } from "@/components/filter-form";
 import { Download } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
@@ -36,16 +37,15 @@ export default async function AuditTrailPage({ searchParams }: { searchParams: P
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not navigation */}
         {can(s.user.roles, "approve.compliance") && <a href="/api/registers/audit" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:border-accent"><Download aria-hidden className="h-4 w-4" />Export CSV</a>}
       </div>
-      <form className="flex flex-wrap items-end gap-3 text-sm" method="get">
+      <FilterForm className="flex flex-wrap items-end gap-3 text-sm" label="Filter the audit trail">
         <label className="space-y-1"><span className="block text-muted">Action</span>
           <select name="action" defaultValue={action ?? ""} className="rounded-lg border border-border bg-background px-3 py-2"><option value="">All actions</option>{ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}</select>
         </label>
         <label className="space-y-1"><span className="block text-muted">User</span>
           <select name="user" defaultValue={data.userId ?? ""} className="rounded-lg border border-border bg-background px-3 py-2"><option value="">All users</option>{data.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
         </label>
-        <button type="submit" className="rounded-full border border-border px-4 py-2 hover:border-accent">Filter</button>
         <span className="text-muted">{data.total} record(s)</span>
-      </form>
+      </FilterForm>
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">
           <thead className="bg-surface text-left text-muted"><tr><th className="px-4 py-2 font-medium">When (UTC)</th><th className="px-4 py-2 font-medium">User</th><th className="px-4 py-2 font-medium">Action</th><th className="px-4 py-2 font-medium">Record</th><th className="px-4 py-2 font-medium">Fields</th></tr></thead>

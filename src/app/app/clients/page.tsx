@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FilterForm } from "@/components/filter-form";
+import { matches } from "@/lib/search";
 import { Users } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/server/session";
@@ -64,11 +66,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   const { files, total, openItems, verification, screening } = await withTenant(s.firm.id, async (tx) => {
     const invitedIds = (await tx.portalLink.findMany({ where: { submittedAt: null, purpose: "onboarding" }, select: { cddFileId: true } })).map((l) => l.cddFileId);
+    // Name search: from one letter, any case, accents ignored (see lib/search).
+    const named = q ? (await tx.party.findMany({ select: { id: true, displayName: true } })).filter((p) => matches(p.displayName, q)).map((p) => p.id) : null;
     const where: Prisma.CddFileWhereInput = {
       role: "CLIENT",
-      ...(q ? { party: { displayName: { contains: q, mode: "insensitive" } } } : {}),
+      ...(named ? { partyId: { in: named } } : {}),
       ...(status === "invited" ? { status: "OPEN", id: { in: invitedIds } } : statusWhere(status, soon, now)),
-      ...(type === "individual" ? { party: { kind: "NATURAL", ...(q ? { displayName: { contains: q, mode: "insensitive" as const } } : {}) } } : type === "entity" ? { party: { kind: { not: "NATURAL" }, ...(q ? { displayName: { contains: q, mode: "insensitive" as const } } : {}) } } : {}),
+      ...(type === "individual" ? { party: { kind: "NATURAL" } } : type === "entity" ? { party: { kind: { not: "NATURAL" } } } : {}),
     };
     const total = await tx.cddFile.count({ where: { role: "CLIENT" } });
     let files = await tx.cddFile.findMany({ where, include: { party: true, riskAssessments: { orderBy: { createdAt: "desc" }, take: 1 } }, orderBy: { createdAt: "desc" }, take: 500 });
@@ -121,15 +125,14 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         )}
       </div>
 
-      <form className="flex flex-wrap items-end gap-2" role="search" aria-label="Search and filter clients">
+      <FilterForm className="flex flex-wrap items-end gap-2" label="Search and filter clients">
         <input name="q" defaultValue={q} placeholder="Search by name" aria-label="Search clients" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select name="type" defaultValue={type} aria-label="Client type" className={select}>{TYPES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
         <select name="risk" defaultValue={risk} aria-label="Risk level" className={select}>{RISKS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
         <select name="status" defaultValue={status} aria-label="Status" className={select}>{STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
         <select name="sort" defaultValue={sort} aria-label="Sort by" className={select}>{SORTS.map((x) => <option key={x.id} value={x.id}>Sort: {x.label}</option>)}</select>
-        <button className="rounded-full border border-border px-4 py-2 text-sm hover:border-accent">Apply</button>
         {filtered && <Link href="/app/clients" className="px-2 py-2 text-sm text-accent underline">Clear</Link>}
-      </form>
+      </FilterForm>
 
       {bulkMsg && <p role="status" className="rounded-lg border border-border bg-surface px-3 py-2 text-sm" data-testid="bulk-result">{bulkMsg}</p>}
 
@@ -148,9 +151,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </div>
       ) : (
         <form method="get" action="/api/registers/clients" className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span><span className="mr-1 inline-block h-3 w-3 rounded-sm bg-red-100 align-middle dark:bg-red-950" /> review overdue <span className="ml-3 mr-1 inline-block h-3 w-3 rounded-sm bg-sky-100 align-middle dark:bg-sky-950" /> review due within 30 days</span>
-          </div>
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm" aria-label="Bulk actions" role="group">
             <span className="text-muted">With selected:</span>
             {can(s.user.roles, "approve.compliance") && <button type="submit" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Export selected (CSV)</button>}

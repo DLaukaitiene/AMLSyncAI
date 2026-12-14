@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterForm } from "@/components/filter-form";
 import { requireAdmin } from "@/lib/server/backoffice/access";
 import { adminDb } from "@/lib/server/db";
 import { Badge, fmtDateTime, Page, Table } from "@/components/admin";
@@ -24,12 +25,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const input = "rounded border border-border bg-background px-2 py-1";
   return (
     <Page title="Users" intro="Every user across all firms: firm staff only. AMLSync never sees the people firms check.">
-      <form className="flex flex-wrap gap-2 text-sm" role="search">
+      <FilterForm className="flex flex-wrap gap-2 text-sm" label="Search and filter">
         <input name="q" defaultValue={q} placeholder="Email, name, firm or user ID" aria-label="Search users" className={`${input} min-w-72`} />
         <label className="flex items-center gap-1"><input type="checkbox" name="mfa" value="0" defaultChecked={sp.mfa === "0"} /> Two-factor not set up</label>
         <label className="flex items-center gap-1"><input type="checkbox" name="locked" value="1" defaultChecked={sp.locked === "1"} /> Locked</label>
-        <button className="rounded border border-border px-3 py-1">Search</button>
-      </form>
+      </FilterForm>
       <Table testId="user-list" head={["User", "Firm", "Roles", "Two-factor", "Failed sign-ins", "Last seen", "State"]} rows={users.map((u) => [
         <span key="u"><Link href={`/adminpage1&/users/${u.id}`} className="text-accent underline">{u.name}</Link><br /><span className="text-xs text-muted">{u.email}</span></span>,
         <Link key="f" href={`/adminpage1&/firms/${u.firm.id}`} className="underline">{u.firm.name}</Link>,

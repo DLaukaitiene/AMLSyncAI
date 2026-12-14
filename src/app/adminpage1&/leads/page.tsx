@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterForm } from "@/components/filter-form";
 import { requireAdmin } from "@/lib/server/backoffice/access";
 import { listLeads, unfinishedSignups } from "@/lib/server/backoffice/leads";
 import { Badge, fmtDate, Page, Section, Table, Tile, Tiles } from "@/components/admin";
@@ -24,11 +25,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <Tile label="Trial / customer" value={`${by("trial")} / ${by("customer")}`} />
         <Tile label="Next steps due" value={due.length} tone={due.length ? "warn" : "ok"} />
       </Tiles>
-      <form className="flex flex-wrap gap-2 text-sm" role="search">
+      <FilterForm className="flex flex-wrap gap-2 text-sm" label="Search and filter">
         <input name="q" defaultValue={sp.q} placeholder="Name, email or company" aria-label="Search leads" className="rounded border border-border bg-background px-2 py-1" />
         <select name="stage" defaultValue={sp.stage ?? ""} aria-label="Stage" className="rounded border border-border bg-background px-2 py-1"><option value="">Any stage</option>{LEAD_STAGES.map((s) => <option key={s}>{s}</option>)}</select>
-        <button className="rounded border border-border px-3 py-1">Filter</button>
-      </form>
+      </FilterForm>
       <Table testId="lead-list" head={["Score", "Lead", "Company", "Source", "Stage", "Next step", "Page views", "Added"]} rows={sorted.map((l) => [
         <Badge key="s" tone={l.score >= 60 ? "ok" : l.score >= 30 ? "warn" : "neutral"}>{l.score}</Badge>,
         <span key="n"><Link href={`/adminpage1&/leads/${l.id}`} className="text-accent underline">{l.name}</Link><br /><span className="text-xs text-muted">{l.email}</span></span>,
