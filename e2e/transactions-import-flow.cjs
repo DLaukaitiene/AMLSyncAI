@@ -41,7 +41,7 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
   await p.locator("input[type=file][name=file]").setInputFiles({ name: "template.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: xbuf });
   await p.getByRole("button", { name: "Check the file" }).click();
   await p.getByRole("heading", { name: "Check the file before importing" }).waitFor();
-  await p.getByTestId("preview-table").getByText(/Row 2: case "Sale 12 Main Street" not found for Pavyzdys UAB/).waitFor();
+  await p.getByTestId("preview-table").getByText(/Row 2: deal "Sale 12 Main Street" not found for Pavyzdys UAB/).waitFor();
   await p.getByTestId("import-decision").getByRole("button", { name: "Cancel" }).click();
   await p.getByText("Import cancelled. Nothing was saved.").waitFor();
   log("XLSX upload read and previewed; cancel saves nothing");

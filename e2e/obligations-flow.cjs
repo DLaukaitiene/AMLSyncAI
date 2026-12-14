@@ -82,7 +82,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await submit(p, "Remove sample data", "Sample data removed (4 people and companies)");
   await p.goto(BASE + "/app/clients");
   if (await p.getByTestId("client-row").count()) throw new Error("✘ sample clients not removed");
-  log("sample data: loaded (3 clients, flagged transactions) and removed in one click");
+  log("sample data: loaded (5 clients, flagged transactions) and removed in one click");
 
   console.log("page errors:", errors);
   await b.close();

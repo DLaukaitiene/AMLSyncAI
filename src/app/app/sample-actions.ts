@@ -15,7 +15,7 @@ export async function loadSampleAction(): Promise<ActionState> {
   }
   revalidatePath("/app");
   revalidatePath("/app/settings/sample-data");
-  return { message: "Sample data loaded: 3 clients, a company with two owners, a case with 4 transactions." };
+  return { message: "Sample data loaded: 5 clients (two of them on the sanctions lists), a company with two owners, and a deal with 4 transactions." };
 }
 
 export async function removeSampleAction(): Promise<ActionState> {
