@@ -6,6 +6,7 @@ import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
 import { addCalendarDays, addMonths, toIsoDate } from "@/lib/rules/dates";
 import { professionOf, PACK_VERSION } from "@/lib/country-pack";
+import type { GeneratedDoc } from "@/lib/docs/model";
 import { ATTESTATION, PASS_MARK, RETIRED_MODULES, moduleByKey, moduleTitle, requiredModules, variantFor, type Ctx, type TrainingRole } from "@/lib/training/catalog";
 
 /** A person's training role: chosen on Team Training, or derived from their app roles. null = not trained (external reviewer). */
@@ -18,6 +19,16 @@ export function trainingRoleOf(u: { trainingRole: string | null; roles: string[]
   return "client_facing";
 }
 
+/** The firm's in-force procedures that staff follow, shown in "Our firm's AML Program" (staff may never open the AML Program page). */
+const NOT_FOR_STAFF = new Set(["contacts", "red-flags", "officer"]); // contacts and warning signs are taught elsewhere; "officer" is for the CO
+function staffProcedures(doc: GeneratedDoc | undefined): Ctx["procedures"] {
+  if (!doc?.sections) return [];
+  return doc.sections.filter((sec) => !NOT_FOR_STAFF.has(sec.id)).map((sec) => ({
+    title: sec.heading.replace(/^\d+\.\s*/, ""),
+    items: sec.blocks.flatMap((b) => ("list" in b ? b.list : "p" in b ? [b.p] : [])).filter(Boolean),
+  })).filter((x) => x.items.length);
+}
+
 /** Country- and firm-aware details used in module content. */
 export async function trainingContext(tx: Tx, firmId: string): Promise<Ctx & { packVersion: number }> {
   const { profile } = await currentProfile(tx, firmId);
@@ -26,12 +37,14 @@ export async function trainingContext(tx: Tx, firmId: string): Promise<Ctx & { p
   const coUser = co?.userId ? await tx.user.findUnique({ where: { id: co.userId }, select: { name: true } }) : null;
   const ra = await tx.firmRiskAssessment.findFirst({ where: { status: "IN_FORCE" }, orderBy: { version: "desc" }, select: { result: true } });
   const policy = await tx.policyDocument.findFirst({ where: { kind: "policy", status: "IN_FORCE" }, orderBy: { version: "desc" }, select: { version: true } });
+  const proc = await tx.policyDocument.findFirst({ where: { kind: "procedure", status: "IN_FORCE" }, orderBy: { version: "desc" }, select: { content: true } });
   return {
     country: new Intl.DisplayNames(["en"], { type: "region" }).of(profile.memberState) ?? profile.memberState,
     fiu: profile.fiu?.name ?? "the FIU", cashCap: profile.cashCapEUR, retentionYears: profile.retentionYears, firmName: firm.name,
     coName: coUser?.name ?? co?.name ?? "the Compliance Officer", firmRisk: (ra?.result as { overallResidual?: string } | null)?.overallResidual ?? "not yet assessed",
     programVersion: policy?.version ?? 0, reportVia: profile.sroReportingRoute.enabled ? profile.sroReportingRoute.body ?? null : null,
     programTrainingVersion: firm.programTrainingVersion, sector: variantFor(professionOf(firm)),
+    procedures: staffProcedures(proc?.content as GeneratedDoc | undefined),
     packVersion: PACK_VERSION[profile.memberState] ?? 1,
   };
 }

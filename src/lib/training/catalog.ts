@@ -13,7 +13,9 @@ import type { LessonBlock, LessonIcon } from "./blocks";
 export type TrainingRole = "client_facing" | "compliance_officer" | "approver" | "back_office";
 export const ROLE_LABEL: Record<TrainingRole, string> = { client_facing: "Works with clients", compliance_officer: "Compliance Officer", approver: "Management (approves)", back_office: "Back office (no client contact)" };
 
-export interface Ctx { country: string; fiu: string; cashCap: number; retentionYears: number; firmName: string; coName: string; firmRisk: string; programVersion: number; reportVia: string | null; programTrainingVersion: number; sector: string }
+export interface Ctx { country: string; fiu: string; cashCap: number; retentionYears: number; firmName: string; coName: string; firmRisk: string; programVersion: number; reportVia: string | null; programTrainingVersion: number; sector: string;
+  /** Staff sections of the firm's in-force AML procedures (empty before one is approved). */
+  procedures?: { title: string; items: string[] }[] }
 export interface Section { title: string; blocks: LessonBlock[] }
 export interface QuizQ { id: string; q: string; options: string[]; answer: number; why: string }
 export interface ModuleDef {
@@ -40,21 +42,20 @@ const reportRoute = (c: Ctx) => (c.reportVia ? `through the ${c.reportVia}, whic
 // ---------------------------------------------------------------------------
 
 const quizBase = (c: Ctx): QuizQ[] => [
-  { id: "q-cash", q: `A client wants to pay ${eur(c.cashCap + 2000)} in cash. What do you do?`, options: ["Accept it if they show ID", `Refuse: cash of ${eur(c.cashCap)} or more isn't allowed`, "Split it into two receipts"], answer: 1, why: `The cash limit in your country is ${eur(c.cashCap)}, and splitting a payment doesn't get round it.` },
+  { id: "q-cash", q: `A client wants to pay ${eur(c.cashCap + 2000)} in cash. What do you do?`, options: ["Accept it if they show ID", `Refuse: never accept ${eur(c.cashCap)} or more in cash`, "Split it into two receipts"], answer: 1, why: `The cash limit in your country is ${eur(c.cashCap)}, and splitting a payment doesn't get round it.` },
   { id: "q-linked", q: `A buyer pays ${eur(Math.round(c.cashCap * 0.6))} in cash today and the same again next week for the same purchase. What is it?`, options: ["Two separate payments, both fine", `One payment of ${eur(Math.round(c.cashCap * 1.2))}: above the limit`, "Fine if the client signs a declaration"], answer: 1, why: "Payments that belong together count as one. Splitting a payment to stay under a limit is itself a warning sign." },
-  { id: "q-tip", q: "You reported a client to the Compliance Officer. The client asks if anything is wrong. You…", options: ["Explain that a report was made", "Say nothing about the report and continue as normal", "Ask the client to explain the payment"], answer: 1, why: "Telling anyone about a report is tipping-off, which is a crime. Stay neutral and tell the Compliance Officer about the call." },
+  { id: "q-tip", q: "You reported a client to the Compliance Officer. The client asks if anything is wrong. You…", options: ["Explain that a report was made", "Say nothing about the report and behave normally", "Ask the client to explain the payment"], answer: 1, why: "Telling anyone about a report is tipping-off, which is a crime. Stay neutral and tell the Compliance Officer about the call." },
   { id: "q-who", q: "Who decides whether a suspicion is reported to the FIU?", options: ["You", `The Compliance Officer (${c.coName})`, "The client"], answer: 1, why: "Your job is to notice and report inside the firm. The Compliance Officer decides on the report to the FIU." },
-  { id: "q-proof", q: "Do you need proof before reporting a suspicion to the Compliance Officer?", options: ["Yes, clear proof", "No, a reasonable doubt is enough"], answer: 1, why: "A suspicion is enough. Investigating on your own could tip the client off." },
+  { id: "q-proof", q: "Do you need proof before reporting a suspicion to the Compliance Officer?", options: ["Yes, clear proof", "No, a suspicion is enough"], answer: 1, why: "A suspicion is enough. Investigating on your own could tip the client off." },
   { id: "q-keep", q: "How long do you keep client records after the relationship ends?", options: ["1 year", `${c.retentionYears} years`, "Until the client asks to delete them"], answer: 1, why: `Records are kept for ${c.retentionYears} years after the relationship ends, unless the authorities ask for longer.` },
   { id: "q-bo", q: "A company is owned 30% by Maria, 30% by Tom and 40% by a holding company owned fully by Lea. Who are the beneficial owners?", options: ["Only Lea, the biggest owner", "Maria and Tom only", "Maria, Tom and Lea"], answer: 2, why: "Everyone with 25% or more, directly or through other companies, is a beneficial owner. Lea owns 40% through her holding company." },
-  { id: "q-pep", q: "A new client is a former minister's spouse. What applies?", options: ["Nothing special", "Enhanced checks and management approval", "You must refuse the client"], answer: 1, why: "Family members of politically exposed persons are treated the same way: more checks, not a refusal." },
+  { id: "q-pep", q: "A new client is the spouse of a minister who left office 3 months ago. What applies?", options: ["Nothing special", "Enhanced checks and management approval", "You must refuse the client"], answer: 1, why: "Family members of politically exposed persons are treated the same way: more checks, not a refusal." },
   { id: "q-sanc", q: "A company is 55% owned by a person on the EU sanctions list. The company itself isn't listed. Can you work for it?", options: ["Yes, the company isn't listed", "No: it is treated as sanctioned", "Yes, with management approval"], answer: 1, why: "Sanctions also cover companies owned more than 50% by a listed person." },
   { id: "q-match", q: "Screening shows a possible match: same name, but a different date of birth and nationality. What do you do?", options: ["Refuse the client", "Record 'not the same person' with the reason", "Ignore it; the app will clear it"], answer: 1, why: "A person reviews each possible match and records the reason for the decision." },
   { id: "q-purpose", q: "A client won't say why they want to buy through a newly formed company. What do you do?", options: ["Go ahead: it's their business", "Ask, record the answer, and tell the Compliance Officer if it doesn't make sense", "Refuse without asking"], answer: 1, why: "Understanding the purpose is part of every client check. An answer that doesn't make sense is a reason to tell the Compliance Officer." },
   { id: "q-incomplete", q: "You can't complete the checks on a new client. What happens?", options: ["Start the work and finish the checks later", "Don't take them on, and consider reporting a suspicion", "Ask a colleague to accept them instead"], answer: 1, why: "A client whose checks can't be completed isn't taken on, and the reason they can't be completed may itself be suspicious." },
   { id: "q-data", q: "Can you use copies of clients' identity documents for marketing?", options: ["Yes", "No, only for these checks"], answer: 1, why: "Client data collected for anti-money laundering checks may only be used for those checks." },
 ];
-const pick = (c: Ctx, ids: string[]) => quizBase(c).filter((q) => ids.includes(q.id));
 
 // ---------------------------------------------------------------------------
 // AML essentials (everyone who works with clients)
@@ -95,6 +96,7 @@ const essentials = (c: Ctx): Section[] => [
         { label: "Daniel", value: 10, note: "Not an owner by shares" },
       ] },
       { type: "text", body: "A person who owns 25% or more of a company, directly or through other companies, is a beneficial owner. So is anyone who controls it in another way, for example by appointing the directors. If you can't find anyone, the senior managers are recorded instead, and you write down why." },
+      { type: "text", body: "If the checks can't be completed, don't take the client on, and consider reporting a suspicion." },
       { type: "key", body: "A client can't be accepted while any check is still open." },
     ],
   },
@@ -391,9 +393,16 @@ export const MODULES: ModuleDef[] = [
         { type: "list", title: "Our rules for taking on clients", items: ["No client is accepted until identity, owners, purpose and screening are complete.", "High-risk and PEP clients need management approval.", "Every decision is recorded with a reason in AMLSync App.", "High-risk clients are reviewed every year, others every few years; the app reminds you."] },
         { type: "key", body: "Our AML Program is how we put the rules into practice. When it changes in a way that affects your work, you'll be asked to take this short module again." },
       ] },
+      ...(c.procedures?.length ? [{ title: "Our procedures, step by step", blocks: [
+        { type: "text" as const, body: "From our AML Program now in force. The full program is under Compliance Hub → AML Program." },
+        ...c.procedures.map((p) => ({ type: "list" as const, title: p.title, items: p.items })),
+      ] }] : []),
     ],
     scenario: (c) => ({ q: "A long-standing client suddenly asks you to receive money for a third party. What does our program say?", a: `Treat it as a possible warning sign: ask why, record the answer, and tell ${c.coName} if it doesn't make sense.` }),
-    quiz: (c) => [...pick(c, ["q-who", "q-bo", "q-pep"]),
+    quiz: (c) => [
+      { id: "q-prog8", q: "What does our firm's risk level decide?", options: ["How strict our client checks are", "Our prices", "Nothing"], answer: 0, why: "Our Business Risk Assessment's risk level decides how strict our client checks are." },
+      { id: "q-prog9", q: "How often are clients who aren't high-risk reviewed?", options: ["Every few years, and the app reminds you", "Never", "Every week"], answer: 0, why: "High-risk clients are reviewed every year, others every few years; the app reminds you." },
+      { id: "q-prog10", q: "Which checks must be complete before a client is accepted?", options: ["Identity, owners, purpose and screening", "Only identity", "None, if the client is in a hurry"], answer: 0, why: "No client is accepted until identity, owners, purpose and screening are complete." },
       { id: "q-prog1", q: "Can you start work for a client while checks are still open?", options: ["Yes", "No"], answer: 1, why: "No client is accepted until all checks are complete." },
       { id: "q-prog2", q: `What is ${c.firmName}'s current risk level?`, options: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"] : [c.firmRisk, "Unknown"], answer: ["Low", "Medium", "High"].includes(c.firmRisk) ? ["Low", "Medium", "High"].indexOf(c.firmRisk) : 0, why: `Our Business Risk Assessment rates the firm as ${c.firmRisk} risk.` },
       { id: "q-prog3", q: "Which clients need management approval before you accept them as a client?", options: ["High-risk and PEP clients", "Every client", "None"], answer: 0, why: "Our rules: high-risk and PEP clients need management approval." },
@@ -407,10 +416,11 @@ export const MODULES: ModuleDef[] = [
     sections: (c) => [
       { title: "Your role", blocks: [
         { type: "cards", items: [
-          { title: "Risk assessment", text: "Keep the Business Risk Assessment current and review it at least once a year.", icon: "scale" },
-          { title: "Enhanced checks", text: "Decide on high-risk and PEP clients, and record every decision with a reason.", icon: "shield" },
+          { title: "Risk assessment", text: "Keep the Business Risk Assessment current: review it at least once a year, after important changes, and before a new service, channel or market starts.", icon: "scale" },
+          { title: "Enhanced checks", text: "Make sure high-risk and PEP clients get enhanced checks and management approval, and that every decision is recorded with a reason.", icon: "shield" },
           { title: "Reports", text: `Assess every internal report promptly and report ${reportRoute(c)} when there are grounds.`, icon: "file" },
-          { title: "Training", text: "Make sure everyone completes their training on time.", icon: "users" },
+          { title: "Training", text: "Make sure everyone, including you, completes their training on time.", icon: "users" },
+          { title: "Staff checks", text: "If a declaration shows a conflict, keep that person away from that client's work.", icon: "user-check" },
         ] },
       ] },
       { title: "Reporting to the FIU", blocks: [
@@ -428,42 +438,19 @@ export const MODULES: ModuleDef[] = [
       ] },
     ],
     scenario: (c) => ({ q: "A staff member reports a suspicion. What do you do?", a: `Assess it promptly, record your decision and reasons, and report to ${c.fiu} if there are grounds.` }),
-    quiz: (c) => [
-      { id: "q-co1", q: "How quickly must you answer an FIU request?", options: ["5 working days, or shorter if the FIU says so", "30 days"], answer: 0, why: "FIU requests are answered within 5 working days unless the FIU sets a shorter deadline." },
+    quiz: () => [
+      { id: "q-co1", q: "How quickly must you answer an FIU request?", options: ["5 working days, or sooner if the FIU asks", "30 days"], answer: 0, why: "FIU requests are answered within 5 working days unless the FIU sets a shorter deadline." },
       { id: "q-co2", q: "You decide not to report an internal suspicion to the FIU. What must you do?", options: ["Nothing", "Record the decision and your reasons in the case"], answer: 1, why: "Every decision, including a decision not to report, is recorded with reasons for the supervisor." },
-      { id: "q-co3", q: "How often is the Business Risk Assessment reviewed?", options: ["At least once a year, and when something important changes", "Only when the supervisor asks"], answer: 0, why: "The risk assessment is kept current: at least yearly, and after important changes." },
-      { id: "q-co4", q: "While a report to the FIU is being prepared, the transaction should…", options: ["Go ahead as planned", "Be held until you're told it may go ahead"], answer: 1, why: "A suspicious transaction isn't carried out until it's reported and the FIU has had time to act." },
+      { id: "q-co3", q: "How often is the Business Risk Assessment reviewed?", options: ["At least once a year, and after important changes", "Only when the supervisor asks"], answer: 0, why: "The risk assessment is kept current: at least yearly, and after important changes." },
+      { id: "q-co4", q: "While a report to the FIU is being prepared, the transaction should…", options: ["Go ahead as planned", "Hold it until you're told it may go ahead"], answer: 1, why: "A suspicious transaction isn't carried out until it's reported and the FIU has had time to act." },
       { id: "q-co5", q: "Who approves taking on a high-risk or PEP client?", options: ["Any member of staff", "Management"], answer: 1, why: "High-risk and PEP clients need management approval." },
       { id: "q-co6", q: "A colleague's integrity declaration shows a conflict with a client. What do you do?", options: ["Keep them away from that client's work", "Nothing", "Ask the client to choose someone else"], answer: 0, why: "Staff with a conflict of interest don't work on that client." },
-      { id: "q-co7", q: "Who must complete AML training?", options: ["Everyone who works with clients, including you", "Only new staff"], answer: 0, why: "All staff, including the Compliance Officer, are trained when they join and at least once a year." },
-      { id: "q-co8", q: "A client stopped being a minister 6 months ago. What applies?", options: ["Still treat them as a PEP", "Treat them as a standard client"], answer: 0, why: "A former PEP is still treated as a PEP for at least 12 months after leaving the post, and longer while a risk remains." },
+      { id: "q-co7", q: "Who must complete AML training?", options: ["Everyone, including you", "Only new staff"], answer: 0, why: "All staff, including the Compliance Officer, are trained when they join and at least once a year." },
       { id: "q-co9", q: "The firm plans to offer a new service. What should happen first?", options: ["Review the Business Risk Assessment", "Wait for the annual review"], answer: 0, why: "The risk assessment is reviewed before a new service, channel or market starts." },
       { id: "q-co10", q: "What should be ready in the Inspection pack?", options: ["Risk assessment, AML Program, training records, client decisions and reports", "Only invoices and contracts"], answer: 0, why: "A supervisor asks for these first, so keep them complete and current." },
-      { id: "q-co11", q: "An existing client turns out to be on a sanctions list. What do you do?", options: ["Make no money, assets or services available, and report it", "Finish the current job first"], answer: 0, why: "Sanctions apply at once: nothing may be made available to a listed person, and the match must be reported." },
-      ...pick(c, ["q-tip"]),
-    ] },
-  { key: "app_basics", title: "Using AMLSync (product onboarding)", lengthMin: 10, version: 2, retrainFrom: 1, legal: false, ask: 5,
-    summary: "A quick tour of where things are in AMLSync App.",
-    sections: () => [{ title: "Getting around", blocks: [
-      { type: "cards", items: [
-        { title: "Dashboard", text: "Shows what needs you today.", icon: "eye" },
-        { title: "Clients", text: "Add clients and run their checks.", icon: "users" },
-        { title: "Report a suspicion", text: "On any client, case or payment. Only the Compliance Officer sees reports.", icon: "file" },
-        { title: "My Training", text: "Your training and certificates.", icon: "user-check" },
-      ] },
-    ] }],
-    scenario: () => ({ q: "Where do you see what needs doing today?", a: "On the dashboard, under Needs your attention." }),
-    quiz: () => [
-      { id: "q-app1", q: "Where do you report a suspicion?", options: ["'Report a suspicion' in the app", "By email to the client"], answer: 0, why: "Reports go through the app so only the Compliance Officer sees them." },
-      { id: "q-app2", q: "Where are your due trainings?", options: ["My Training", "Billing"], answer: 0, why: "My Training lists everything assigned to you." },
-      { id: "q-app3", q: "Where do you add a client?", options: ["All Clients → Add Client", "Settings"], answer: 0, why: "Clients are added under Clients." },
-      { id: "q-app4", q: "Who sees internal reports?", options: ["Only the Compliance Officer", "Everyone"], answer: 0, why: "Reports are confidential to the Compliance Officer." },
-      { id: "q-app5", q: "Can you accept a client with open checks?", options: ["No", "Yes"], answer: 0, why: "All checks must be complete first." },
-      { id: "q-app6", q: "Where do you see upcoming deadlines?", options: ["Compliance Calendar", "Billing"], answer: 0, why: "The Compliance Calendar lists every deadline." },
-      { id: "q-app7", q: "Where do you make your integrity declaration?", options: ["Declarations & Checks", "My Training"], answer: 0, why: "Declarations & Checks holds your declaration." },
-      { id: "q-app8", q: "How does a client give you their details?", options: ["Through the secure link the app sends", "By email with copies of their ID"], answer: 0, why: "The secure link keeps client data out of email." },
-      { id: "q-app9", q: "Where do you log a payment for a case?", options: ["Transactions → Log Transaction", "Settings"], answer: 0, why: "Payments are logged under Transactions." },
-      { id: "q-app10", q: "Where are your firm's AML duties explained?", options: ["My Obligations", "Audit Trail"], answer: 0, why: "My Obligations explains each duty." },
+      { id: "q-co12", q: "You decide there are grounds to report. When do you file the report?", options: ["Without delay", "At the end of the month", "Only if the client agrees"], answer: 0, why: "Once you decide to report, the report is filed without delay." },
+      { id: "q-co13", q: "Where do reports and FIU correspondence belong?", options: ["In the Inspection pack", "In your personal email", "Nowhere: they are deleted"], answer: 0, why: "Reports and FIU correspondence are kept ready in the Inspection pack." },
+      { id: "q-co14", q: "A colleague reports a suspicion. What do you do first?", options: ["Look at the facts, the client file and the payments", "Call the client", "Wait for a second report"], answer: 0, why: "Assess each internal report: look at the facts, the client file and the payments, then decide and record." },
     ] },
 ];
 
@@ -471,6 +458,7 @@ export const MODULES: ModuleDef[] = [
 export const RETIRED_MODULES: Record<string, string> = {
   sanctions_pep: "Sanctions and politically exposed persons (PEPs)",
   data_tipping: "Data protection and tipping-off",
+  app_basics: "Using AMLSync (product onboarding)", // removed 14 Dec 2026
   // Sector modules became the last lesson of AML essentials on 11 Dec 2026.
   ...Object.fromEntries(Object.entries(VARIANTS).map(([v, d]) => [`suspicious:${v}`, v === "general" ? "AML in your business" : `AML for ${d.label}`])),
 };
