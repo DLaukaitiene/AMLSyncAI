@@ -11,14 +11,14 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
 
   const nav = p.getByRole("navigation", { name: "Main" });
   const top = await nav.locator(":scope > ul > li").allInnerTexts().catch(() => []);
-  for (const label of ["Dashboard", "Clients", "Alerts", "Cases & Transactions", "Reporting", "Compliance Hub", "Team", "Compliance Settings", "Settings", "Help"]) {
+  for (const label of ["Dashboard", "Clients", "Alerts", "Transactions", "Reporting", "Compliance Hub", "Team", "Compliance Settings", "Settings", "Help"]) {
     await nav.getByText(label, { exact: true }).first().waitFor();
   }
   for (const gone of ["Identity Verification", "Risk Assessments", "Monitoring Alerts", "FIU Reporting", "My Compliance"]) {
     if (await nav.getByText(gone, { exact: true }).count()) throw new Error("✘ old top-level item still in the menu: " + gone);
   }
   void top;
-  log("menu: 9 sections, daily work first (Clients, Alerts, Cases & Transactions)");
+  log("menu: 9 sections, daily work first (Clients, Alerts, Transactions)");
   for (const card of ["Not yet decided", "Up to date", "Your Pending Obligations", "Upcoming deadlines", "Recent clients"]) await p.getByText(card, { exact: true }).first().waitFor();
   await p.getByTestId("metrics").getByText("High risk", { exact: true }).waitFor();
   await p.getByTestId("attention").getByText(/Needs your attention/).waitFor();

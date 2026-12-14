@@ -7,19 +7,42 @@ import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { can } from "@/lib/auth/permissions";
 import { raiseFromTransaction, reviewTransaction, type ReviewAction } from "@/lib/server/transactions";
-import { addTransactionAction } from "../matters/actions";
+import { formToObject } from "@/lib/server/form";
+import { recordTransaction } from "@/lib/server/record-transaction";
+import { combineTransactions, removeFromDeal } from "@/lib/server/deals";
 import { storeDocument } from "@/lib/server/storage";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import type { Tx } from "@/lib/server/db";
 
-/** Log Transaction from the monitoring page: the select carries "matterId:partyId". */
-export async function logTransactionAction(prev: ActionState, fd: FormData): Promise<ActionState> {
-  const [matterId, partyId] = String(fd.get("link") ?? "").split(":");
-  if (!matterId || !partyId) return { error: "Choose the client and case.", fieldErrors: { link: ["Required."] } };
-  fd.set("customerId", partyId);
-  const r = await addTransactionAction(matterId, prev, fd);
+/** Log Transaction: the client, and optionally a deal ("auto" joins a deal recorded in advance when it fits). */
+export async function logTransactionAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  const o = formToObject(fd);
+  const r = await withTenant(s.firm.id, (tx) => recordTransaction(tx, { firmId: s.firm.id, userId: s.user.id }, o, { deal: o.deal || "auto" }));
   revalidatePath("/app/transactions");
+  revalidatePath("/app/deals");
   return r;
+}
+
+/** Combine the ticked transactions into one deal. */
+export async function combineAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  const ids = fd.getAll("ids").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+  const r = await withTenant(s.firm.id, (tx) => combineTransactions(tx, { firmId: s.firm.id, userId: s.user.id }, ids));
+  if (r.error) return { error: r.error };
+  revalidatePath("/app/transactions");
+  revalidatePath("/app/deals");
+  return { message: `Combined ${ids.length} transactions into one deal. They now count together for the limits.` };
+}
+
+/** Take a transaction out of its deal. */
+export async function removeFromDealAction(id: string, fd?: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  if (fd?.get("confirmed") !== "yes") return { data: { confirm: "Take this transaction out of the deal? It will no longer count together with the others." } };
+  await withTenant(s.firm.id, (tx) => removeFromDeal(tx, { firmId: s.firm.id, userId: s.user.id }, id));
+  revalidatePath("/app/transactions");
+  revalidatePath("/app/deals");
+  return { message: "Taken out of the deal." };
 }
 
 /** Evidence files sent with a review: stored on the client's file and linked to the transaction. */

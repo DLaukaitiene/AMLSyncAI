@@ -19,6 +19,7 @@ export interface RuleTx {
   occasional: boolean;
   thirdPartyPayer: boolean;
   fromCountry: string | null;
+  dealId?: string | null; // transactions the firm combined into one deal count together, whatever their dates
 }
 
 export interface RuleSettings {
@@ -61,6 +62,9 @@ const eur = (n: number) => `€${n.toLocaleString("en-IE", { maximumFractionDigi
 const ago = (t: RuleTx, h: RuleTx) => (Date.parse(t.date) - Date.parse(h.date)) / DAY; // days h is before t (negative = after)
 const within = (t: RuleTx, days: number) => (h: RuleTx) => h.id !== t.id && ago(t, h) >= 0 && ago(t, h) < days;
 const isCash = (x: RuleTx) => x.method === "cash";
+const sameDeal = (t: RuleTx) => (h: RuleTx) => h.id !== t.id && !!t.dealId && h.dealId === t.dealId;
+/** Within the window, or combined into the same deal. */
+const linkedTo = (t: RuleTx, days: number) => (h: RuleTx) => within(t, days)(h) || sameDeal(t)(h);
 
 type Check = (t: RuleTx, c: RuleContext) => string | null;
 
@@ -70,15 +74,17 @@ const CHECKS: Record<RuleId, Check> = {
   R3: (t, c) => {
     const lim = c.settings.cashLegalLimitEUR;
     if (!isCash(t) || t.amountEUR > lim) return null; // a single transaction above the limit is R2
-    const linked = c.history.filter(within(t, 30)).filter((h) => isCash(h) && h.amountEUR <= lim);
+    const linked = c.history.filter(linkedTo(t, 30)).filter((h) => isCash(h) && h.amountEUR <= lim);
     const total = linked.reduce((s, h) => s + h.amountEUR, t.amountEUR);
-    return linked.length && total > lim ? `Linked cash transactions total ${eur(total)} in 30 days — possible splitting to avoid the limit.` : null;
+    const where = linked.some(sameDeal(t)) ? "in this deal" : "in 30 days";
+    return linked.length && total > lim ? `Linked cash transactions total ${eur(total)} ${where} — possible splitting to avoid the limit.` : null;
   },
   R4: (t, c) => (t.amountEUR >= c.settings.highValueThresholdEUR ? "High-value transaction: check source of funds." : null),
   R5: (t, c) => {
     if (!t.occasional) return null;
-    const total = c.history.filter(within(t, 30)).filter((h) => h.occasional).reduce((s, h) => s + h.amountEUR, t.amountEUR);
-    return total >= c.settings.occasionalThresholdEUR ? `Occasional transaction of ${eur(c.settings.occasionalThresholdEUR)} or more${total > t.amountEUR ? ` (${eur(total)} with linked transactions in 30 days)` : ""}: full CDD required.` : null;
+    const linked = c.history.filter(linkedTo(t, 30)).filter((h) => h.occasional);
+    const total = linked.reduce((s, h) => s + h.amountEUR, t.amountEUR);
+    return total >= c.settings.occasionalThresholdEUR ? `Occasional transaction of ${eur(c.settings.occasionalThresholdEUR)} or more${total > t.amountEUR ? ` (${eur(total)} ${linked.some(sameDeal(t)) ? "in this deal" : "with linked transactions in 30 days"})` : ""}: full CDD required.` : null;
   },
   R6: (t) => (t.thirdPartyPayer ? "Paid by someone other than the client: identify the payer and the reason." : null),
   R7: (t, c) => {

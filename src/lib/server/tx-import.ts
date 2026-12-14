@@ -6,6 +6,7 @@ import { audit } from "./audit";
 import { applyTransactionFlags, highRiskCountrySet, ruleContextFor } from "./transactions";
 import { parseCsv } from "@/lib/screening/csv";
 import { COLUMNS, MAX_BYTES, tableToRows, toEur, validateRow, type ParsedRow } from "@/lib/transactions/format";
+import { matchDeal, refreshFlags } from "./deals";
 import { runRules, statusFor, type MonitoringFlag, type RuleTx } from "@/lib/monitoring/rules";
 
 type Ctx = { firmId: string; userId: string };
@@ -20,7 +21,7 @@ export interface PreviewRow {
   matterTitle?: string; // existing case, or the general case that will be created
   amountEUR?: number;
   fxRate?: number | null;
-  data?: ParsedRow & { customerId: string; matterId: string | null };
+  data?: ParsedRow & { customerId: string; matterId: string | null; dealId?: string | null };
   flags?: MonitoringFlag[];
 }
 
@@ -60,7 +61,6 @@ export async function readTable(fileName: string, bytes: Uint8Array): Promise<st
 }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-const generalTitle = (client: string) => `General — ${client}`;
 const dupKey = (customerId: string, r: { date: string; originalAmount: number; currency: string; method: string }) => `${customerId}|${r.date}|${r.originalAmount.toFixed(2)}|${r.currency}|${r.method}`;
 
 /**
@@ -84,6 +84,7 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       const reg = (f.party.details as { registrationNumber?: string } | null)?.registrationNumber;
       if (reg) add(String(reg), v);
     }
+    const dealRows = await tx.deal.findMany({ select: { id: true, clientId: true, details: true } });
     const matters = await tx.matterParty.findMany({ select: { partyId: true, matterId: true, matter: { select: { title: true } } } });
     const existingExt = new Set((await tx.transaction.findMany({ where: { externalId: { not: null } }, select: { externalId: true } })).map((t) => norm(t.externalId!)));
     const seenExt = new Set<string>(), seenKeys = new Set<string>();
@@ -98,11 +99,14 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       if (!hits.length) { out.push({ line, raw, status: "error", error: `Row ${line}: client code ${r.clientCode} not found — add the client first or fix the code.` }); continue; }
       if (hits.length > 1) { out.push({ line, raw, status: "error", error: `Row ${line}: client code ${r.clientCode} matches ${hits.length} clients — use the client's ID from AMLSync instead.` }); continue; }
       const client = hits[0];
-      let matterId: string | null = null, matterTitle = generalTitle(client.name);
+      let matterId: string | null = null, matterTitle: string | undefined;
+      let dealId: string | null = null;
       if (r.matterRef) {
+        const deal = dealRows.find((x) => x.clientId === client.partyId && norm(x.details) === norm(r.matterRef));
         const m = matters.filter((x) => x.partyId === client.partyId && norm(x.matter.title) === norm(r.matterRef));
-        if (!m.length) { out.push({ line, raw, status: "error", error: `Row ${line}: case "${r.matterRef}" not found for ${client.name} — check the name or leave matter_ref empty.` }); continue; }
-        matterId = m[0].matterId; matterTitle = m[0].matter.title;
+        if (deal) { dealId = deal.id; matterTitle = deal.details; }
+        else if (m.length) { matterId = m[0].matterId; matterTitle = m[0].matter.title; }
+        else { out.push({ line, raw, status: "error", error: `Row ${line}: deal "${r.matterRef}" not found for ${client.name} — check the name or leave the deal column empty.` }); continue; }
       }
       let fx = r.fxRate;
       if (r.currency !== "EUR" && fx === null) {
@@ -128,7 +132,7 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
       const earlier = fileHistory.get(client.partyId) ?? [];
       const flags = runRules(rt, { ...base, history: [...base.history, ...earlier] });
       fileHistory.set(client.partyId, [...earlier, rt]);
-      out.push({ line, raw, status: "ok", note, clientName: client.name, matterTitle, amountEUR, fxRate: fx, flags, data: { ...r, fxRate: fx, customerId: client.partyId, matterId } });
+      out.push({ line, raw, status: "ok", note, clientName: client.name, matterTitle, amountEUR, fxRate: fx, flags, data: { ...r, fxRate: fx, customerId: client.partyId, matterId, dealId } });
     }
     const batch = await tx.txImportBatch.create({
       data: { firmId: ctx.firmId, fileName: fileName.slice(0, 200), rows: out as unknown as Prisma.InputJsonValue, createdById: ctx.userId,
@@ -136,16 +140,6 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
     });
     return { batchId: batch.id };
   }, { timeoutMs: 120_000 });
-}
-
-async function generalMatter(tx: Tx, firmId: string, customerId: string, clientName: string): Promise<string> {
-  const title = generalTitle(clientName);
-  const existing = await tx.matterParty.findFirst({ where: { partyId: customerId, matter: { title } }, select: { matterId: true } });
-  if (existing) return existing.matterId;
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { sectors: true } });
-  const m = await tx.matter.create({ data: { firmId, type: "OTHER", sector: firm.sectors[0] ?? "OTHER", title, details: { general: true } as Prisma.InputJsonValue } });
-  await tx.matterParty.create({ data: { firmId, matterId: m.id, partyId: customerId, role: "CLIENT" } });
-  return m.id;
 }
 
 /** Saves the valid rows of a previewed file, runs the rules on each, and records the batch. Never starts a paid check. */
@@ -157,14 +151,16 @@ export async function confirmImport(ctx: Ctx, batchId: string): Promise<{ import
     const rows = (batch.rows as unknown as PreviewRow[]).filter((r) => r.status === "ok" && r.data).sort((a, b) => a.data!.date.localeCompare(b.data!.date) || a.line - b.line);
     const highRisk = await highRiskCountrySet();
     let imported = 0, flagged = 0, duplicates = batch.duplicates;
+    const deals = new Set<string>();
     for (const r of rows) {
       const d = r.data!;
       // Check duplicates again: another import may have saved the same rows since the preview.
       if (d.externalId && (await tx.transaction.count({ where: { externalId: { equals: d.externalId, mode: "insensitive" } } }))) { duplicates++; continue; }
-      const matterId = d.matterId ?? (await generalMatter(tx, ctx.firmId, d.customerId, r.clientName ?? "client"));
+      const dealId = d.dealId ?? (await matchDeal(tx, d.customerId, d.date)); // named in the file, or a deal recorded in advance for this client and period
+      if (dealId) deals.add(dealId);
       const t = await tx.transaction.create({
         data: {
-          firmId: ctx.firmId, matterId, customerId: d.customerId, date: new Date(d.date), amountEUR: r.amountEUR!, originalAmount: d.originalAmount, originalCurrency: d.currency,
+          firmId: ctx.firmId, matterId: d.matterId ?? null, dealId, customerId: d.customerId, date: new Date(d.date), amountEUR: r.amountEUR!, originalAmount: d.originalAmount, originalCurrency: d.currency,
           fxRate: d.currency === "EUR" ? null : r.fxRate ?? null, method: d.method, occasional: d.occasional, thirdPartyPayer: d.thirdPartyPayer, fromCountry: d.fromCountry,
           description: d.description, direction: d.direction, counterpartyName: d.counterpartyName, externalId: d.externalId, importBatchId: batchId, monitorStatus: "pending",
         },
@@ -173,6 +169,7 @@ export async function confirmImport(ctx: Ctx, batchId: string): Promise<{ import
       imported++;
       if (flags.length) flagged++;
     }
+    for (const dealId of deals) for (const t of await tx.transaction.findMany({ where: { dealId }, select: { id: true } })) await refreshFlags(tx, ctx, t.id);
     await tx.txImportBatch.update({ where: { id: batchId }, data: { status: "imported", imported, flagged, duplicates, importedAt: new Date() } });
     await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "TxImportBatch", objectId: batchId, fields: [`file:${batch.fileName}`, `imported:${imported}`, `duplicates:${duplicates}`, `rejected:${batch.rejected}`, `flagged:${flagged}`] });
     return { imported, flagged, duplicates, rejected: batch.rejected };

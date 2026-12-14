@@ -43,6 +43,15 @@ describe("monitoring rules", () => {
     expect(f.message).toBe("Linked cash transactions total €6,000 in 30 days — possible splitting to avoid the limit.");
   });
 
+  it("deals: combined transactions count together whatever their dates; others only within 30 days", () => {
+    const first = { ...h("1", "2026-06-01", 3000), dealId: "d" }, now = { ...h("2", "2026-11-20", 3000), dealId: "d" };
+    const f = runRules(now, ctx({ history: [first] })).find((x) => x.rule === "R3")!;
+    expect(f.message).toBe("Linked cash transactions total €6,000 in this deal — possible splitting to avoid the limit.");
+    expect(fired({ ...now, dealId: null }, ctx({ history: [first] }))).not.toContain("R3"); // months apart and not combined
+    const occ = { ...tx({ id: "3", amountEUR: 6000, occasional: true }), dealId: "d" };
+    expect(fired(occ, ctx({ history: [{ ...h("4", "2026-01-10", 5000, "bank-transfer", true), dealId: "d" }] }))).toContain("R5");
+  });
+
   it("status: high → flagged, medium/low → pending, none → clear", () => {
     expect(statusFor(runRules(tx({ method: "cash", amountEUR: 6000 }), ctx()))).toBe("flagged");
     expect(statusFor(runRules(tx({ thirdPartyPayer: true }), ctx()))).toBe("pending");

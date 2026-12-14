@@ -11,8 +11,8 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
 
   await p.goto(BASE + "/app/transactions");
   await p.getByRole("heading", { name: "Transaction Monitoring" }).waitFor();
-  await p.getByRole("link", { name: "Open a case" }).waitFor();
-  log("empty Transaction Monitoring page asks for a matter first");
+  await p.getByRole("link", { name: "Add a client" }).waitFor();
+  log("empty Transaction Monitoring page asks for a client first");
 
   await p.goto(BASE + "/app/matters/new");
   await p.getByLabel("Title *").fill("Sale of Vokiečių g. 3");
@@ -32,6 +32,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const logTx = async (amount, method, extra = async () => {}) => {
     const box = p.locator("details", { hasText: "Log Transaction" });
     if ((await box.getAttribute("open")) === null) await box.locator("summary").click();
+    await box.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.locator("select[name=method]").selectOption(method);
     await extra(box);
@@ -107,6 +108,37 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByTestId("cash-limit").getByText(/Cash limit: €[\d,]+/).waitFor();
   if (await p.getByTestId("rule-toggles").getByLabel(/^R8 /).isChecked()) throw new Error("✘ R8 still on");
   log("settings: cash fields only with cash; €3,000 EU rule enforced; cash limit read from Country Profile; R8 switched off");
+
+  // Deals: combine two transactions by hand, then take one out again
+  await p.goto(BASE + "/app/transactions");
+  await p.getByTestId("transaction").filter({ hasText: "€1,500" }).locator("input[name=ids]").check();
+  await p.getByTestId("transaction").filter({ hasText: "€4,000" }).locator("input[name=ids]").check();
+  await p.getByRole("button", { name: "Combine ticked transactions" }).click();
+  await p.getByText(/Combined 2 transactions into one deal/).first().waitFor();
+  await p.reload();
+  await p.getByTestId("transaction").filter({ hasText: "€1,500" }).getByText(/Deal · [12]\/2/).waitFor();
+  await p.goto(BASE + "/app/deals");
+  await p.getByTestId("deal").filter({ hasText: "Combined transactions" }).getByText(/€5,500 received in 2 transactions/).waitFor();
+  // A deal recorded in advance: the next transaction in the period joins it automatically
+  await p.getByText("Record a deal").click();
+  const nd = p.getByTestId("new-deal");
+  await nd.locator("select[name=clientId]").selectOption({ label: "Jonas Pirkėjas" });
+  await nd.getByLabel("Deal details").fill("Sale of Vokiečių g. 3");
+  await nd.getByLabel("Price (EUR, optional)").fill("180000");
+  await nd.getByLabel("Transactions expected from (optional)").fill("2020-01-01");
+  await nd.getByLabel("Transactions expected until (optional)").fill("2099-12-31");
+  await nd.getByRole("button", { name: "Record deal" }).click();
+  await p.getByText(/Deal recorded/).first().waitFor();
+  await p.goto(BASE + "/app/transactions");
+  await logTx(2500, "bank-transfer");
+  await p.getByText(/Added to the client's deal/).first().waitFor();
+  await p.goto(BASE + "/app/deals");
+  const sale = p.getByTestId("deal").filter({ hasText: "Sale of Vokiečių g. 3" });
+  await sale.getByText(/€2,500 received in 1 transaction of €180,000/).waitFor();
+  await sale.getByRole("button", { name: "Remove from deal" }).click();
+  await p.getByRole("button", { name: "Confirm" }).click();
+  await p.getByText("Taken out of the deal.").first().waitFor();
+  log("deals: combine by hand (1/2, 2/2), record a deal in advance, matching transaction joins it, remove from deal");
 
   const csv = await (await ctx.request.get(BASE + "/api/registers/transactions?confirmed=1", { maxRedirects: 0 })).text();
   if (!csv.includes("Reservation fee") || !csv.includes("investigated") || !csv.includes("Paid in crypto-assets")) throw new Error("✘ transaction log CSV: " + csv.slice(0, 300));

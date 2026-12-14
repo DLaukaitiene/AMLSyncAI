@@ -30,6 +30,8 @@ export interface TransactionRecord {
   method: PaymentMethod;
   /** Occasional = outside a business relationship. */
   occasional: boolean;
+  /** Transactions combined into one deal count together, whatever their dates. */
+  dealId?: string | null;
 }
 
 export type CddTriggerReason =
@@ -99,7 +101,7 @@ export function evaluateCddTriggers(ctx: CddTriggerContext): CddTrigger[] {
       });
     } else if (t.occasional) {
       const linked = ctx.history.filter(
-        (h) => h.customerId === t.customerId && h.occasional && h.id !== t.id && inWindow(h, t.date, EU_CORE.cdd.linkedTransactionWindowDays),
+        (h) => h.customerId === t.customerId && h.occasional && h.id !== t.id && (inWindow(h, t.date, EU_CORE.cdd.linkedTransactionWindowDays) || (!!t.dealId && h.dealId === t.dealId)),
       );
       const total = linked.reduce((s, h) => s + h.amountEUR, 0) + t.amountEUR;
       if (total >= threshold) {
@@ -119,7 +121,7 @@ export function evaluateCddTriggers(ctx: CddTriggerContext): CddTrigger[] {
       t.method === "cash"
     ) {
       const linkedCash = ctx.history.filter(
-        (h) => h.customerId === t.customerId && h.method === "cash" && h.id !== t.id && inWindow(h, t.date, EU_CORE.cdd.linkedTransactionWindowDays),
+        (h) => h.customerId === t.customerId && h.method === "cash" && h.id !== t.id && (inWindow(h, t.date, EU_CORE.cdd.linkedTransactionWindowDays) || (!!t.dealId && h.dealId === t.dealId)),
       );
       const total = linkedCash.reduce((s, h) => s + h.amountEUR, 0) + t.amountEUR;
       if (total >= cashThreshold) {

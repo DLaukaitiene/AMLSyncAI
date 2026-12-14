@@ -123,7 +123,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     const names = new Map((await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
     const riskHistory = await tx.clientRiskAssessment.findMany({ where: { cddFileId: fileId }, orderBy: { createdAt: "desc" }, take: 50 });
     const matters = await tx.matterParty.findMany({ where: { partyId: cf.party.id }, include: { matter: { select: { id: true, title: true, status: true, type: true, createdAt: true } } } });
-    const transactions = await tx.transaction.findMany({ where: { customerId: cf.party.id }, orderBy: { date: "desc" }, take: 100, include: { matter: { select: { id: true, title: true } } } });
+    const transactions = await tx.transaction.findMany({ where: { customerId: cf.party.id }, orderBy: { date: "desc" }, take: 100, include: { deal: { select: { id: true, details: true } } } });
     const aiOn = cf.party.kind !== "NATURAL" && (await aiForFirm(tx, s.firm.id));
     return { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, matters, transactions, aiOn };
   });
@@ -289,7 +289,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <ul className="divide-y divide-border rounded-lg border border-border text-sm">
               {transactions.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)} · <Link href={`/app/matters/${t.matter.id}`} className="hover:underline">{t.matter.title}</Link></span>
+                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)}{t.deal && <> · <Link href={`/app/deals#${t.deal.id}`} className="hover:underline">Deal{t.deal.details ? `: ${t.deal.details}` : ""}</Link></>}</span>
                     {normalizeFlags(t.flags).length > 0 && <span className="block text-xs text-red-800 dark:text-red-300">{normalizeFlags(t.flags).map((f) => f.message).join(" ")}</span>}
                   </span>
                   <Chip tone={t.monitorStatus === "flagged" ? "red" : t.monitorStatus === "investigated" ? "amber" : t.monitorStatus === "cleared" ? "green" : "grey"}>{t.monitorStatus === "flagged" ? "Flagged" : t.monitorStatus === "investigated" ? "Investigated" : t.monitorStatus === "cleared" ? "Reviewed" : t.monitorStatus === "clear" ? "No flags" : "To review"}</Chip>

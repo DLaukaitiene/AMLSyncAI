@@ -15,7 +15,9 @@ export function ActionForm({
   children,
   className,
   render,
+  id,
 }: {
+  id?: string; // lets inputs elsewhere on the page join this form (form="id")
   action: FormAction;
   children?: ReactNode;
   className?: string;
@@ -31,6 +33,7 @@ export function ActionForm({
     <Ctx.Provider value={state}>
      <PendingCtx.Provider value={pending}>
       <form
+        id={id}
         action={formAction}
         // Submit through a transition instead of the form action so React 19
         // doesn't clear what the user typed when the server returns an error.

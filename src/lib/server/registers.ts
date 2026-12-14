@@ -60,10 +60,10 @@ export async function buildRegister(tx: Tx, id: RegisterId, only?: string[]): Pr
         ...staff.flatMap((s) => (s.matches as { listName: string; matchedName: string; score: number }[]).map((m) => [who(s.userId), "Staff", m.listName, m.matchedName, m.score, s.status, s.reviewNote ?? "", s.reviewedById ? who(s.reviewedById) : "", t(s.screenedAt), ""]))];
     }
     case "transactions": {
-      const ts = await tx.transaction.findMany({ orderBy: { date: "asc" }, include: { matter: { select: { title: true } } } });
+      const ts = await tx.transaction.findMany({ orderBy: { date: "asc" }, include: { matter: { select: { title: true } }, deal: { select: { details: true } } } });
       const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(ts.map((x) => x.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
-      return [["Date", "Client", "Case", "Amount EUR", "Method", "From country", "Third-party payer", "Description", "Status", "Flags", "Review", "Reviewed by"],
-        ...ts.map((x) => [d(x.date), names.get(x.customerId) ?? "", x.matter.title, Number(x.amountEUR), x.method, x.fromCountry ?? "", x.thirdPartyPayer ? "yes" : "", x.description ?? "", x.monitorStatus, normalizeFlags(x.flags).map((f) => `${f.rule}: ${f.message}`).join(" "), x.reviewNote ?? "", x.reviewedById ? who(x.reviewedById) : ""])];
+      return [["Date", "Client", "Deal", "Amount EUR", "Method", "From country", "Third-party payer", "Description", "Status", "Flags", "Review", "Reviewed by"],
+        ...ts.map((x) => [d(x.date), names.get(x.customerId) ?? "", x.deal ? x.deal.details || "Combined" : x.matter?.title ?? "", Number(x.amountEUR), x.method, x.fromCountry ?? "", x.thirdPartyPayer ? "yes" : "", x.description ?? "", x.monitorStatus, normalizeFlags(x.flags).map((f) => `${f.rule}: ${f.message}`).join(" "), x.reviewNote ?? "", x.reviewedById ? who(x.reviewedById) : ""])];
     }
     case "matters": {
       const ms = await tx.matter.findMany({ orderBy: { createdAt: "asc" } });

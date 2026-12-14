@@ -184,9 +184,9 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
     await f.locator("select[name=method]").selectOption(method);
     await f.getByRole("button", { name: "Record" }).click();
   };
-  await pay("2027-08-01", 4000, "bank-transfer"); await q.getByText(/Flagged for review in Transaction Monitoring: Transaction for a client whose KYC isn.t complete/).first().waitFor(); await q.reload();
-  await pay("2027-08-10", 4000, "bank-transfer"); await q.getByText(/Flagged for review in Transaction Monitoring/).first().waitFor(); await q.reload();
-  await pay("2027-08-20", 4000, "bank-transfer"); await q.getByText(/CDD required: 3 linked occasional transactions total €12,000/).first().waitFor();
+  await pay("2027-08-01", 4000, "bank-transfer"); await q.getByText(/Needs review: Transaction for a client whose KYC isn.t complete/).first().waitFor(); await q.reload();
+  await pay("2027-08-10", 4000, "bank-transfer"); await q.getByText(/Needs review/).first().waitFor(); await q.reload();
+  await pay("2027-08-20", 4000, "bank-transfer"); await q.getByText(/Client checks required: 3 linked occasional transactions total €12,000/).first().waitFor();
   log("linked-transaction test: third €4,000 transaction triggers CDD");
   await q.reload();
   await pay("2027-08-21", 12000, "cash"); await q.getByText(/Cash transactions above €5,000 are not allowed/).first().waitFor();

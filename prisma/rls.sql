@@ -9,7 +9,7 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
     'Office','User','CountryProfileVersion','FirmRiskAssessment','PolicyDocument',
-    'PolicyAcknowledgement','Party','OwnershipLink','Matter','MatterParty','Transaction',
+    'PolicyAcknowledgement','Party','OwnershipLink','Matter','MatterParty','Transaction','Deal',
     'CddFile','IdentityVerification','RegistryExtract','ScreeningResult',
     'ClientRiskAssessment','Document','Case','Report','Task','Approval','AuditEvent',
     'EmailDomainVerification','Invitation','PortalLink',

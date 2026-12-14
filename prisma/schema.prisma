@@ -482,8 +482,10 @@ model MatterParty {
 model Transaction {
   id          String   @id @default(uuid()) @db.Uuid
   firmId      String   @db.Uuid
-  matterId    String   @db.Uuid
-  matter      Matter   @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  matterId    String?  @db.Uuid
+  matter      Matter?  @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  dealId      String?  @db.Uuid
+  deal        Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
   customerId  String   @db.Uuid
   date        DateTime @db.Date
   amountEUR   Decimal  @db.Decimal(14, 2)
@@ -513,6 +515,7 @@ model Transaction {
   @@index([firmId, externalId])
   @@index([importBatchId])
   @@index([firmId, monitorStatus])
+  @@index([dealId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1739,4 +1742,24 @@ model FirmLogo {
   data      Bytes
   type      String // image/png | image/jpeg
   updatedAt DateTime @updatedAt
+}
+
+/// A deal: transactions the firm combined by hand, or a deal recorded in advance
+/// (price and the period its transactions are expected in; matching ones join it automatically).
+/// Only transactions in the same deal count together for the limits; the 30-day rules only flag.
+model Deal {
+  id            String    @id @default(uuid()) @db.Uuid
+  firmId        String    @db.Uuid
+  clientId      String    @db.Uuid // Party
+  details       String    @default("")
+  priceEUR      Decimal?  @db.Decimal(14, 2)
+  expectedFrom  DateTime? @db.Date
+  expectedTo    DateTime? @db.Date
+  goodsCategory String? // high-value goods dealers only: motor-vehicle, aircraft, watercraft (FIU threshold reports)
+  createdBy     String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+
+  transactions Transaction[]
+
+  @@index([firmId, clientId])
 }

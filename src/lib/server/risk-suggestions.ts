@@ -9,9 +9,10 @@ export async function loadActivitySuggestions(tx: Tx, firmId: string) {
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { usesCash: true } });
   const sample = (x: unknown) => !!(x as { sample?: boolean } | null)?.sample;
   const payments = (await tx.transaction.findMany({ select: { method: true, amountEUR: true, matter: { select: { details: true } } } }))
-    .filter((t) => !sample(t.matter.details)).map((t) => ({ method: t.method, amountEUR: Number(t.amountEUR) }));
+    .filter((t) => !sample(t.matter?.details)).map((t) => ({ method: t.method, amountEUR: Number(t.amountEUR) }));
   const goodsCases = (await tx.matter.findMany({ where: { type: "GOODS_SALE" }, select: { details: true } }))
-    .filter((m) => !sample(m.details)).map((m) => ({ goodsCategory: (m.details as { goodsCategory?: string } | null)?.goodsCategory ?? null }));
+    .filter((m) => !sample(m.details)).map((m) => ({ goodsCategory: (m.details as { goodsCategory?: string } | null)?.goodsCategory ?? null }))
+    .concat((await tx.deal.findMany({ where: { goodsCategory: { not: null } }, select: { goodsCategory: true } })).map((d) => ({ goodsCategory: d.goodsCategory })));
   return activitySuggestions({ usesCash: firm.usesCash, payments, goodsCases });
 }
 

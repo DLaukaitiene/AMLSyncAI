@@ -23,14 +23,14 @@ export async function highRiskCountrySet(): Promise<Set<string>> {
 }
 
 /** Everything the rules need about a client, read once (also used by the import preview). */
-export async function ruleContextFor(tx: Tx, firmId: string, customerId: string, date: string, highRisk?: Set<string>, excludeId?: string): Promise<RuleContext> {
+export async function ruleContextFor(tx: Tx, firmId: string, customerId: string, date: string, highRisk?: Set<string>, excludeId?: string, dealId?: string | null): Promise<RuleContext> {
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txCashLegalLimitEUR: true, txRulesOff: true } });
   const party = await tx.party.findUnique({ where: { id: customerId }, select: { details: true } });
   const files = await tx.cddFile.findMany({ where: { partyId: customerId }, include: { riskAssessments: { orderBy: { createdAt: "desc" }, take: 1 } } });
   const end = new Date(date + "T23:59:59Z");
   const kycComplete = files.some((f) => ["COMPLETE", "SDD", "EDD"].includes(f.status) && !!f.decidedAt && f.decidedAt <= end);
   const from = new Date(Date.parse(date) - 366 * 86_400_000), to = new Date(Date.parse(date) + 31 * 86_400_000);
-  const history = await tx.transaction.findMany({ where: { customerId, date: { gte: from, lte: to }, ...(excludeId ? { id: { not: excludeId } } : {}) } });
+  const history = await tx.transaction.findMany({ where: { customerId, OR: [{ date: { gte: from, lte: to } }, ...(dealId ? [{ dealId }] : [])], ...(excludeId ? { id: { not: excludeId } } : {}) } });
   return {
     settings: { cashThresholdEUR: Math.min(firm.txCashThresholdEUR, 3_000), cashLegalLimitEUR: await cashLimitFor(tx, firmId), highValueThresholdEUR: firm.txHighValueThresholdEUR, occasionalThresholdEUR: 10_000, rulesOff: firm.txRulesOff ?? [] },
     highRiskCountries: highRisk ?? (await highRiskCountrySet()),
@@ -41,14 +41,14 @@ export async function ruleContextFor(tx: Tx, firmId: string, customerId: string,
   };
 }
 
-export const ruleTx = (x: { id: string; date: Date; amountEUR: unknown; method: string; occasional: boolean; thirdPartyPayer: boolean; fromCountry: string | null }): RuleTx => ({
-  id: x.id, date: toIsoDate(x.date), amountEUR: Number(x.amountEUR), method: x.method, occasional: x.occasional, thirdPartyPayer: x.thirdPartyPayer, fromCountry: x.fromCountry,
+export const ruleTx = (x: { id: string; date: Date; amountEUR: unknown; method: string; occasional: boolean; thirdPartyPayer: boolean; fromCountry: string | null; dealId?: string | null }): RuleTx => ({
+  id: x.id, date: toIsoDate(x.date), amountEUR: Number(x.amountEUR), method: x.method, occasional: x.occasional, thirdPartyPayer: x.thirdPartyPayer, fromCountry: x.fromCountry, dealId: x.dealId ?? null,
 });
 
 /** Runs the monitoring rules (src/lib/monitoring/rules.ts) on a recorded transaction and stores the flags and status. */
 export async function applyTransactionFlags(tx: Tx, ctx: Ctx, transactionId: string, highRisk?: Set<string>): Promise<MonitoringFlag[]> {
   const t = await tx.transaction.findUniqueOrThrow({ where: { id: transactionId } });
-  const flags = runRules(ruleTx(t), await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), highRisk, t.id));
+  const flags = runRules(ruleTx(t), await ruleContextFor(tx, ctx.firmId, t.customerId, toIsoDate(t.date), highRisk, t.id, t.dealId));
   await tx.transaction.update({ where: { id: t.id }, data: { flags: flags as unknown as Prisma.InputJsonValue, monitorStatus: statusFor(flags) } });
   if (flags.length) await audit(tx, { firmId: ctx.firmId, userId: null, action: "update", objectType: "Transaction", objectId: t.id, fields: ["monitorStatus", ...flags.map((f) => `flag:${f.rule}`)] });
   return flags;
@@ -77,10 +77,11 @@ export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: Re
 export async function raiseFromTransaction(tx: Tx, ctx: Ctx, id: string, note: string) {
   if (!note.trim()) throw new Error("Describe what makes this suspicious.");
   const t = await tx.transaction.findUniqueOrThrow({ where: { id }, include: { matter: { select: { title: true } } } });
+  const party = await tx.party.findUnique({ where: { id: t.customerId }, select: { displayName: true } });
   const flags = normalizeFlags(t.flags);
   const caseId = await raiseSuspicion(tx, ctx, {
-    partyIds: [t.customerId], matterIds: [t.matterId],
-    summary: `Transaction of €${Number(t.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(t.date)} (${t.method}) — ${t.matter.title}`,
+    partyIds: [t.customerId], matterIds: t.matterId ? [t.matterId] : [],
+    summary: `Transaction of €${Number(t.amountEUR).toLocaleString("en-IE")} on ${toIsoDate(t.date)} (${t.method}) — ${t.matter?.title ?? party?.displayName ?? "client"}`,
     details: [note.trim(), flags.length ? `Flags: ${flags.map((f) => `${f.rule} ${f.message}`).join("; ")}` : "", t.description ? `Description: ${t.description}` : ""].filter(Boolean).join("\n"),
     attempted: false, amountEUR: Number(t.amountEUR),
   });
