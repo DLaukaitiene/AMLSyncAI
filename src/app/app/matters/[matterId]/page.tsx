@@ -80,7 +80,7 @@ export default async function MatterPage({ params }: { params: Promise<{ matterI
       </section>
 
       <section className="space-y-2 rounded-xl border border-border p-4">
-        <h2 className="font-semibold">Payments and transactions</h2>
+        <h2 className="font-semibold">Transactions</h2>
         {m.transactions.length ? (
           <ul className="text-sm">
             {m.transactions.map((t) => (

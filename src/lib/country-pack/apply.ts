@@ -7,8 +7,8 @@ import { contactOf, type Pack } from ".";
 export const OVERRIDABLE = {
   fiuRequestDays: { label: "Answer FIU requests within (working days)", stricter: "lower" },
   cashCap: { label: "Cash limit (EUR)", stricter: "lower" },
-  cashReportThreshold: { label: "Report cash payments from (EUR)", stricter: "lower" },
-  cashReportDays: { label: "Report cash payments within (working days)", stricter: "lower" },
+  cashReportThreshold: { label: "Report cash transactions from (EUR)", stricter: "lower" },
+  cashReportDays: { label: "Report cash transactions within (working days)", stricter: "lower" },
   retentionYears: { label: "Keep records for (years)", stricter: "higher" },
 } as const;
 export type OverrideKey = keyof typeof OVERRIDABLE;

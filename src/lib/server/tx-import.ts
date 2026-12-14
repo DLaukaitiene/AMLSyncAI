@@ -88,7 +88,7 @@ export async function previewImport(ctx: Ctx, fileName: string, table: string[][
     const existingExt = new Set((await tx.transaction.findMany({ where: { externalId: { not: null } }, select: { externalId: true } })).map((t) => norm(t.externalId!)));
     const seenExt = new Set<string>(), seenKeys = new Set<string>();
     const contexts = new Map<string, Awaited<ReturnType<typeof ruleContextFor>>>();
-    const fileHistory = new Map<string, RuleTx[]>(); // earlier rows of this file per client, so linked-payment rules see them
+    const fileHistory = new Map<string, RuleTx[]>(); // earlier rows of this file per client, so linked-transaction rules see them
     const out: PreviewRow[] = [];
     for (const { line, raw } of parsed.rows) {
       const v = validateRow(raw);

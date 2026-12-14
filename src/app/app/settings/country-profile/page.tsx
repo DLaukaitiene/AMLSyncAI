@@ -107,7 +107,7 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
               </div>
               <input type="hidden" name="supervisor.sector" value={p.supervisors[0]?.sector ?? ""} />
             </Authority>
-            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} filled={has.fiu} why={<><p>The financial intelligence unit is the national body that receives reports when something about a client or a payment looks suspicious.</p><p>When your Compliance Officer decides to report, the report goes here. It may ask you for more information or tell you to hold a payment, and you must not tell the client.</p></>}>
+            <Authority title="Financial intelligence unit (FIU)" pack={pack.fiu} filled={has.fiu} why={<><p>The financial intelligence unit is the national body that receives reports when something about a client or a transaction looks suspicious.</p><p>When your Compliance Officer decides to report, the report goes here. It may ask you for more information or tell you to hold a transaction, and you must not tell the client.</p></>}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="FIU name" name="fiu.name" defaultValue={p.fiu?.name ?? ""} />
                 <Field label="FIU reporting channel" name="fiu.channel" defaultValue={p.fiu?.channel ?? ""} />
@@ -147,17 +147,17 @@ export default async function CountryProfilePage({ searchParams }: { searchParam
             {known.cashCap ? (
               <Fact title="Cash limit">€{p.cashCapEUR.toLocaleString("en")}<input type="hidden" name="cashCapEUR" value={p.cashCapEUR} /></Fact>
             ) : (
-              <Field label="Cash limit (EUR)" name="cashCapEUR" type="number" defaultValue={p.cashCapEUR} hint="The largest cash payment allowed in your residence country. Payments above it are flagged." />
+              <Field label="Cash limit (EUR)" name="cashCapEUR" type="number" defaultValue={p.cashCapEUR} hint="The largest cash transaction allowed in your residence country. Transactions above it are flagged." />
             )}
             {known.cashReport ? (
-              <Fact title="Cash payments to report">
+              <Fact title="Cash transactions to report">
                 {p.nationalCashReport.enabled && p.nationalCashReport.thresholdEUR ? <>From €{p.nationalCashReport.thresholdEUR.toLocaleString("en")}, within {p.nationalCashReport.deadlineWorkingDays} working days</> : "None in your country"}
                 <input type="hidden" name="cashReport.thresholdEUR" value={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} />
                 <input type="hidden" name="cashReport.deadlineWorkingDays" value={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
               </Fact>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Report cash payments from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} hint="Leave empty if your country has no such report." />
+                <Field label="Report cash transactions from (EUR)" name="cashReport.thresholdEUR" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.thresholdEUR ?? "" : ""} hint="Leave empty if your country has no such report." />
                 <Field label="Report within (working days)" name="cashReport.deadlineWorkingDays" type="number" defaultValue={p.nationalCashReport.enabled ? p.nationalCashReport.deadlineWorkingDays ?? "" : ""} />
               </div>
             )}

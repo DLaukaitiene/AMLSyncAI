@@ -187,12 +187,12 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await pay("2027-08-01", 4000, "bank-transfer"); await q.getByText(/Flagged for review in Transaction Monitoring: Transaction for a client whose KYC isn.t complete/).first().waitFor(); await q.reload();
   await pay("2027-08-10", 4000, "bank-transfer"); await q.getByText(/Flagged for review in Transaction Monitoring/).first().waitFor(); await q.reload();
   await pay("2027-08-20", 4000, "bank-transfer"); await q.getByText(/CDD required: 3 linked occasional transactions total €12,000/).first().waitFor();
-  log("linked-transaction test: third €4,000 payment triggers CDD");
+  log("linked-transaction test: third €4,000 transaction triggers CDD");
   await q.reload();
-  await pay("2027-08-21", 12000, "cash"); await q.getByText(/Cash payments above €5,000 are not allowed/).first().waitFor();
+  await pay("2027-08-21", 12000, "cash"); await q.getByText(/Cash transactions above €5,000 are not allowed/).first().waitFor();
   log("cash €12,000 blocked by the Lithuanian €5,000 cash limit");
   await q.reload();
-  await pay("2027-08-21", 3000, "cash"); await q.getByText(/Cash payments of €3,000 reach the €3,000 identification threshold/).first().waitFor();
+  await pay("2027-08-21", 3000, "cash"); await q.getByText(/Cash transactions of €3,000 reach the €3,000 identification threshold/).first().waitFor();
   log("cash €3,000 triggers identification (Art. 19(4))");
   await q.reload();
   await submit(q, "Mark case completed", "Not yet:");

@@ -14,7 +14,7 @@ export const REGISTERS = [
   { id: "risk", pillar: "Risk", title: "Risk Register", text: "All client risk assessments with score, calculated and final rating, override reason and date." },
   { id: "verifications", pillar: "Clients", title: "Identity Verification Register", text: "Every identity verification: person, method, provider and date." },
   { id: "screening", pillar: "Monitoring", title: "Screening Alerts", text: "All possible matches for clients and staff, with how each was resolved." },
-  { id: "transactions", pillar: "Monitoring", title: "Transaction Log", text: "Every recorded payment with method, flags, monitoring status and review reasons." },
+  { id: "transactions", pillar: "Monitoring", title: "Transaction Log", text: "Every recorded transaction with method, flags, monitoring status and review reasons." },
   { id: "matters", pillar: "Clients", title: "Cases Register", text: "Every case with type, sector, status and date opened." },
   { id: "suspicious", pillar: "Regulatory", title: "Suspicions", text: "Internal reports and FIU reports: dates, decision and submission reference. No case content." },
   { id: "training", pillar: "People", title: "Staff Training Register", text: "In-app training per staff member with due dates, plus external workshops and courses attended." },

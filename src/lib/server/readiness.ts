@@ -62,7 +62,7 @@ export async function readinessChecks(tx: Tx, firmId: string): Promise<Readiness
     ...(overdue ? { status: "FAIL" as const, finding: `${overdue} overdue` } : { status: "OK" as const, finding: "None overdue" }) });
 
   const alerts = (await tx.screeningResult.count({ where: { decision: "PENDING" } })) + (await tx.transaction.count({ where: NEEDS_REVIEW_WHERE }));
-  add({ key: "alerts", label: "Open screening and payment alerts", fixUrl: "/app/monitoring-alerts", count: alerts, why: "Possible sanctions matches and flagged payments need a decision with a reason.",
+  add({ key: "alerts", label: "Open screening and transaction alerts", fixUrl: "/app/monitoring-alerts", count: alerts, why: "Possible sanctions matches and flagged transactions need a decision with a reason.",
     ...(alerts ? { status: "WARN" as const, finding: `${alerts} unresolved` } : { status: "OK" as const, finding: "None open" }) });
 
   const lateReports = await tx.task.count({ where: { status: "OPEN", objectType: "Case", dueOn: { lt: now } } });

@@ -125,15 +125,15 @@ A confirmed sanctions match blocks the client and starts the steps for notifying
   },
   {
     slug: "transaction-monitoring", topic: "Screening and monitoring", title: "Transaction Monitoring",
-    summary: "Recording payments, red flags and reviews.",
-    body: `Every payment you record, on a case or with Log Transaction, is checked against red-flag rules.
+    summary: "Recording transactions, red flags and reviews.",
+    body: `Every transaction you record, on a case or with Log Transaction, is checked against red-flag rules.
 
-## Recording payments
+## Recording transactions
 - Log Transaction: choose the client and case, then the date, amount, method, country the money comes from, and whether someone else paid.
-- Import from CSV: upload payments from your accounting software or bank (download the template first).
+- Import from CSV: upload transactions from your accounting software or bank (download the template first).
 
 ## Red flags
-Cash at or above your cash threshold (€3,000 by default), cash adding up within 24 hours, large payments (€50,000 by default), amounts just under €10,000, crypto, a third-party payer, money from a high-risk country, and large payments from a high-risk or PEP client.
+Cash at or above your cash threshold (€3,000 by default), cash adding up within 24 hours, large transactions (€50,000 by default), amounts just under €10,000, crypto, a third-party payer, money from a high-risk country, and large transactions from a high-risk or PEP client.
 
 ## Reviewing
 Click Review on a transaction and choose: mark as cleared, mark as investigated, flag for review, or raise an internal suspicion report. Every decision needs a reason of at least 20 characters.

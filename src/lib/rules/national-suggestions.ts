@@ -14,12 +14,12 @@ export interface NationalSuggestions {
   dataProtectionAuthority?: Contact;
   whistleblowing?: string;
   holidays?: string[];
-  /** National cash payment limit in EUR, where lower than the EU cap. */
+  /** National cash transaction limit in EUR, where lower than the EU cap. */
   cashCapEUR?: number;
 }
 
 /**
- * National cash payment limits (EUR) for businesses, best known as of Nov 2026. Only countries whose limit we're
+ * National cash transaction limits (EUR) for businesses, best known as of Nov 2026. Only countries whose limit we're
  * confident about; others keep the EU cap until the firm enters its own. Some limits differ for non-residents.
  */
 export const CASH_CAPS: Record<string, number> = { BE: 3000, ES: 1000, FR: 1000, GR: 500, IT: 5000, LT: 5000, PT: 3000, SK: 5000 };

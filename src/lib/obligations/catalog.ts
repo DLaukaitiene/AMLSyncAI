@@ -117,12 +117,12 @@ export const OBLIGATIONS: Obligation[] = [
   },
   {
     id: "deals", group: "Every deal",
-    title: "Record deals and payments; watch for red flags",
-    what: "Record each case (deal, sale, engagement) and its payments. Deals of €10,000 or more need full client checks. Cash payments of €10,000 or more are not allowed (lower in some countries). Look into anything unusual.",
-    when: "For every deal and payment, as it happens.",
-    how: ["Cases → New Case: record the deal and its parties.", "Record each payment on the case or in Transaction Monitoring.", "Review each flagged payment and write down your reason."],
+    title: "Record deals and transactions; watch for red flags",
+    what: "Record each case (deal, sale, engagement) and its transactions. Deals of €10,000 or more need full client checks. Cash transactions of €10,000 or more are not allowed (lower in some countries). Look into anything unusual.",
+    when: "For every deal and transaction, as it happens.",
+    how: ["Cases → New Case: record the deal and its parties.", "Record each transaction on the case or in Transaction Monitoring.", "Review each flagged transaction and write down your reason."],
     article: "AMLR Art. 19, 26, 80",
-    duty: "Record each deal and payment. €10,000 or more needs full client checks; cash of €10,000 or more is not allowed.",
+    duty: "Record every deal and transaction. The app flags the ones that need a closer look; review each flagged one and write down why.",
     action: { href: "/app/matters", label: "Cases" },
     secondary: { href: "/app/transactions", label: "Transactions" },
     sectorNotes: {
@@ -145,7 +145,7 @@ export const OBLIGATIONS: Obligation[] = [
     what: "If anyone in the firm suspects money laundering or terrorist financing, they tell the Compliance Officer at once. The Compliance Officer decides and, if there are grounds, reports to the FIU promptly. Never tell the client.",
     when: "As soon as a suspicion arises, before carrying out the transaction where possible. Answer FIU requests within the deadline (5 working days unless the FIU sets a shorter one). Don't carry out a suspicious transaction until you've reported it; then it may go ahead if the FIU gives no instruction within 3 working days.",
     how: [
-      "Anyone: on a case or payment, choose 'Report a suspicion to the Compliance Officer'.",
+      "Anyone: on a case or transaction, choose 'Report a suspicion to the Compliance Officer'.",
       "Compliance Officer: Reports & authorities → Suspicions: decide to report, not report (with reasons) or apply legal privilege.",
       "Complete the report under Reports & authorities → To send, send it through your FIU's channel and record the reference.",
     ],

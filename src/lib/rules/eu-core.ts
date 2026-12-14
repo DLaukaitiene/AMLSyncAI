@@ -74,7 +74,7 @@ export const EU_CORE = {
   },
 
   cash: {
-    /** EU-wide cash payment cap (Art. 80(1)). */
+    /** EU-wide cash transaction cap (Art. 80(1)). */
     capEUR: 10_000,
   },
 

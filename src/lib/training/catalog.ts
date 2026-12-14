@@ -42,9 +42,9 @@ const reportRoute = (c: Ctx) => (c.reportVia ? `through the ${c.reportVia}, whic
 // ---------------------------------------------------------------------------
 
 const quizBase = (c: Ctx): QuizQ[] => [
-  { id: "q-cash", q: `A client wants to pay ${eur(c.cashCap + 2000)} in cash. What do you do?`, options: ["Accept it if they show ID", `Refuse: never accept ${eur(c.cashCap)} or more in cash`, "Split it into two receipts"], answer: 1, why: `The cash limit in your country is ${eur(c.cashCap)}, and splitting a payment doesn't get round it.` },
-  { id: "q-linked", q: `A buyer pays ${eur(Math.round(c.cashCap * 0.6))} in cash today and the same again next week for the same purchase. What is it?`, options: ["Two separate payments, both fine", `One payment of ${eur(Math.round(c.cashCap * 1.2))}: above the limit`, "Fine if the client signs a declaration"], answer: 1, why: "Payments that belong together count as one. Splitting a payment to stay under a limit is itself a warning sign." },
-  { id: "q-tip", q: "You reported a client to the Compliance Officer. The client asks if anything is wrong. You…", options: ["Explain that a report was made", "Say nothing about the report and behave normally", "Ask the client to explain the payment"], answer: 1, why: "Telling anyone about a report is tipping-off, which is a crime. Stay neutral and tell the Compliance Officer about the call." },
+  { id: "q-cash", q: `A client wants to pay ${eur(c.cashCap + 2000)} in cash. What do you do?`, options: ["Accept it if they show ID", `Refuse: never accept ${eur(c.cashCap)} or more in cash`, "Split it into two receipts"], answer: 1, why: `The cash limit in your country is ${eur(c.cashCap)}, and splitting a transaction doesn't get round it.` },
+  { id: "q-linked", q: `A buyer pays ${eur(Math.round(c.cashCap * 0.6))} in cash today and the same again next week for the same purchase. What is it?`, options: ["Two separate transactions, both fine", `One transaction of ${eur(Math.round(c.cashCap * 1.2))}: above the limit`, "Fine if the client signs a declaration"], answer: 1, why: "Transactions that belong together count as one. Splitting a transaction to stay under a limit is itself a warning sign." },
+  { id: "q-tip", q: "You reported a client to the Compliance Officer. The client asks if anything is wrong. You…", options: ["Explain that a report was made", "Say nothing about the report and behave normally", "Ask the client to explain the transaction"], answer: 1, why: "Telling anyone about a report is tipping-off, which is a crime. Stay neutral and tell the Compliance Officer about the call." },
   { id: "q-who", q: "Who decides whether a suspicion is reported to the FIU?", options: ["You", `The Compliance Officer (${c.coName})`, "The client"], answer: 1, why: "Your job is to notice and report inside the firm. The Compliance Officer decides on the report to the FIU." },
   { id: "q-proof", q: "Do you need proof before reporting a suspicion to the Compliance Officer?", options: ["Yes, clear proof", "No, a suspicion is enough"], answer: 1, why: "A suspicion is enough. Investigating on your own could tip the client off." },
   { id: "q-keep", q: "How long do you keep client records after the relationship ends?", options: ["1 year", `${c.retentionYears} years`, "Until the client asks to delete them"], answer: 1, why: `Records are kept for ${c.retentionYears} years after the relationship ends, unless the authorities ask for longer.` },
@@ -67,7 +67,7 @@ const essentials = (c: Ctx): Section[] => [
     blocks: [
       { type: "text", body: "Money laundering is making money from crime look like it came from an honest source. Criminals who sell drugs, commit fraud or evade tax end up with money they can't spend openly. They need to move it into the legitimate economy, and they often use ordinary businesses, like ours, to do it." },
       { type: "flow", title: "The three stages of laundering", steps: [
-        { title: "Placement", text: "Dirty money first enters the system: cash paid into accounts, used to buy goods, or spread over many small payments.", icon: "cash" },
+        { title: "Placement", text: "Dirty money first enters the system: cash paid into accounts, used to buy goods, or spread over many small transactions.", icon: "cash" },
         { title: "Layering", text: "The money is moved again and again (between accounts, companies and countries) so the trail back to the crime is hard to follow.", icon: "shuffle" },
         { title: "Integration", text: "The money comes back looking clean: as property, a business, a car, a loan repayment or 'consulting fees'.", icon: "building" },
       ] },
@@ -113,7 +113,7 @@ const essentials = (c: Ctx): Section[] => [
         { title: "Politically exposed persons", text: "People with important public functions, and their families.", icon: "landmark" },
         { title: "High-risk countries", text: "Links with countries on the EU high-risk list or under sanctions.", icon: "globe" },
         { title: "Complex structures", text: "Chains of companies or trusts with no clear business reason.", icon: "building" },
-        { title: "Cash", text: "Large or repeated cash payments.", icon: "cash" },
+        { title: "Cash", text: "Large or repeated cash transactions.", icon: "cash" },
         { title: "Unusual deals", text: "Prices far from market value, or a rush with no explanation.", icon: "alert" },
         { title: "Remote clients", text: "Clients we never meet, where identity is harder to confirm.", icon: "eye" },
       ] },
@@ -129,12 +129,12 @@ const essentials = (c: Ctx): Section[] => [
   {
     title: "Cash limits",
     blocks: [
-      { type: "text", body: `Cash leaves no trail, which is why criminals like it. In your country a business may not accept ${eur(c.cashCap)} or more in cash for one deal. Several smaller payments that belong together count as one payment.` },
-      { type: "scale", title: "Cash in one deal (or linked payments)", max: Math.round(c.cashCap * 1.25), unit: "€", marks: [
+      { type: "text", body: `Cash leaves no trail, which is why criminals like it. In your country a business may not accept ${eur(c.cashCap)} or more in cash for one deal. Several smaller transactions that belong together count as one transaction.` },
+      { type: "scale", title: "Cash in one deal (or linked transactions)", max: Math.round(c.cashCap * 1.25), unit: "€", marks: [
         ...(c.cashCap > 3000 ? [{ value: 3000, label: "Dealers in goods: identify and verify the buyer", tone: "amber" as const }] : []),
         { value: c.cashCap, label: "Never accept this much cash", tone: "red" as const },
       ] },
-      { type: "example", title: "Linked payments", body: `A buyer pays ${eur(Math.round(c.cashCap * 0.4))} in cash on Monday, the same on Wednesday and ${eur(Math.round(c.cashCap * 0.3))} on Friday, for the same purchase.`, lesson: `That is ${eur(Math.round(c.cashCap * 1.1))} in cash for one deal: above the limit. Splitting a payment to stay under a limit is itself a warning sign.` },
+      { type: "example", title: "Linked transactions", body: `A buyer pays ${eur(Math.round(c.cashCap * 0.4))} in cash on Monday, the same on Wednesday and ${eur(Math.round(c.cashCap * 0.3))} on Friday, for the same purchase.`, lesson: `That is ${eur(Math.round(c.cashCap * 1.1))} in cash for one deal: above the limit. Splitting a transaction to stay under a limit is itself a warning sign.` },
       { type: "key", body: `Never accept ${eur(c.cashCap)} or more in cash, however it is split.` },
     ],
   },
@@ -149,7 +149,7 @@ const essentials = (c: Ctx): Section[] => [
       ] },
       { type: "cards", title: "Common warning signs", items: [
         { title: "Unclear source of money", text: "The client won't, or can't, say where the money comes from.", icon: "search" },
-        { title: "Cash, or split payments", text: "Cash, or amounts split to stay under a limit.", icon: "split" },
+        { title: "Cash, or split transactions", text: "Cash, or amounts split to stay under a limit.", icon: "split" },
         { title: "Someone else pays", text: "Money comes from a third party with no clear link to the client.", icon: "users" },
         { title: "High-risk countries", text: "Money from or to countries with weak controls or sanctions.", icon: "globe" },
         { title: "Rush, or no interest in price", text: "Speed matters more than the deal itself.", icon: "clock" },
@@ -157,7 +157,7 @@ const essentials = (c: Ctx): Section[] => [
       ] },
       { type: "flow", title: "What to do", steps: [
         { title: "Stop", text: "Don't go ahead with the deal if you can avoid it.", icon: "hand" },
-        { title: "Report", text: "Use 'Report a suspicion' on the client, case or payment in AMLSync App.", icon: "file" },
+        { title: "Report", text: "Use 'Report a suspicion' on the client, case or transaction in AMLSync App.", icon: "file" },
         { title: "Describe", text: "Write what you saw, when, and why it worries you. Facts, not guesses.", icon: "message" },
         { title: "Compliance Officer decides", text: `${c.coName} reviews it and decides whether to report it ${reportRoute(c)}.`, icon: "user-check" },
         { title: "Wait for instructions", text: "The deal goes ahead only when you're told it may.", icon: "clock" },
@@ -232,7 +232,7 @@ const VARIANTS: Record<string, Variant> = {
       { when: "Before money or keys change hands", text: "All checks must be complete." },
     ] }],
     signs: [
-      { title: "Cash or third-party payments", text: "The deposit or price is paid by someone else, or in cash.", icon: "cash" },
+      { title: "Cash or third-party transactions", text: "The deposit or price is paid by someone else, or in cash.", icon: "cash" },
       { title: "No interest in price or viewing", text: "The buyer doesn't negotiate or inspect the property.", icon: "eye" },
       { title: "Quick resales", text: "A property bought and sold again soon at a very different price.", icon: "clock" },
       { title: "Hidden owners", text: "A purchase through companies or trusts with unclear owners.", icon: "building" },
@@ -287,7 +287,7 @@ const VARIANTS: Record<string, Variant> = {
       { title: "Structures across countries", text: "Complex structures across several countries without a business reason.", icon: "globe" },
       { title: "Splitting deals", text: "Instructions to split deals to stay under thresholds.", icon: "split" },
     ],
-    example: { title: "Money back, please", body: "A new client pays €80,000 into your client account for a company purchase, then cancels a week later and asks for the money to be sent to a different company.", lesson: "This can turn dirty money into a clean-looking payment from a law firm. Don't send it to a third party; report it." },
+    example: { title: "Money back, please", body: "A new client pays €80,000 into your client account for a company purchase, then cancels a week later and asks for the money to be sent to a different company.", lesson: "This can turn dirty money into a clean-looking transaction from a law firm. Don't send it to a third party; report it." },
     scenario: { q: "A client asks you to set up three companies with nominee directors and won't say what they're for. What do you do?", a: "Don't go ahead until the purpose is clear. If it stays unexplained, report it to the Compliance Officer." },
     quiz: [
       { id: "q-leg1", q: "Which of these is covered by the rules?", options: ["Defending a client in court", "Setting up a company for a client", "Explaining the law to a client"], answer: 1, why: "Setting up or running companies and similar structures is covered work." },
@@ -298,7 +298,7 @@ const VARIANTS: Record<string, Variant> = {
   dealers: {
     label: "car and high-value goods dealers", profs: ["hvg-trader", "art-trader"],
     when: [
-      { title: "Cash buyers", text: "Identify and verify every buyer paying €3,000 or more in cash, including linked payments.", icon: "user-check" },
+      { title: "Cash buyers", text: "Identify and verify every buyer paying €3,000 or more in cash, including linked transactions.", icon: "user-check" },
       { title: "Suppliers", text: "Check where your goods come from, not only who buys them.", icon: "briefcase" },
       { title: "Cars", text: "Sales of €250,000 or more are reported to the FIU.", icon: "car" },
       { title: "Boats and aircraft", text: "Sales of €7.5 million or more are reported to the FIU.", icon: "ship" },
@@ -309,7 +309,7 @@ const VARIANTS: Record<string, Variant> = {
       { title: "Third parties", text: "Someone else pays, or collects the goods.", icon: "users" },
       { title: "Buy and return", text: "Goods bought and quickly returned for a refund to another account.", icon: "shuffle" },
     ],
-    example: { title: "The car that travels on", body: "A buyer pays for a €90,000 car in two bank transfers from different people and asks for it to be delivered to a port for export to a country bordering Russia.", lesson: "Third-party payments and exports to countries used to get round sanctions are two warning signs together. Pause and report." },
+    example: { title: "The car that travels on", body: "A buyer pays for a €90,000 car in two bank transfers from different people and asks for it to be delivered to a port for export to a country bordering Russia.", lesson: "Third-party transactions and exports to countries used to get round sanctions are two warning signs together. Pause and report." },
     scenario: { q: "A customer buys a car and returns it the next day, asking for the refund to a different person's account. What do you do?", a: "Refund only to the account that paid, and report it to the Compliance Officer." },
     quiz: [
       { id: "q-dea1", q: "A buyer pays €3,500 in cash for a watch. What must you do?", options: ["Nothing, it's a small amount", "Identify and verify the buyer", "Refuse any cash"], answer: 1, why: "Dealers identify and verify every buyer paying €3,000 or more in cash." },
@@ -320,7 +320,7 @@ const VARIANTS: Record<string, Variant> = {
   metals: {
     label: "precious metals and stones dealers", profs: ["precious-metals"],
     when: [
-      { title: "Cash buyers", text: "Identify and verify every buyer paying €3,000 or more in cash, including linked payments.", icon: "user-check" },
+      { title: "Cash buyers", text: "Identify and verify every buyer paying €3,000 or more in cash, including linked transactions.", icon: "user-check" },
       { title: "Suppliers and origin", text: "Check where gold, diamonds and stones come from.", icon: "gem" },
     ],
     signs: [
@@ -332,7 +332,7 @@ const VARIANTS: Record<string, Variant> = {
     example: { title: "Gold bars, again and again", body: "A customer buys a gold bar for €2,800 in cash every few days, always just under the identification amount.", lesson: "Linked purchases count together. Identify the customer, and report the pattern." },
     scenario: { q: "A seller offers uncut diamonds at a low price but has no papers showing where they came from. What do you do?", a: "Don't buy until the origin is shown. If they can't explain it, report it to the Compliance Officer." },
     quiz: [
-      { id: "q-met1", q: "A customer buys gold for €2,800 in cash three times in one week. What applies?", options: ["Nothing, each purchase is small", "Linked purchases count together: identify the customer", "Refuse to sell gold"], answer: 1, why: "Linked payments count as one, so the customer must be identified." },
+      { id: "q-met1", q: "A customer buys gold for €2,800 in cash three times in one week. What applies?", options: ["Nothing, each purchase is small", "Linked purchases count together: identify the customer", "Refuse to sell gold"], answer: 1, why: "Linked transactions count as one, so the customer must be identified." },
       { id: "q-met2", q: "Do you need to know where the goods you buy came from?", options: ["Yes", "No"], answer: 0, why: "Dealers check their suppliers and the origin of goods." },
       { id: "q-met3", q: "A buyer doesn't care about price or quality. What is this?", options: ["A good customer", "A warning sign"], answer: 1, why: "Lack of interest in price or quality suggests the purchase is about moving money." },
     ],
@@ -345,7 +345,7 @@ const VARIANTS: Record<string, Variant> = {
     ],
     signs: [
       { title: "Avoids questions", text: "A client avoids giving information about themselves or the money.", icon: "message" },
-      { title: "Payments that don't fit", text: "Payments that don't make sense for the client's business.", icon: "receipt" },
+      { title: "Transactions that don't fit", text: "Transactions that don't make sense for the client's business.", icon: "receipt" },
       { title: "Pressure", text: "Pressure to act quickly or to skip checks.", icon: "clock" },
       { title: "Someone else pays", text: "A third party pays with no clear link to the client.", icon: "users" },
     ],
@@ -354,7 +354,7 @@ const VARIANTS: Record<string, Variant> = {
     quiz: [
       { id: "q-gen1", q: "A client pressures you to skip checks. What is this?", options: ["Normal impatience", "A warning sign"], answer: 1, why: "Pressure to skip checks is a warning sign." },
       { id: "q-gen2", q: "Can work start before the client checks are complete?", options: ["Yes, if the client is in a hurry", "No"], answer: 1, why: "No client is accepted while any check is still open." },
-      { id: "q-gen3", q: "A third party with no link to the client pays the invoice. What do you do?", options: ["Accept it", "Ask why, and report if it isn't explained"], answer: 1, why: "Third-party payments are a common way to hide where money comes from." },
+      { id: "q-gen3", q: "A third party with no link to the client pays the invoice. What do you do?", options: ["Accept it", "Ask why, and report if it isn't explained"], answer: 1, why: "Third-party transactions are a common way to hide where money comes from." },
     ],
   },
 };
@@ -387,7 +387,7 @@ export const MODULES: ModuleDef[] = [
     sections: (c) => [
       { title: "How we do things here", blocks: [
         { type: "cards", items: [
-          { title: "Compliance Officer", text: `${c.coName}. Raise any doubt about a client or payment with them through 'Report a suspicion'.`, icon: "user-check" },
+          { title: "Compliance Officer", text: `${c.coName}. Raise any doubt about a client or transaction with them through 'Report a suspicion'.`, icon: "user-check" },
           { title: "Our risk level", text: `Our Business Risk Assessment rates ${c.firmName} as ${c.firmRisk} risk. That decides how strict our client checks are.`, icon: "scale" },
         ] },
         { type: "list", title: "Our rules for taking on clients", items: ["No client is accepted until identity, owners, purpose and screening are complete.", "High-risk and PEP clients need management approval.", "Every decision is recorded with a reason in AMLSync App.", "High-risk clients are reviewed every year, others every few years; the app reminds you."] },
@@ -426,7 +426,7 @@ export const MODULES: ModuleDef[] = [
       { title: "Reporting to the FIU", blocks: [
         { type: "flow", steps: [
           { title: "Internal report", text: "A colleague reports a suspicion in AMLSync App.", icon: "message" },
-          { title: "Assess", text: "Look at the facts, the client file and the payments.", icon: "search" },
+          { title: "Assess", text: "Look at the facts, the client file and the transactions.", icon: "search" },
           { title: "Decide and record", text: "Report or not, with your reasons, in the case.", icon: "scale" },
           { title: "Report", text: `File the report ${reportRoute(c)} without delay.`, icon: "landmark" },
           { title: "Answer requests", text: "Answer FIU requests within 5 working days, or sooner if they ask.", icon: "clock" },
@@ -450,7 +450,7 @@ export const MODULES: ModuleDef[] = [
       { id: "q-co10", q: "What should be ready in the Inspection pack?", options: ["Risk assessment, AML Program, training records, client decisions and reports", "Only invoices and contracts"], answer: 0, why: "A supervisor asks for these first, so keep them complete and current." },
       { id: "q-co12", q: "You decide there are grounds to report. When do you file the report?", options: ["Without delay", "At the end of the month", "Only if the client agrees"], answer: 0, why: "Once you decide to report, the report is filed without delay." },
       { id: "q-co13", q: "Where do reports and FIU correspondence belong?", options: ["In the Inspection pack", "In your personal email", "Nowhere: they are deleted"], answer: 0, why: "Reports and FIU correspondence are kept ready in the Inspection pack." },
-      { id: "q-co14", q: "A colleague reports a suspicion. What do you do first?", options: ["Look at the facts, the client file and the payments", "Call the client", "Wait for a second report"], answer: 0, why: "Assess each internal report: look at the facts, the client file and the payments, then decide and record." },
+      { id: "q-co14", q: "A colleague reports a suspicion. What do you do first?", options: ["Look at the facts, the client file and the transactions", "Call the client", "Wait for a second report"], answer: 0, why: "Assess each internal report: look at the facts, the client file and the transactions, then decide and record." },
     ] },
 ];
 

@@ -80,14 +80,14 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
     screening: i.openAlerts ? s("screening", "overdue", `${n(i.openAlerts, "possible match", "possible matches")} waiting for your decision.`) : s("screening", "done", "No open matches. Everyone is re-screened daily."),
     "high-risk": i.highRiskOrPepAwaitingApproval ? s("high-risk", "todo", `${n(i.highRiskOrPepAwaitingApproval, "high-risk or PEP client")} without senior management approval.`)
       : s("high-risk", "done", i.highRiskTotal ? `${n(i.highRiskTotal, "high-risk client")}, all approved.` : "No high-risk clients."),
-    deals: i.flaggedTransactions ? s("deals", "overdue", `${n(i.flaggedTransactions, "flagged payment")} to review.`)
-      : s("deals", "done", i.openMatters ? `${n(i.openMatters, "open case")}; no flagged payments.` : "Record your next deal as a case."),
+    deals: i.flaggedTransactions ? s("deals", "overdue", `${n(i.flaggedTransactions, "flagged transaction")} to review.`)
+      : s("deals", "done", i.openMatters ? `${n(i.openMatters, "open case")}; no flagged transactions.` : "Record your next deal as a case."),
     reviews: i.overdueReviews ? s("reviews", "overdue", `${n(i.overdueReviews, "client review")} overdue.`)
       : i.reviewsDue30 ? s("reviews", "todo", `${n(i.reviewsDue30, "review")} due in the next 30 days.`)
       : s("reviews", "done", "No reviews due."),
     reporting: i.reportingOverdue ? s("reporting", "overdue", `${n(i.reportingOverdue, "reporting deadline")} passed.`)
       : i.flaggedTransactions || i.internalReportsOpen || i.reportDrafts || i.openRequests ? s("reporting", "todo", [
-          `${n(i.flaggedTransactions, "flagged payment")} to assess`,
+          `${n(i.flaggedTransactions, "flagged transaction")} to assess`,
           ...(i.internalReportsOpen ? [`${n(i.internalReportsOpen, "internal report")} to decide`] : []),
           `${n(i.reportDrafts, "report")} to send${i.reportDrafts ? (i.nextReportDueDays === undefined ? "" : i.nextReportDueDays === null ? " · as soon as possible" : i.nextReportDueDays < 0 ? " · overdue" : i.nextReportDueDays === 0 ? " · due today" : ` · due in ${i.nextReportDueDays} day${i.nextReportDueDays === 1 ? "" : "s"}`) : ""}`,
           `${n(i.openRequests ?? 0, "open request")} from ${i.fiuName || "the FIU"}`,

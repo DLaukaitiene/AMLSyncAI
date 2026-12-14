@@ -16,7 +16,7 @@ import { logTransactionAction, reviewTransactionAction } from "./actions";
 import { PageTitle } from "@/components/help";
 
 /**
- * Transaction Monitoring (ClearAML's layout; AMLR Art. 26): every payment in
+ * Transaction Monitoring (ClearAML's layout; AMLR Art. 26): every transaction in
  * one log, red flags raised automatically, and a written reason for every
  * review decision. Escalation goes to the Compliance Officer as an internal
  * suspicion report — the CO decides whether to report to the FIU.
@@ -69,7 +69,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <PageTitle className="text-3xl" help={<>Each flagged payment needs a review with a reason.</>}>Transaction Monitoring</PageTitle>
+          <PageTitle className="text-3xl" help={<>Record every transaction. The app flags the ones that need a closer look; review each flagged one and write down why.</>}>Transaction Monitoring</PageTitle>
         </div>
       </div>
 
@@ -82,11 +82,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
       <div className="flex flex-wrap gap-3">
         {edit && data.links.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted">Transactions belong to a case. <Link href="/app/matters/new" className="text-accent underline">Open a case</Link> for the client first, then log its payments here.</p>
+          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted">Transactions belong to a case. <Link href="/app/matters/new" className="text-accent underline">Open a case</Link> for the client first, then log its transactions here.</p>
         )}
         {edit && data.links.length > 0 && (
           <details id="log" open={sp.log === "1"} className="w-full rounded-2xl border border-border p-4 lg:w-auto lg:min-w-[40rem]">
-            <summary className="cursor-pointer font-semibold">Log Transaction</summary>
+            <summary className="inline-flex cursor-pointer rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105">Log Transaction</summary>
               <ActionForm action={logTransactionAction} className="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field label="Client and case" name="link">
                   <select name="link" className={sel} aria-label="Client and case">{data.links.map((l) => <option key={l.id} value={`${l.matterId}:${l.partyId}`}>{l.party.displayName} — {l.matter.title}</option>)}</select>
@@ -110,7 +110,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           </details>
         )}
         {edit && (
-          <Link href="/app/transactions/import" className="self-start rounded-2xl border border-border p-4 font-semibold hover:border-accent">Import from CSV or Excel</Link>
+          <Link href="/app/transactions/import" className="self-start rounded-2xl border border-border p-4 font-semibold hover:border-accent">Import</Link>
         )}
       </div>
 
@@ -131,7 +131,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       </FilterForm>
 
       {data.all.length === 0 ? (
-        <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record payments with Log Transaction or on a case. Cash, high-value and unusual payments are flagged automatically." />
+        <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record transactions with Log Transaction or on a case. Cash, high-value and unusual transactions are flagged automatically." />
       ) : (
         <ul className="space-y-2">
           {data.all.map((t) => {

@@ -15,7 +15,7 @@ describe("transaction red flags", () => {
     expect(codes(tx({ method: "cash", amountEUR: 1500 }), { ...ctx, history: older })).toEqual([]);
   });
   it("high value", () => expect(codes(tx({ amountEUR: 50000 }))).toEqual(["high-value"]));
-  it("payments just below €10,000 within 30 days", () => {
+  it("transactions just below €10,000 within 30 days", () => {
     const history = [tx({ id: "a", amountEUR: 9800, date: "2026-11-01" })];
     expect(codes(tx({ amountEUR: 9500 }), { ...ctx, history })).toEqual(["structuring"]);
     expect(codes(tx({ amountEUR: 9500 }))).toEqual([]);
@@ -24,7 +24,7 @@ describe("transaction red flags", () => {
     expect(codes(tx({ method: "crypto", thirdPartyPayer: true, fromCountry: "kp" }))).toEqual(["crypto", "third-party", "high-risk-country"]);
     expect(codes(tx({ fromCountry: "DE" }))).toEqual([]);
   });
-  it("large payment from a high-risk or PEP client", () => {
+  it("large transaction from a high-risk or PEP client", () => {
     expect(codes(tx({ amountEUR: 12000 }), { ...ctx, clientIsPep: true })).toEqual(["high-risk-client"]);
     expect(flagTransaction(tx({ amountEUR: 12000 }), { ...ctx, clientIsPep: true })[0].text).toContain("PEP");
     expect(codes(tx({ amountEUR: 5000 }), { ...ctx, clientHighRisk: true })).toEqual([]);

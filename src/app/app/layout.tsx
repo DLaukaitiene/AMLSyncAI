@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     },
     { href: "/app/monitoring-alerts", label: "Alerts", icon: "alerts", show: can(r, "client.view") },
     {
-      href: "/app/matters", label: "Cases & Payments", icon: "matters", show: can(r, "client.view"),
+      href: "/app/matters", label: "Cases & Transactions", icon: "matters", show: can(r, "client.view"),
       children: [
         { href: "/app/matters", label: "Cases", icon: "matters" },
         { href: "/app/transactions", label: "Transactions", icon: "transactions" },

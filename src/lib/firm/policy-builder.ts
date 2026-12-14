@@ -45,7 +45,7 @@ function sectorSpecific(sectors: string[]): string[] {
   const out: string[] = [];
   if (sectors.includes("ESTATE_AGENT")) out.push("In a property sale we carry out CDD on both the buyer and the seller, after the offer is accepted and before any funds or property move (Art. 19(6), 23).");
   if (sectors.some((s) => s === "HVG_TRADER" || s === "PRECIOUS_METALS")) {
-    out.push("We carry out CDD on our customer and on our supplier (Art. 19(6)). We identify customers paying €3,000 or more in cash, including linked payments (Art. 19(4)).");
+    out.push("We carry out CDD on our customer and on our supplier (Art. 19(6)). We identify customers paying €3,000 or more in cash, including linked transactions (Art. 19(4)).");
     out.push(`We report sales of motor vehicles of €${EU_CORE.reporting.motorVehicleEUR.toLocaleString("en")} or more and of aircraft or watercraft of €${EU_CORE.reporting.aircraftWatercraftEUR.toLocaleString("en")} or more to the FIU (Art. 74).`);
   }
   if (sectors.includes("TCSP")) out.push("We carry out CDD whenever we form a company or arrange a transfer of ownership of a legal entity, whatever the value (Art. 19(1)(c)).");
@@ -94,7 +94,7 @@ export function buildPolicy(i: PolicyInput, version: number, date: string): Gene
       `We review client information at least every year for EDD clients and every ${EU_CORE.monitoring.refreshYearsStandard} years for others, and whenever circumstances change (Art. 26).`,
       "If we cannot complete CDD, we do not start or continue the relationship, we consider a suspicious transaction report and we record the decision (Art. 21).",
       "We do not accept anonymous clients or entities with bearer shares (Art. 79).",
-      `We do not accept cash payments of €${cashCap} or more (Art. 80${p.cashCapEUR < EU_CORE.cash.capEUR ? " and national law" : ""}).`,
+      `We do not accept cash transactions of €${cashCap} or more (Art. 80${p.cashCapEUR < EU_CORE.cash.capEUR ? " and national law" : ""}).`,
       ...sectorSpecific(i.firm.sectors),
     ],
     sanctions: [
@@ -204,13 +204,13 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
           "The client's wealth or income doesn't fit what you know about them.",
         ] },
       ] },
-      { id: "transactions", heading: "3. Payments and transactions", blocks: steps([
-        "Record each payment on the case. AMLSync App flags when client checks are needed, including for linked payments.",
-        `Refuse cash of ${cash} or more, including several smaller payments that add up to it.`,
-        "If a payment doesn't fit what you know about the client, report it internally before going ahead.",
+      { id: "transactions", heading: "3. Transactions", blocks: steps([
+        "Record each transaction on the case. AMLSync App flags when client checks are needed, including for linked transactions.",
+        `Refuse cash of ${cash} or more, including several smaller transactions that add up to it.`,
+        "If a transaction doesn't fit what you know about the client, report it internally before going ahead.",
       ]) },
       { id: "suspicion", heading: "4. If something feels wrong", blocks: steps([
-        "Use 'Report a suspicion to the Compliance Officer' on the client, case or payment. Don't investigate further on your own.",
+        "Use 'Report a suspicion to the Compliance Officer' on the client, case or transaction. Don't investigate further on your own.",
         "Don't tell the client or anyone else. If the client asks why things are delayed, say only that internal checks are still in progress.",
         "Don't complete the transaction until the Compliance Officer tells you it may go ahead.",
       ]) },
@@ -218,10 +218,10 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
         "Complete the enhanced checks on the client's 'Risk & EDD' tab.",
         "Ask where the client's wealth comes from (for example salary, business sale, inheritance) and where the money for this transaction comes from, and keep the evidence.",
         "Record approval from senior management on the same tab before you start or continue the relationship.",
-        "Review the client at least once a year and check their payments more closely.",
+        "Review the client at least once a year and check their transactions more closely.",
       ]) },
       { id: "sanctions", heading: "6. Possible sanctions match", blocks: steps([
-        "Stop all work for the client. Don't make any payment, return money or hand over any asset.",
+        "Stop all work for the client. Don't make any transaction, return money or hand over any asset.",
         "Don't tell the client.",
         "Tell the Compliance Officer at once.",
         `Compliance Officer: confirm whether it is a true match. If it is, freeze what we hold, notify ${i.profile.sanctionsAuthority?.name ?? "the national sanctions authority"} without delay and record it. If not, close it as a false positive with the reason.`,
@@ -238,7 +238,7 @@ export function buildProcedures(i: PolicyInput, version: number, date: string): 
       ]) },
       { id: "monitoring", heading: "9. Ongoing monitoring and client reviews", blocks: steps([
         "Check the Compliance Calendar every week and clear overdue items first.",
-        "When a client's details change (new owner, new country, unusual payment), update the file and review the risk.",
+        "When a client's details change (new owner, new country, unusual transaction), update the file and review the risk.",
         "When a client review is due: re-run screening, confirm the owners and the information on file are still correct, review the risk rating and record the review.",
       ]) },
       { id: "staff", heading: "10. Your own duties", blocks: steps([

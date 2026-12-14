@@ -80,7 +80,7 @@ export function BwraWizard(props: {
         <h2 className="text-2xl font-semibold">{t("bwra.s0.title")}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Clients" value={String(summary.clients)} sub={`people ${summary.people} · companies ${summary.companies}${summary.lastAddedDays !== null ? ` · last added ${summary.lastAddedDays === 0 ? "today" : `${summary.lastAddedDays} days ago`}` : ""}`} />
-          <Stat label="Payments recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
+          <Stat label="Transactions recorded" value={String(summary.transactions12m)} sub="in the last 12 months" />
           <Stat label="Screening run on" value={`${summary.screened} of ${summary.clients}`} sub="clients" />
           <Stat label="Ownership recorded" value={`${summary.companiesWithOwners} of ${summary.companies}`} sub="companies" />
         </div>

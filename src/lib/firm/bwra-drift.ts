@@ -1,7 +1,7 @@
 /**
  * Is the approved Business Risk Assessment still right? [6 Dec 2026]
  * Compares the answers it was approved with against (1) what the firm's data says today
- * (clients, owners, payments, controls) and (2) the outside sources it was based on
+ * (clients, owners, transactions, controls) and (2) the outside sources it was based on
  * (EU high-risk country list, national risk assessment). Pure.
  */
 import { NOT_SURE, type Answers } from "./risk-assessment";
@@ -22,8 +22,8 @@ export const DRIFT_LABEL: Record<string, string> = {
   "c-cashbusiness": "Cash-heavy client businesses",
   "c-npo": "Non-profit clients",
   "p-size": "Typical deal size",
-  "p-cash": "Cash payments",
-  "p-crypto": "Crypto payments",
+  "p-cash": "Cash transactions",
+  "p-crypto": "Crypto transactions",
   "p-goods": "High-value goods",
   "d-remote": "Clients identified remotely",
   "g-highrisk": "Links to high-risk countries",

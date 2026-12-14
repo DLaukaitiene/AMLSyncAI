@@ -130,7 +130,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await q.goto(matterUrl);
   await q.getByText("Report a suspicion to the Compliance Officer").click();
   await q.getByLabel("What happened? *").fill("Seller asked to be paid to a relative's account");
-  await q.getByLabel("Why does it seem suspicious? *").fill("Payment to a third party account");
+  await q.getByLabel("Why does it seem suspicious? *").fill("Transaction to a third party account");
   await submit(q, "Send report", "Sent to the Compliance Officer");
   await p.goto(BASE + "/app/cases");
   await p.getByRole("link", { name: "Internal suspicion report" }).first().click();

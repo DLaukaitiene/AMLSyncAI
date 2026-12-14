@@ -3,7 +3,7 @@ import { can, type Action, type AppRole } from "./permissions";
 /** What each role can do, in plain words, worked out from the permission matrix (one source of truth). */
 export const CAPABILITIES: { label: string; action: Action }[] = [
   { label: "See clients, cases and the Compliance Calendar", action: "client.view" },
-  { label: "Add and edit clients, cases and payments", action: "client.edit" },
+  { label: "Add and edit clients, cases and transactions", action: "client.edit" },
   { label: "Accept a client once the checks are done", action: "client.accept" },
   { label: "Report a suspicion to the Compliance Officer", action: "case.raise" },
   { label: "See and handle suspicion reports", action: "case.view" },

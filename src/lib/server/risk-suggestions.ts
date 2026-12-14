@@ -4,7 +4,7 @@ import { EU_CODES } from "@/lib/geo/countries";
 import { EU_HIGH_RISK_THIRD_COUNTRIES } from "@/lib/rules/high-risk-countries";
 import { activitySuggestions } from "@/lib/firm/activity-suggestions";
 
-/** Cash, crypto and goods answers from recorded payments and cases (sample data ignored). */
+/** Cash, crypto and goods answers from recorded transactions and cases (sample data ignored). */
 export async function loadActivitySuggestions(tx: Tx, firmId: string) {
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { usesCash: true } });
   const sample = (x: unknown) => !!(x as { sample?: boolean } | null)?.sample;
@@ -23,7 +23,7 @@ const count = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : 3); // Non
 const pct = (n: number, total: number) => `${n} of ${total} client${total === 1 ? "" : "s"}`;
 
 /**
- * Answers the app can suggest from data it already has: your clients, payments and cases (sample data ignored).
+ * Answers the app can suggest from data it already has: your clients, transactions and cases (sample data ignored).
  * The person sees them pre-selected and marked "Suggested", and can change them before saving [28 Nov 2026].
  */
 export async function suggestRiskAnswers(tx: Tx, firmId: string): Promise<Record<string, Suggestion>> {

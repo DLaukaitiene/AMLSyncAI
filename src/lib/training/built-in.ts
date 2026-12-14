@@ -12,7 +12,7 @@ export const BUILT_IN_TRAINING: BuiltInModule[] = [
       "Why it matters: from 10 July 2027 the EU AML Regulation (EU) 2024/1624 applies directly to our firm. Breaches can lead to fines for the firm and for managers.",
       "Know your client: before we work for a client we identify and verify them and the people who own or control them (25% or more, or control by other means), understand the purpose of the work and screen everyone against sanctions lists. A client can't be accepted while anything is open.",
       "Higher risk: politically exposed persons, links with high-risk countries, complex structures, cash and unusual transactions need enhanced due diligence and senior approval.",
-      "Cash: we never accept cash of €10,000 or more (or the lower national limit). Several smaller payments that belong together count as one.",
+      "Cash: we never accept cash of €10,000 or more (or the lower national limit). Several smaller transactions that belong together count as one.",
       "Suspicion: if something feels wrong, report it to the Compliance Officer at once using 'Report a suspicion'. Don't investigate on your own and don't complete the transaction until told it may go ahead.",
       "Tipping-off: never tell the client or anyone else that a report has been or may be made.",
       "Sanctions: a true sanctions match means we stop immediately and make nothing available to the person. The Compliance Officer notifies the authority.",
@@ -24,7 +24,7 @@ export const BUILT_IN_TRAINING: BuiltInModule[] = [
     content: [
       "What counts: you don't need proof. A suspicion is enough: something that doesn't make sense for this client, and that could involve money from crime or financing of terrorism.",
       "Warning signs: the client won't say where the money comes from; cash, or cash split into smaller amounts; someone else pays; money from or to high-risk countries; structures more complex than needed; a rush, or no interest in price; deals far from market value; documents that look false.",
-      "What to do: stop, don't go ahead with the transaction if you can avoid it, and report to the Compliance Officer in AMLSync App ('Report a suspicion to the Compliance Officer' on the case or payment). Write down what you saw and why it worries you.",
+      "What to do: stop, don't go ahead with the transaction if you can avoid it, and report to the Compliance Officer in AMLSync App ('Report a suspicion to the Compliance Officer' on the case or transaction). Write down what you saw and why it worries you.",
       "What not to do: don't investigate further on your own, don't confront the client, and never tell the client or anyone else (tipping-off is an offence).",
       "What happens next: the Compliance Officer decides whether to report to the FIU and does so promptly. Don't carry out a suspicious transaction until it's reported; it may then go ahead if the FIU gives no instruction within 3 working days. Reporting in good faith is protected by law.",
     ].join("\n\n"),
@@ -42,7 +42,7 @@ export const BUILT_IN_TRAINING: BuiltInModule[] = [
     content: [
       "Both sides: estate agents check both the buyer and the seller, and in lettings the landlord and tenant when the monthly rent is €10,000 or more.",
       "Timing: identify the parties early; verify them after the offer is accepted and before money or the property changes hands.",
-      "Watch for: cash, payments from third parties, buyers who don't care about price or inspections, quick resales at much higher prices, purchases through companies or trusts with unclear owners, and foreign buyers from high-risk countries.",
+      "Watch for: cash, transactions from third parties, buyers who don't care about price or inspections, quick resales at much higher prices, purchases through companies or trusts with unclear owners, and foreign buyers from high-risk countries.",
     ].join("\n\n"),
   },
   {
@@ -64,7 +64,7 @@ export const BUILT_IN_TRAINING: BuiltInModule[] = [
   {
     key: "dealers", title: "AML for dealers in high-value goods", minutes: 15, sectors: ["HVG_TRADER", "PRECIOUS_METALS", "ART_TRADER"],
     content: [
-      "Cash: identify every buyer paying €3,000 or more in cash (including linked payments). Never accept cash of €10,000 or more, or the lower national limit.",
+      "Cash: identify every buyer paying €3,000 or more in cash (including linked transactions). Never accept cash of €10,000 or more, or the lower national limit.",
       "Suppliers: check your suppliers too, not only your buyers.",
       "Reports: sales of cars of €250,000 or more, and of aircraft or boats of €7.5 million or more, are reported to the FIU.",
       "Watch for: buyers who pay in many small amounts, use third parties, or buy and quickly return or resell goods.",

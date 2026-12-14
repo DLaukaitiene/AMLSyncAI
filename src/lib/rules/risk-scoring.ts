@@ -154,5 +154,5 @@ export const EDD_CHECKLIST = [
   { id: "transaction-reasons", label: "Reasons for intended or performed transactions" },
   { id: "senior-approval", label: "Senior management approval to establish or continue the relationship" },
   { id: "enhanced-monitoring", label: "Enhanced monitoring: more frequent controls and selected patterns" },
-  { id: "first-payment-own-account", label: "First payment through an account in the client's name with a credit institution" },
+  { id: "first-payment-own-account", label: "First transaction through an account in the client's name with a credit institution" },
 ] as const;

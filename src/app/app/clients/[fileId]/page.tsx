@@ -216,8 +216,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     { title: "Documents", href: goTo("documents"), state: `${documents.length}`, tone: "grey", lines: [
       lastLink ? `Secure link ${lastLink.status === "SUBMITTED" ? "filled in" : lastLink.status === "OPENED" ? "opened by the client" : lastLink.status === "SENT" ? "sent" : "withdrawn"}` : "No secure link sent",
     ] },
-    { title: "Cases & payments", href: `/app/clients/${fileId}?tab=${transactions.length && !matters.length ? "transactions" : "matters"}`, state: flaggedTx ? `${flaggedTx} flagged` : `${matters.length + transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
-      `${matters.length} case${matters.length === 1 ? "" : "s"} · ${transactions.length} payment${transactions.length === 1 ? "" : "s"}`,
+    { title: "Cases & transactions", href: `/app/clients/${fileId}?tab=${transactions.length && !matters.length ? "transactions" : "matters"}`, state: flaggedTx ? `${flaggedTx} flagged` : `${matters.length + transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
+      `${matters.length} case${matters.length === 1 ? "" : "s"} · ${transactions.length} transaction${transactions.length === 1 ? "" : "s"}`,
     ] },
   ];
 

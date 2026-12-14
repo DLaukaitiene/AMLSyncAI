@@ -26,14 +26,14 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
 
   // Templates
   await p.goto(BASE + "/app/transactions");
-  await p.getByRole("link", { name: "Import from CSV or Excel" }).click();
+  await p.getByRole("link", { name: "Import", exact: true }).click();
   await p.getByRole("heading", { name: "Import transactions" }).waitFor();
   const csvT = await (await p.request.get(BASE + "/api/transactions/template?format=csv")).text();
   if (!csvT.replace(/^﻿/, "").startsWith(HEAD)) throw new Error("✘ csv template header: " + csvT.slice(0, 200));
   const xbuf = await (await p.request.get(BASE + "/api/transactions/template?format=xlsx")).body();
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(xbuf);
   if (wb.worksheets.map((w) => w.name).join(",") !== "Transactions,Instructions") throw new Error("✘ xlsx sheets");
-  if (!/Payment date/.test(JSON.stringify(wb.getWorksheet("Instructions").getSheetValues()))) throw new Error("✘ English instructions");
+  if (!/Transaction date/.test(JSON.stringify(wb.getWorksheet("Instructions").getSheetValues()))) throw new Error("✘ English instructions");
   if (process.env.TPL) { require("fs").writeFileSync(process.env.TPL + "/amlsync-transactions-template.csv", csvT); require("fs").writeFileSync(process.env.TPL + "/amlsync-transactions-template.xlsx", xbuf); }
   log("templates: CSV with the 15 columns; XLSX with Transactions and an English Instructions sheet");
 
@@ -66,7 +66,7 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
   for (const s of [
     /Row 3: date "2026-13-01" is not a date/, /Row 4: client code 999999999 not found — add the client first or fix the code\./,
     /Row 5: no fx_rate for USD/, /Row 6: client code 111222333 not found/, /Row 7: already recorded \(external_id INV-1\)/,
-    /R3 · high · Linked cash payments total €6,000 in 30 days/, /R1 · medium · Cash of €4,000/, /R6 · medium · Paid by someone other than the client/,
+    /R3 · high · Linked cash transactions total €6,000 in 30 days/, /R1 · medium · Cash of €4,000/, /R6 · medium · Paid by someone other than the client/,
   ]) if (!s.test(table)) throw new Error("✘ preview missing " + s + "\n" + table.slice(0, 1500));
   const counts = await p.getByTestId("import-counts").innerText();
   if (!/Ready to import\s*5/.test(counts) || !/Rejected\s*4/.test(counts) || !/duplicate\s*1/i.test(counts)) throw new Error("✘ counts " + counts);
@@ -75,7 +75,7 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
     await hi.goto(p.url()); await hi.getByTestId("preview-table").waitFor();
     await hi.screenshot({ path: process.env.SHOT, fullPage: true }); await hi.close();
   }
-  log("preview: 5 OK, 4 rejected in plain words (bad date, unknown client, USD without rate, another firm's client), 1 duplicate; rules shown per row (R1, R3 on the third €2,000 cash payment, R6)");
+  log("preview: 5 OK, 4 rejected in plain words (bad date, unknown client, USD without rate, another firm's client), 1 duplicate; rules shown per row (R1, R3 on the third €2,000 cash transaction, R6)");
 
   const errCsv = await (await p.request.get(p.url().replace("/app/transactions/import/", "/api/transactions/import/") + "/errors")).text();
   if (!/,error\r?\n/.test(errCsv.split("\n")[0] + "\n") || !/999999999.*not found/.test(errCsv)) throw new Error("✘ error file " + errCsv.slice(0, 400));

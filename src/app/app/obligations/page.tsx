@@ -11,7 +11,7 @@ import { StateBadge } from "@/components/obligations";
 /** Warning signs that should make anyone stop and report to the Compliance Officer (AMLR Annex III; FATF indicators). */
 const WARNING_SIGNS = [
   "The client won't say where the money comes from, or the story doesn't add up.",
-  "Large payments in cash, or cash split into smaller amounts.",
+  "Large transactions in cash, or cash split into smaller amounts.",
   "Someone else pays for the client, or money comes from or goes to an unrelated person.",
   "Money from or to a high-risk country, or through several countries for no clear reason.",
   "A company structure that is more complicated than the business needs, or hides who owns it.",

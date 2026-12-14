@@ -112,7 +112,7 @@ export const RISK_FLAGS: RiskFlag[] = [
   // --- Products and transactions (Annex III, point 2; Art. 34, 39, 80) ---------------------------
   {
     id: "third-party-payments", group: "product", appliesTo: "both", points: 3, article: "Annex III(2)",
-    label: "Payments from unknown or unrelated third parties",
+    label: "Transactions from unknown or unrelated third parties",
     help: "Someone with no clear link to the client pays for the service or sends money on the client's behalf.",
   },
   {
@@ -137,13 +137,13 @@ export const RISK_FLAGS: RiskFlag[] = [
   },
   {
     id: "cash-over-limit", group: "product", appliesTo: "both", article: "Art. 80",
-    block: "Cash payments above the legal limit can't be accepted. The limit is the one in your Country Profile, and it includes linked payments that add up past it. Agree payment by bank transfer, then untick this.",
+    block: "Cash transactions above the legal limit can't be accepted. The limit is the one in your Country Profile, and it includes linked transactions that add up past it. Ask for a bank transfer instead, then untick this.",
     label: "Wants to pay cash above the legal limit",
-    help: "The client wants to pay in cash above the legal limit (your country's limit; the EU maximum is EUR 10,000), in one go or in linked payments. Recorded cash transactions are also checked automatically.",
+    help: "The client wants to pay in cash above the legal limit (your country's limit; the EU maximum is EUR 10,000), in one go or in linked transactions. Recorded cash transactions are also checked automatically.",
   },
   {
     id: "anonymous-prepaid-cards", group: "product", appliesTo: "both", article: "Art. 79",
-    block: "Payments with anonymous prepaid cards issued outside the EU can't be accepted.",
+    block: "Transactions with anonymous prepaid cards issued outside the EU can't be accepted.",
     label: "Pays with anonymous non-EU prepaid cards",
     help: "Only relevant if you accept card payments as an acquirer: payments made with anonymous prepaid cards issued in non-EU countries can't be accepted.",
   },

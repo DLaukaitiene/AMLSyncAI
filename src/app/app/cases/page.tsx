@@ -37,8 +37,8 @@ export default async function SuspicionsPage() {
       )}
 
       <section className="space-y-2" data-testid="flagged-to-assess">
-        <h2 className="font-semibold">Flagged payments not yet assessed ({counts.flagged})</h2>
-        {flagged.length === 0 ? <p className="text-sm text-muted">No flagged payments waiting.</p> : (
+        <h2 className="font-semibold">Flagged transactions not yet assessed ({counts.flagged})</h2>
+        {flagged.length === 0 ? <p className="text-sm text-muted">No flagged transactions waiting.</p> : (
           <ul className="divide-y divide-border rounded-xl border border-border text-sm">
             {flagged.map((t) => (
               <li key={t.id} className="flex flex-wrap justify-between gap-2 px-4 py-2">
@@ -53,7 +53,7 @@ export default async function SuspicionsPage() {
 
       <section className="space-y-2">
         <h2 className="font-semibold">Needs a decision ({open.length})</h2>
-        <CaseList cases={open} empty="No open suspicions. Anyone can raise a concern from a client or a payment." />
+        <CaseList cases={open} empty="No open suspicions. Anyone can raise a concern from a client or a transaction." />
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">All suspicions</h2>

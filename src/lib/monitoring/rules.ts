@@ -5,7 +5,7 @@
  * a suspicion on its own, and is never closed automatically.
  *
  * R1–R10 follow the specification of 23 Nov 2026. R11–R13 are the app's earlier checks that the specification
- * doesn't cover (crypto-assets, PEP / high-risk clients, payments just below €10,000); they can be switched off too.
+ * doesn't cover (crypto-assets, PEP / high-risk clients, transactions just below €10,000); they can be switched off too.
  */
 
 export type Severity = "low" | "medium" | "high";
@@ -41,7 +41,7 @@ export interface RuleContext {
 export const RULES = {
   R1: { label: "Cash: identify and verify the customer", severity: "medium" },
   R2: { label: "Cash above the legal limit", severity: "high" },
-  R3: { label: "Linked cash payments above the legal limit (30 days)", severity: "high" },
+  R3: { label: "Linked cash transactions above the legal limit (30 days)", severity: "high" },
   R4: { label: "High-value transaction", severity: "medium" },
   R5: { label: "Occasional transaction of €10,000 or more (incl. linked, 30 days)", severity: "medium" },
   R6: { label: "Third-party payer", severity: "medium" },
@@ -51,7 +51,7 @@ export const RULES = {
   R10: { label: "Repeated round cash amounts (90 days)", severity: "low" },
   R11: { label: "Paid in crypto-assets", severity: "medium" },
   R12: { label: "€10,000 or more from a PEP or high-risk client", severity: "medium" },
-  R13: { label: "Payments just below a threshold within 30 days (€9,000–9,999; €14,000–14,999; cash €4,500–4,999)", severity: "medium" },
+  R13: { label: "Transactions just below a threshold within 30 days (€9,000–9,999; €14,000–14,999; cash €4,500–4,999)", severity: "medium" },
 } as const satisfies Record<string, { label: string; severity: Severity }>;
 export type RuleId = keyof typeof RULES;
 export const RULE_IDS = Object.keys(RULES) as RuleId[];
@@ -66,19 +66,19 @@ type Check = (t: RuleTx, c: RuleContext) => string | null;
 
 const CHECKS: Record<RuleId, Check> = {
   R1: (t, c) => (isCash(t) && t.amountEUR >= c.settings.cashThresholdEUR ? `Cash of ${eur(t.amountEUR)}: identify and verify the customer.` : null),
-  R2: (t, c) => (isCash(t) && t.amountEUR > c.settings.cashLegalLimitEUR ? `Cash payment above the legal limit of ${eur(c.settings.cashLegalLimitEUR)}.` : null),
+  R2: (t, c) => (isCash(t) && t.amountEUR > c.settings.cashLegalLimitEUR ? `Cash transaction above the legal limit of ${eur(c.settings.cashLegalLimitEUR)}.` : null),
   R3: (t, c) => {
     const lim = c.settings.cashLegalLimitEUR;
-    if (!isCash(t) || t.amountEUR > lim) return null; // a single payment above the limit is R2
+    if (!isCash(t) || t.amountEUR > lim) return null; // a single transaction above the limit is R2
     const linked = c.history.filter(within(t, 30)).filter((h) => isCash(h) && h.amountEUR <= lim);
     const total = linked.reduce((s, h) => s + h.amountEUR, t.amountEUR);
-    return linked.length && total > lim ? `Linked cash payments total ${eur(total)} in 30 days — possible splitting to avoid the limit.` : null;
+    return linked.length && total > lim ? `Linked cash transactions total ${eur(total)} in 30 days — possible splitting to avoid the limit.` : null;
   },
   R4: (t, c) => (t.amountEUR >= c.settings.highValueThresholdEUR ? "High-value transaction: check source of funds." : null),
   R5: (t, c) => {
     if (!t.occasional) return null;
     const total = c.history.filter(within(t, 30)).filter((h) => h.occasional).reduce((s, h) => s + h.amountEUR, t.amountEUR);
-    return total >= c.settings.occasionalThresholdEUR ? `Occasional transaction of ${eur(c.settings.occasionalThresholdEUR)} or more${total > t.amountEUR ? ` (${eur(total)} with linked payments in 30 days)` : ""}: full CDD required.` : null;
+    return total >= c.settings.occasionalThresholdEUR ? `Occasional transaction of ${eur(c.settings.occasionalThresholdEUR)} or more${total > t.amountEUR ? ` (${eur(total)} with linked transactions in 30 days)` : ""}: full CDD required.` : null;
   },
   R6: (t) => (t.thirdPartyPayer ? "Paid by someone other than the client: identify the payer and the reason." : null),
   R7: (t, c) => {
@@ -110,7 +110,7 @@ const CHECKS: Record<RuleId, Check> = {
       const inBand = (x: RuleTx) => x.amountEUR >= b.from && x.amountEUR < b.to && (!b.cash || isCash(x));
       if (!inBand(t)) continue;
       const n = c.history.filter((h) => h.id !== t.id && inBand(h) && Math.abs(ago(t, h)) <= 30).length;
-      if (n) return `${n + 1} payments ${b.label} within 30 days (possible structuring).`;
+      if (n) return `${n + 1} transactions ${b.label} within 30 days (possible structuring).`;
     }
     return null;
   },

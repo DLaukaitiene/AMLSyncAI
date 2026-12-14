@@ -41,7 +41,7 @@ export function buildReviewPack(i: ReviewPackInput): GeneratedDoc {
     {
       id: "how", heading: "1. How to use this pack",
       blocks: [
-        { p: `This pack lists every rule AMLSync App applies for ${i.firmName}: thresholds, deadlines, which checks are required, how risk is scored, and when payments are flagged. It is generated from the app's own rule set (EU Core ${EU_CORE_VERSION}, risk rules ${RISK_RULESET_VERSION}), so it always matches what the app does.` },
+        { p: `This pack lists every rule AMLSync App applies for ${i.firmName}: thresholds, deadlines, which checks are required, how risk is scored, and when transactions are flagged. It is generated from the app's own rule set (EU Core ${EU_CORE_VERSION}, risk rules ${RISK_RULESET_VERSION}), so it always matches what the app does.` },
         { p: "Ask your lawyer or accountant to read it and confirm it fits your firm and your country. Items marked [check] depend on national law or on EU standards that are not final yet. Record their comments in section 13; change national values in Settings → Country Profile." },
         { p: "The legal basis is the EU Anti-Money Laundering Regulation (EU) 2024/1624 (AMLR) unless stated otherwise. This pack explains how the software works; it is not legal advice." },
       ],
@@ -53,7 +53,7 @@ export function buildReviewPack(i: ReviewPackInput): GeneratedDoc {
         ["Window in which smaller transactions count as linked", `${c.cdd.linkedTransactionWindowDays} days${CHECK}`, "Art. 19(9); AMLA final draft RTS of 1 Oct 2026, pending adoption by the Commission"],
         ["Dealers: identify buyers paying cash", `${eur(c.cdd.cashIdentificationEUR)} or more`, "Art. 19(4)"],
         ["Letting agents in scope when monthly rent is", `${eur(c.cdd.lettingMonthlyRentEUR)} or more`, "Art. 3(3)(d)"],
-        ["Cash payments not allowed", `${eur(p.cashCapEUR)} or more${p.cashCapEUR < c.cash.capEUR ? " (your national limit)" : ""}`, "Art. 80"],
+        ["Cash transactions not allowed", `${eur(p.cashCapEUR)} or more${p.cashCapEUR < c.cash.capEUR ? " (your national limit)" : ""}`, "Art. 80"],
         ["Beneficial owner", `${c.beneficialOwnership.thresholdPct}% or more, or control by other means`, "Art. 51–53"],
         ["Sanctions: company treated as controlled when sanctioned owners hold", `more than ${c.sanctions.ownershipAggregationPct}%`, "EU sanctions guidance"],
         ["Former PEPs stay PEPs for at least", `${c.pep.formerPepMonths} months after leaving office`, "Art. 46"],
@@ -120,13 +120,13 @@ export function buildReviewPack(i: ReviewPackInput): GeneratedDoc {
       blocks: [{ list: Object.values(SCOPE_REASONS).filter((v) => !v.legacy).map((v) => `${v.label} (${v.article})${v.sectors ? ` — only for: ${v.sectors.join(", ").toLowerCase()}` : ""}${v.oneOffOnly ? " — never for an ongoing client" : ""}`) }, { p: "Identification and sanctions screening still apply. The client is switched to full checks as soon as an AMLR service starts." }],
     },
     {
-      id: "flags", heading: "8. Payments flagged for review",
+      id: "flags", heading: "8. Transactions flagged for review",
       blocks: [{ list: [
         `Cash at or above ${eur(i.txCashThresholdEUR)} (your setting; default ${eur(c.cdd.cashIdentificationEUR)})`,
         `Cash from one client adding up to that amount within 24 hours`,
-        `Any payment at or above ${eur(i.txHighValueThresholdEUR)} (your setting)`,
-        "Two or more payments of €9,000–€9,999 within 30 days" + CHECK,
-        "Payment in crypto-assets; payment by someone other than the client; money from an EU high-risk third country",
+        `Any transaction at or above ${eur(i.txHighValueThresholdEUR)} (your setting)`,
+        "Two or more transactions of €9,000–€9,999 within 30 days" + CHECK,
+        "Transaction in crypto-assets; transaction by someone other than the client; money from an EU high-risk third country",
         `${eur(10_000)} or more from a high-risk or PEP client`,
       ] }, { p: "A flag asks for a review with a written reason; it is not a suspicion on its own." }],
     },

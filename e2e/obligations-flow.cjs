@@ -72,7 +72,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.goto(BASE + "/app/clients");
   if ((await p.getByTestId("client-row").count()) !== 3) throw new Error("✘ expected 3 sample clients");
   await p.goto(BASE + "/app/transactions?status=flagged");
-  if ((await p.getByTestId("transaction").count()) < 2) throw new Error("✘ sample payments should raise flags");
+  if ((await p.getByTestId("transaction").count()) < 2) throw new Error("✘ sample transactions should raise flags");
   await p.goto(BASE + "/app");
   await p.getByTestId("sample-data").getByText("Sample data is loaded.").waitFor();
   execSync(`psql -q "${process.env.DATABASE_URL}"`, { input: `UPDATE "CddFile" SET status = 'EDD', "nextRefreshOn" = now() - interval '3 days' WHERE id = (SELECT f.id FROM "CddFile" f JOIN "Party" p ON p.id = f."partyId" WHERE p."displayName" LIKE 'Victor Minister%' LIMIT 1)` });
@@ -82,7 +82,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await submit(p, "Remove sample data", "Sample data removed (4 people and companies)");
   await p.goto(BASE + "/app/clients");
   if (await p.getByTestId("client-row").count()) throw new Error("✘ sample clients not removed");
-  log("sample data: loaded (3 clients, flagged payments) and removed in one click");
+  log("sample data: loaded (3 clients, flagged transactions) and removed in one click");
 
   console.log("page errors:", errors);
   await b.close();

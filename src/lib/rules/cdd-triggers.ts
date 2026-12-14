@@ -126,7 +126,7 @@ export function evaluateCddTriggers(ctx: CddTriggerContext): CddTrigger[] {
         out.push({
           reason: "cash-identification",
           article: "Art. 19(4)",
-          explanation: `Cash payments of €${fmt(total)} reach the €${fmt(cashThreshold)} identification threshold.`,
+          explanation: `Cash transactions of €${fmt(total)} reach the €${fmt(cashThreshold)} identification threshold.`,
           transactionIds: [...linkedCash.map((h) => h.id), t.id],
         });
       }
@@ -151,7 +151,7 @@ export interface CashCheck {
   nationalReportRequired: boolean;
 }
 
-/** Checks a cash payment against the firm's cap and national cash-report rules. */
+/** Checks a cash transaction against the firm's cap and national cash-report rules. */
 export function checkCashPayment(amountEUR: number, profile: CountryProfile): CashCheck {
   const cap = Math.min(profile.cashCapEUR, EU_CORE.cash.capEUR);
   // EU cap: €10,000 or more (Art. 80). A lower national cap is "above the limit" (e.g. LT: more than €5,000).
@@ -165,7 +165,7 @@ export function checkCashPayment(amountEUR: number, profile: CountryProfile): Ca
     blocked,
     capEUR: cap,
     message: blocked
-      ? national ? `Cash payments above €${fmt(cap)} are not allowed. Ask for a bank transfer.` : `Cash payments of €${fmt(cap)} or more are not allowed. Ask for a bank transfer.`
+      ? national ? `Cash transactions above €${fmt(cap)} are not allowed. Ask for a bank transfer.` : `Cash transactions of €${fmt(cap)} or more are not allowed. Ask for a bank transfer.`
       : undefined,
     nationalReportRequired,
   };

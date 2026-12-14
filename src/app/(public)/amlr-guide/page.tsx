@@ -33,7 +33,7 @@ const DUTIES: [string, string][] = [
   ["Enhanced due diligence", "Extra checks and management approval for high-risk clients, PEPs and links to high-risk countries, including source of funds and wealth."],
   ["Keep files up to date", `Refresh client information at least every year for high-risk clients and every ${c.monitoring.refreshYearsStandard} years for everyone else, and watch transactions for anything unusual.`],
   ["Report suspicions", `Report suspicious activity to your national FIU, answer its requests within ${c.reporting.fiuRequestWorkingDays} working days, and never tip off the client.`],
-  ["Cash limit", `No cash payments of ${eur(c.cash.capEUR)} or more for goods or services across the EU. Some countries set a lower limit.`],
+  ["Cash limit", `No cash transactions of ${eur(c.cash.capEUR)} or more for goods or services across the EU. Some countries set a lower limit.`],
   ["Records and training", "Keep client files and decisions for at least 5 years, and train staff on the rules."],
 ];
 

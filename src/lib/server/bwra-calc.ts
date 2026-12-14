@@ -71,7 +71,7 @@ export async function calculate(tx: Tx): Promise<Record<string, Calc>> {
 
   const amounts = txs.map((t) => Number(t.amountEUR)).sort((a, b) => a - b);
   const median = amounts.length ? amounts[Math.floor(amounts.length / 2)] : 0;
-  out["p-size"] = { value: median < 10000 ? 0 : median < 100000 ? 1 : median < 1000000 ? 2 : 3, basis: `Typical deal €${Math.round(median).toLocaleString("en")} (median of ${amounts.length} payments in the last 12 months)`, sufficient: amounts.length >= MIN_TX, href: "/app/transactions" };
+  out["p-size"] = { value: median < 10000 ? 0 : median < 100000 ? 1 : median < 1000000 ? 2 : 3, basis: `Typical deal €${Math.round(median).toLocaleString("en")} (median of ${amounts.length} transactions in the last 12 months)`, sufficient: amounts.length >= MIN_TX, href: "/app/transactions" };
 
   const verified = clients.filter((f) => f.party.verifications.length);
   const remote = verified.filter((f) => f.party.verifications[0].method !== "IN_PERSON").length;
@@ -83,7 +83,7 @@ export async function calculate(tx: Tx): Promise<Record<string, Calc>> {
   const hrPayments = txs.filter((t) => t.fromCountry && EU_HIGH_RISK_THIRD_COUNTRIES.has(t.fromCountry.toUpperCase())).length;
   const ruby = clients.filter((f) => countriesOf(f).some((c) => c === "RU" || c === "BY")).length + txs.filter((t) => t.fromCountry === "RU" || t.fromCountry === "BY").length;
   const ticked = [...(hrPayments && !hrClients ? [0] : []), ...(hrClients ? [hrClients > 5 ? 2 : 1] : []), ...(ruby ? [3] : [])];
-  out["geo"] = { value: ticked, basis: `${hrClients} clients or owners and ${hrPayments} payments linked to high-risk countries; ${ruby} links to Russia or Belarus`, sufficient: enough, href: "/app/clients" };
+  out["geo"] = { value: ticked, basis: `${hrClients} clients or owners and ${hrPayments} transactions linked to high-risk countries; ${ruby} links to Russia or Belarus`, sufficient: enough, href: "/app/clients" };
   return out;
 }
 

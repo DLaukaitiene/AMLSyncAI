@@ -112,7 +112,7 @@ export default async function Dashboard() {
       return { key: a.id, tone: "red" as const, href: f ? `/app/clients/${f}#screening` : "/app/monitoring-alerts", text: <><strong>{a.party.displayName}</strong> · possible {a.listKind === "SANCTIONS" ? "sanctions" : a.listKind === "PEP" ? "PEP" : "adverse-media"} match</> };
     }),
     ...(data.openAlerts > data.pendingHits.length ? [{ key: "more-alerts", tone: "red" as const, href: "/app/monitoring-alerts", text: <>{data.openAlerts - data.pendingHits.length} more possible matches</> }] : []),
-    ...(data.flaggedTx ? [{ key: "tx", tone: "red" as const, href: "/app/transactions?status=flagged", text: <><strong>{data.flaggedTx} payment(s)</strong> flagged by the monitoring rules</> }] : []),
+    ...(data.flaggedTx ? [{ key: "tx", tone: "red" as const, href: "/app/transactions?status=flagged", text: <><strong>{data.flaggedTx} transaction(s)</strong> flagged by the monitoring rules</> }] : []),
     ...data.staffOpen.map((x) => ({ key: x.id, tone: "red" as const, href: "/app/firm/integrity", text: <><strong>{data.userNames.get(x.userId) ?? "Staff member"}</strong> · staff screening: possible match</> })),
     ...data.reviewQueue.map((f) => ({ key: f.id, tone: "red" as const, href: `/app/clients/${f.id}`, text: <><strong>{f.party.displayName}</strong> · client review overdue since {toIsoDate(f.nextRefreshOn!)} ({f.status === "EDD" ? "high risk: yearly" : "every 5 years"})</> })),
     ...(data.reviewQueueCount > data.reviewQueue.length ? [{ key: "more-reviews", tone: "red" as const, href: "/app/clients?status=overdue", text: <>{data.reviewQueueCount - data.reviewQueue.length} more overdue client reviews</> }] : []),
@@ -170,7 +170,7 @@ export default async function Dashboard() {
               <button type="submit" aria-label="Close" title="Close. You can load sample data later in Settings → Sample Data." className="rounded-full p-1 text-muted hover:bg-surface hover:text-foreground" data-testid="sample-data-close"><X aria-hidden className="h-4 w-4" /></button>
             </form>
           )}
-          <p>{data.sample ? <><strong>Sample data is loaded.</strong> The clients and cases are made up and marked &ldquo;sample&rdquo;, so you can safely try the app out. We recommend removing them before adding real clients.</> : <><strong>New here?</strong> Load sample data to see how the app works: made-up clients, a company with owners, and a case with payments that raise red flags.</>}</p>
+          <p>{data.sample ? <><strong>Sample data is loaded.</strong> The clients and cases are made up and marked &ldquo;sample&rdquo;, so you can safely try the app out. We recommend removing them before adding real clients.</> : <><strong>New here?</strong> Load sample data to see how the app works: made-up clients, a company with owners, and a case with transactions that raise red flags.</>}</p>
           {data.sample ? <ActionButton action={removeSampleAction}>Remove sample data</ActionButton> : <ActionButton action={loadSampleAction} variant="primary">Load sample data</ActionButton>}
         </section>
       )}
@@ -264,7 +264,7 @@ export default async function Dashboard() {
             </div>
           );
         })()}
-        <p className="text-sm"><strong>In doubt about a client or a payment?</strong> Don&apos;t go ahead: report it to your Compliance Officer from the client or payment, and never tell the client. <Link href="/app/obligations#reporting" className="text-accent underline">How reporting works</Link></p>
+        <p className="text-sm"><strong>In doubt about a client or a transaction?</strong> Don&apos;t go ahead: report it to your Compliance Officer from the client or transaction, and never tell the client. <Link href="/app/obligations#reporting" className="text-accent underline">How reporting works</Link></p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

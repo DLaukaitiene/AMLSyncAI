@@ -96,7 +96,7 @@ export async function addPartyAction(matterId: string, _: ActionState, fd: FormD
   });
 }
 
-/** Records a payment / occasional transaction and runs the CDD triggers, cash cap and threshold rules. */
+/** Records a transaction / occasional transaction and runs the CDD triggers, cash cap and threshold rules. */
 export async function addTransactionAction(matterId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const o = formToObject(fd);

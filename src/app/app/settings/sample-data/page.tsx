@@ -20,7 +20,7 @@ export default async function SampleDataSettingsPage() {
           </>
         ) : (
           <>
-            <p><strong>No sample data loaded.</strong> Load it to see how the app works: 3 made-up clients, a company with two owners, and a case with 4 payments. You can remove it in one click.</p>
+            <p><strong>No sample data loaded.</strong> Load it to see how the app works: 3 made-up clients, a company with two owners, and a case with 4 transactions. You can remove it in one click.</p>
             <ActionButton action={loadSampleAction} variant="primary">Load sample data</ActionButton>
           </>
         )}

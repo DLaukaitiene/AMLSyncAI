@@ -7,7 +7,7 @@ import { applyTransactionFlags } from "./transactions";
 
 /**
  * Sample data for trials: a few fictitious clients, an ownership structure, a
- * case with payments that trip the red-flag rules. Everything is marked
+ * case with transactions that trip the red-flag rules. Everything is marked
  * `sample: true` and named "(sample)", and can be removed in one click.
  */
 const SAMPLE = " (sample)";
@@ -39,7 +39,7 @@ export async function loadSampleData(tx: Tx, ctx: Ctx): Promise<void> {
   }
   await runScreening(tx, ctx.firmId, [ona.id, jonas.id, tomas.id, company.id], undefined, { system: true });
   for (const f of files) await persistRiskIfChanged(tx, ctx.firmId, await loadClientFile(tx, ctx.firmId, f.id));
-  // A case with payments: ordinary, cash over the threshold, and two just under €10,000.
+  // A case with transactions: ordinary, cash over the threshold, and two just under €10,000.
   const sector: Sector = (firm.sectors[0] as Sector) ?? "OTHER";
   const matter = await tx.matter.create({ data: { firmId: ctx.firmId, type: "PROPERTY_SALE", sector, title: `Sale of 12 Main Street${SAMPLE}`, details: { price: 185000, sample: true } as Prisma.InputJsonValue } });
   await tx.matterParty.create({ data: { firmId: ctx.firmId, matterId: matter.id, partyId: jonas.id, role: "BUYER" } });

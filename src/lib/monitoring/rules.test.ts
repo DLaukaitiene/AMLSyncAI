@@ -35,12 +35,12 @@ describe("monitoring rules", () => {
     });
   }
 
-  it("R3: three cash payments of €2,000 within 30 days with a €5,000 limit → flagged on the third", () => {
+  it("R3: three cash transactions of €2,000 within 30 days with a €5,000 limit → flagged on the third", () => {
     const p1 = h("1", "2026-11-01", 2000), p2 = h("2", "2026-11-10", 2000), p3 = h("3", "2026-11-20", 2000);
     expect(fired(p2, ctx({ history: [p1] }))).not.toContain("R3");
     const f = runRules(p3, ctx({ history: [p1, p2] })).find((x) => x.rule === "R3")!;
     expect(f.severity).toBe("high");
-    expect(f.message).toBe("Linked cash payments total €6,000 in 30 days — possible splitting to avoid the limit.");
+    expect(f.message).toBe("Linked cash transactions total €6,000 in 30 days — possible splitting to avoid the limit.");
   });
 
   it("status: high → flagged, medium/low → pending, none → clear", () => {
@@ -60,6 +60,6 @@ describe("monitoring rules", () => {
   });
 
   it("old {code, text} flags are shown in the new shape", () => {
-    expect(normalizeFlags([{ code: "cash", text: "Cash payment" }])[0]).toMatchObject({ rule: "cash", message: "Cash payment", severity: "medium" });
+    expect(normalizeFlags([{ code: "cash", text: "Cash transaction" }])[0]).toMatchObject({ rule: "cash", message: "Cash transaction", severity: "medium" });
   });
 });

@@ -30,7 +30,7 @@ export default async function TransactionMonitoringSettings() {
           {firm.usesCash && (
             <>
               <Field label="Cash: identify and verify the customer from (EUR)" name="cash" type="number" defaultValue={String(Math.min(firm.txCashThresholdEUR, 3000))}
-                hint="The EU rule is €3,000 or more, in one payment or linked payments. You can only set a lower amount." />
+                hint="The EU rule is €3,000 or more, in one transaction or linked transactions. You can only set a lower amount." />
               <p className="text-sm" data-testid="cash-limit">Cash limit: <span className="font-semibold">€{cashLimit.toLocaleString("en")}</span>. Cash above it is flagged. <Link href="/app/settings/country-profile" className="text-accent underline">Change in Country Profile</Link></p>
             </>
           )}

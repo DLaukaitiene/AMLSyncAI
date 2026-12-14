@@ -30,16 +30,16 @@ const eur = (n: number) => `€${Math.round(n).toLocaleString("en-IE")}`;
 export function flagTransaction(t: TxForFlags, c: FlagContext): Flag[] {
   const f: Flag[] = [];
   const cash = t.method === "cash";
-  if (cash && t.amountEUR >= c.cashThresholdEUR) f.push({ code: "cash", text: `Cash payment of ${eur(t.amountEUR)} (at or above your ${eur(c.cashThresholdEUR)} cash threshold)` });
+  if (cash && t.amountEUR >= c.cashThresholdEUR) f.push({ code: "cash", text: `Cash transaction of ${eur(t.amountEUR)} (at or above your ${eur(c.cashThresholdEUR)} cash threshold)` });
   if (cash && t.amountEUR < c.cashThresholdEUR) {
     const day = c.history.filter((h) => h.id !== t.id && h.method === "cash" && days(h.date, t.date) < 1).reduce((s, h) => s + h.amountEUR, 0) + t.amountEUR;
     if (day >= c.cashThresholdEUR) f.push({ code: "cash-24h", text: `Cash totalling ${eur(day)} from this client within 24 hours (possible splitting)` });
   }
-  if (t.amountEUR >= c.highValueThresholdEUR) f.push({ code: "high-value", text: `High-value payment: ${eur(t.amountEUR)} (threshold ${eur(c.highValueThresholdEUR)})` });
+  if (t.amountEUR >= c.highValueThresholdEUR) f.push({ code: "high-value", text: `High-value transaction: ${eur(t.amountEUR)} (threshold ${eur(c.highValueThresholdEUR)})` });
   const justBelow = (x: TxForFlags) => x.amountEUR >= 9_000 && x.amountEUR < 10_000;
   if (justBelow(t)) {
     const near = c.history.filter((h) => h.id !== t.id && justBelow(h) && days(h.date, t.date) <= 30).length;
-    if (near >= 1) f.push({ code: "structuring", text: `${near + 1} payments just below €10,000 within 30 days (possible structuring around the CDD threshold)` });
+    if (near >= 1) f.push({ code: "structuring", text: `${near + 1} transactions just below €10,000 within 30 days (possible structuring around the CDD threshold)` });
   }
   if (t.method === "crypto") f.push({ code: "crypto", text: "Paid in crypto-assets: check the source of funds" });
   if (t.thirdPartyPayer) f.push({ code: "third-party", text: "Paid by someone other than the client: check who the payer is and why" });
