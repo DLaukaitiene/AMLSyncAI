@@ -56,12 +56,13 @@ export async function applyTransactionFlags(tx: Tx, ctx: Ctx, transactionId: str
 
 export type ReviewAction = "clear" | "investigate" | "flag";
 const NEXT: Record<ReviewAction, string> = { clear: "cleared", investigate: "investigated", flag: "flagged" };
+const STAMP: Record<ReviewAction, string> = { clear: "Reviewed", investigate: "Reported internally", flag: "Sent for review" };
 
 /** Every status change needs a written rationale (kept in the record and the audit trail). */
 export async function reviewTransaction(tx: Tx, ctx: Ctx, id: string, action: ReviewAction, note: string) {
   if (!note.trim()) throw new Error("Write a reason.");
   const t = await tx.transaction.findUniqueOrThrow({ where: { id } });
-  const stamp = `${new Date().toISOString().slice(0, 16).replace("T", " ")} ${NEXT[action]}: ${note.trim()}`;
+  const stamp = `${new Date().toISOString().slice(0, 16).replace("T", " ")} ${STAMP[action]}: ${note.trim()}`;
   await tx.transaction.update({
     where: { id },
     data: { monitorStatus: NEXT[action], reviewNote: t.reviewNote ? `${t.reviewNote}\n${stamp}` : stamp, reviewedById: ctx.userId, reviewedAt: new Date() },

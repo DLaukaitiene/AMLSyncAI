@@ -80,7 +80,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await cryptoRow.getByLabel("Reason *").fill("Crypto from a third party in North Korea, buyer could not explain the source");
   await cryptoRow.getByRole("button", { name: "Record decision" }).click();
   await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByText("Reported internally", { exact: true }).waitFor();
-  await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByRole("link", { name: "Open the internal report" }).click();
+  await p.getByTestId("transaction").filter({ hasText: "€20,000" }).getByRole("link", { name: "Open the report" }).click();
   await p.getByText(/Transaction of €20,000/).first().waitFor();
   log("escalation creates an internal suspicion report for the Compliance Officer; transaction Reported internally");
 

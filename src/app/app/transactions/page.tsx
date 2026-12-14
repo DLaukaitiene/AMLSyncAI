@@ -70,6 +70,62 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const manage = can(r, "approve.compliance");
   const edit = can(r, "client.edit");
   const card = "rounded-2xl border border-border bg-surface p-4";
+  const renderRow = (t: (typeof data.all)[number]) => {
+            const flags = normalizeFlags(t.flags);
+            const [label, tone] = t.monitorStatus === "pending" && !flags.length ? STATUS.clear : STATUS[t.monitorStatus] ?? STATUS.pending;
+            const amount = Number(t.amountEUR);
+            const fileId = data.files.get(t.customerId);
+            const orange = (t.method === "cash" && amount >= data.firm.txCashThresholdEUR) || amount >= data.firm.txHighValueThresholdEUR;
+            const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
+            return (
+              <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p>
+                      <span className={`font-semibold ${orange ? "text-orange-700 dark:text-orange-300" : ""}`}>{eur(amount)}</span>{" "}
+                      <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
+                    </p>
+                    <p>
+                      {fileId ? <Link href={`/app/clients/${fileId}?tab=transactions`} className="font-medium text-accent hover:underline">{data.names.get(t.customerId) ?? "Client"}</Link> : <span className="font-medium">{data.names.get(t.customerId) ?? "Client"}</span>}
+                      <span className="text-muted"> · <Link href={`/app/matters/${t.matter.id}`} className="hover:underline">{t.matter.title}</Link></span>
+                    </p>
+                    {t.description && <p className="text-muted">{t.description}</p>}
+                  </div>
+                  {flags.length > 0 ? (
+                    <span tabIndex={0} className="group relative cursor-help outline-none" aria-label={`${label}: ${flags.length} rule(s) triggered`}>
+                      <Chip tone={tone}>{label}</Chip> <span className="text-xs text-muted underline decoration-dotted">{flags.length} {flags.length === 1 ? "rule" : "rules"}</span>
+                      <span role="tooltip" className="absolute right-0 top-full z-20 mt-1 hidden w-80 max-w-[80vw] rounded-xl border border-border bg-background p-3 text-xs shadow-lg group-hover:block group-focus:block">{flagList}</span>
+                    </span>
+                  ) : <Chip tone={tone}>{label}</Chip>}
+                </div>
+                {t.attachments.length > 0 && <p className="mt-1 text-xs" data-testid="attachments">{t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d, i) => <span key={d!.id}>{i ? " · " : "📎 "}{d!.malwareScan === "clean" ? <a href={`/api/files/${d!.id}`} className="text-accent underline">{d!.fileName}</a> : <span className="text-muted">{d!.fileName} ({d!.malwareScan === "pending" ? "being checked" : "blocked"})</span>}</span>)}</p>}
+                {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
+                {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Open the report</Link>}
+                {edit && t.monitorStatus !== "investigated" && (
+                  <details className="mt-2">
+                    <summary className="inline-flex cursor-pointer rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</summary>
+                    <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
+                      {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
+                      <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
+                      <fieldset className="space-y-1">
+                        <legend className="sr-only">Decision</legend>
+                        {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
+                        {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
+                        {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
+                      </fieldset>
+                      <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />
+                      <Field label="Attach files (optional)" name="files" hint={`Up to ${REVIEW_MAX_FILES} files, ${REVIEW_MAX_BYTES / 1024 / 1024} MB in total: PDF, JPG, PNG, HEIC or Word. Saved to the client's documents.`}>
+                        <input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label="Attach files" className="text-sm" />
+                      </Field>
+                      <Submit variant="secondary">Record decision</Submit>
+                    </ActionForm>
+                  </details>
+                )}
+              </li>
+            );
+  };
+  const reported = data.all.filter((t) => t.monitorStatus === "investigated");
+  const main = data.all.filter((t) => t.monitorStatus !== "investigated");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -137,62 +193,15 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       {data.all.length === 0 ? (
         <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record transactions with Log Transaction or on a case. Cash, high-value and unusual transactions are flagged automatically." />
       ) : (
-        <ul className="space-y-2">
-          {data.all.map((t) => {
-            const flags = normalizeFlags(t.flags);
-            const [label, tone] = t.monitorStatus === "pending" && !flags.length ? STATUS.clear : STATUS[t.monitorStatus] ?? STATUS.pending;
-            const amount = Number(t.amountEUR);
-            const fileId = data.files.get(t.customerId);
-            const orange = (t.method === "cash" && amount >= data.firm.txCashThresholdEUR) || amount >= data.firm.txHighValueThresholdEUR;
-            const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
-            return (
-              <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <p>
-                      <span className={`font-semibold ${orange ? "text-orange-700 dark:text-orange-300" : ""}`}>{eur(amount)}</span>{" "}
-                      <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
-                    </p>
-                    <p>
-                      {fileId ? <Link href={`/app/clients/${fileId}?tab=transactions`} className="font-medium text-accent hover:underline">{data.names.get(t.customerId) ?? "Client"}</Link> : <span className="font-medium">{data.names.get(t.customerId) ?? "Client"}</span>}
-                      <span className="text-muted"> · <Link href={`/app/matters/${t.matter.id}`} className="hover:underline">{t.matter.title}</Link></span>
-                    </p>
-                    {t.description && <p className="text-muted">{t.description}</p>}
-                  </div>
-                  {flags.length > 0 ? (
-                    <span tabIndex={0} className="group relative cursor-help outline-none" aria-label={`${label}: ${flags.length} rule(s) triggered`}>
-                      <Chip tone={tone}>{label}</Chip> <span className="text-xs text-muted underline decoration-dotted">{flags.length} {flags.length === 1 ? "rule" : "rules"}</span>
-                      <span role="tooltip" className="absolute right-0 top-full z-20 mt-1 hidden w-80 max-w-[80vw] rounded-xl border border-border bg-background p-3 text-xs shadow-lg group-hover:block group-focus:block">{flagList}</span>
-                    </span>
-                  ) : <Chip tone={tone}>{label}</Chip>}
-                </div>
-                {t.attachments.length > 0 && <p className="mt-1 text-xs" data-testid="attachments">{t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d, i) => <span key={d!.id}>{i ? " · " : "📎 "}{d!.malwareScan === "clean" ? <a href={`/api/files/${d!.id}`} className="text-accent underline">{d!.fileName}</a> : <span className="text-muted">{d!.fileName} ({d!.malwareScan === "pending" ? "being checked" : "blocked"})</span>}</span>)}</p>}
-                {t.reviewNote && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
-                {t.caseId && can(r, "case.view") && <p className="mt-1 text-xs"><Link href={`/app/cases/${t.caseId}`} className="text-accent underline">Open the internal report</Link></p>}
-                {edit && t.monitorStatus !== "investigated" && (
-                  <details className="mt-2">
-                    <summary className="inline-flex cursor-pointer rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</summary>
-                    <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
-                      {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
-                      <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
-                      <fieldset className="space-y-1">
-                        <legend className="sr-only">Decision</legend>
-                        {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
-                        {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
-                        {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
-                      </fieldset>
-                      <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />
-                      <Field label="Attach files (optional)" name="files" hint={`Up to ${REVIEW_MAX_FILES} files, ${REVIEW_MAX_BYTES / 1024 / 1024} MB in total: PDF, JPG, PNG, HEIC or Word. Saved to the client's documents.`}>
-                        <input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label="Attach files" className="text-sm" />
-                      </Field>
-                      <Submit variant="secondary">Record decision</Submit>
-                    </ActionForm>
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {main.length > 0 && <ul className="space-y-2">{main.map(renderRow)}</ul>}
+          {reported.length > 0 && (
+            <section className="space-y-2" data-testid="reported">
+              <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">Internally Reported</h2>
+              <ul className="space-y-2">{reported.map(renderRow)}</ul>
+            </section>
+          )}
+        </>
       )}
 
       <p className="text-sm text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} red-flag rules are on. <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Adjust the rules in Settings</Link></p>
