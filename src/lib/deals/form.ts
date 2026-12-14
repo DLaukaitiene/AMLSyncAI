@@ -10,7 +10,8 @@ export function parseDealForm(fd: FormData, today: string): { error?: string; fi
   const priceEUR = priceRaw ? Number(priceRaw) : null;
   if (priceEUR !== null && !(priceEUR > 0)) return { error: "Enter the amount as a number, e.g. 250000.", field: "priceEUR" };
   const ongoing = fd.get("ongoing") === "on";
-  let from = String(fd.get("expectedFrom") ?? ""), to = ongoing ? "" : String(fd.get("expectedTo") ?? "");
+  let from = String(fd.get("expectedFrom") ?? "");
+  const to = ongoing ? "" : String(fd.get("expectedTo") ?? "");
   if ((from && !DATE.test(from)) || (to && !DATE.test(to))) return { error: "Choose the dates again.", field: "expectedFrom" };
   if (ongoing && !from) from = today;
   if (!ongoing && ((from && !to) || (!from && to))) return { error: "Enter both dates, or tick Ongoing if there is no end date.", field: "expectedTo" };
