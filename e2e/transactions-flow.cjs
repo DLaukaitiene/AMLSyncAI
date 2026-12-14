@@ -109,36 +109,31 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   if (await p.getByTestId("rule-toggles").getByLabel(/^R8 /).isChecked()) throw new Error("✘ R8 still on");
   log("settings: cash fields only with cash; €3,000 EU rule enforced; cash limit read from Country Profile; R8 switched off");
 
-  // Deals: combine two transactions by hand, then take one out again
+  // Linked transactions: link two by hand, record the deal details on the card, the next one in the period links itself
   await p.goto(BASE + "/app/transactions");
   await p.getByTestId("transaction").filter({ hasText: "€1,500" }).locator("input[name=ids]").check();
   await p.getByTestId("transaction").filter({ hasText: "€4,000" }).locator("input[name=ids]").check();
-  await p.getByRole("button", { name: "Combine ticked transactions" }).click();
-  await p.getByText(/Combined 2 transactions into one deal/).first().waitFor();
-  await p.reload();
-  await p.getByTestId("transaction").filter({ hasText: "€1,500" }).getByText(/Deal · [12]\/2/).waitFor();
-  await p.goto(BASE + "/app/deals");
-  await p.getByTestId("deal").filter({ hasText: "Combined transactions" }).getByText(/€5,500 received in 2 transactions/).waitFor();
-  // A deal recorded in advance: the next transaction in the period joins it automatically
-  await p.getByText("Record a deal").click();
-  const nd = p.getByTestId("new-deal");
-  await nd.locator("select[name=clientId]").selectOption({ label: "Jonas Pirkėjas" });
-  await nd.getByLabel("Deal details").fill("Sale of Vokiečių g. 3");
-  await nd.getByLabel("Price (EUR, optional)").fill("180000");
-  await nd.getByLabel("Transactions expected from (optional)").fill("2020-01-01");
-  await nd.getByLabel("Transactions expected until (optional)").fill("2099-12-31");
-  await nd.getByRole("button", { name: "Record deal" }).click();
-  await p.getByText(/Deal recorded/).first().waitFor();
-  await p.goto(BASE + "/app/transactions");
+  await p.getByRole("button", { name: "Link ticked transactions" }).click();
+  const card = p.getByTestId("linked-card");
+  await card.getByText(/€5,500 in 2 transactions/).waitFor();
+  await card.getByLabel("Deal details").fill("Sale of Vokiečių g. 3");
+  await card.getByLabel("Price (EUR, optional)").fill("180000");
+  await card.getByLabel("More transactions expected from (optional)").fill("2020-01-01");
+  await card.getByLabel("More transactions expected until (optional)").fill("2099-12-31");
+  await card.getByRole("button", { name: "Save" }).click();
+  await card.getByText(/linked automatically/).first().waitFor();
+  await card.getByRole("link", { name: "Close" }).click();
+  await p.getByTestId("transaction").filter({ hasText: "€1,500" }).getByTestId("linked").getByText(/Linked [12]\/2/).waitFor();
+  await p.getByTestId("transaction").filter({ hasText: "€1,500" }).getByTestId("linked").getByText(/Sale of Vokiečių g\. 3 · price €180,000/).waitFor();
   await logTx(2500, "bank-transfer");
-  await p.getByText(/Added to the client's deal/).first().waitFor();
-  await p.goto(BASE + "/app/deals");
-  const sale = p.getByTestId("deal").filter({ hasText: "Sale of Vokiečių g. 3" });
-  await sale.getByText(/€2,500 received in 1 transaction of €180,000/).waitFor();
-  await sale.getByRole("button", { name: "Remove from deal" }).click();
+  await p.getByText(/Linked to the client's transactions for this deal/).first().waitFor();
+  await p.reload();
+  await p.getByTestId("transaction").filter({ hasText: "€2,500" }).getByTestId("linked").getByRole("link", { name: "Deal details" }).click();
+  await card.getByText(/€8,000 in 3 transactions of €180,000/).waitFor();
+  await card.getByRole("listitem").filter({ hasText: "€2,500" }).getByRole("button", { name: "Unlink" }).click();
   await p.getByRole("button", { name: "Confirm" }).click();
-  await p.getByText("Taken out of the deal.").first().waitFor();
-  log("deals: combine by hand (1/2, 2/2), record a deal in advance, matching transaction joins it, remove from deal");
+  await p.getByText("Unlinked.").first().waitFor();
+  log("linked transactions: link by hand (1/2, 2/2), deal details on the card and under each transaction, next one in the period links itself, unlink");
 
   const csv = await (await ctx.request.get(BASE + "/api/registers/transactions?confirmed=1", { maxRedirects: 0 })).text();
   if (!csv.includes("Reservation fee") || !csv.includes("investigated") || !csv.includes("Paid in crypto-assets")) throw new Error("✘ transaction log CSV: " + csv.slice(0, 300));

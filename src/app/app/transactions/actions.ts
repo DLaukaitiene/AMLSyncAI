@@ -9,7 +9,8 @@ import { can } from "@/lib/auth/permissions";
 import { raiseFromTransaction, reviewTransaction, type ReviewAction } from "@/lib/server/transactions";
 import { formToObject } from "@/lib/server/form";
 import { recordTransaction } from "@/lib/server/record-transaction";
-import { combineTransactions, removeFromDeal } from "@/lib/server/deals";
+import { redirect } from "next/navigation";
+import { combineTransactions, deleteDeal, removeFromDeal, updateDeal } from "@/lib/server/deals";
 import { storeDocument } from "@/lib/server/storage";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import type { Tx } from "@/lib/server/db";
@@ -20,29 +21,55 @@ export async function logTransactionAction(_: ActionState, fd: FormData): Promis
   const o = formToObject(fd);
   const r = await withTenant(s.firm.id, (tx) => recordTransaction(tx, { firmId: s.firm.id, userId: s.user.id }, o, { deal: o.deal || "auto" }));
   revalidatePath("/app/transactions");
-  revalidatePath("/app/deals");
   return r;
 }
 
-/** Combine the ticked transactions into one deal. */
+/** Link the ticked transactions (one deal); then the card to record the deal details opens. */
 export async function combineAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const ids = fd.getAll("ids").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
   const r = await withTenant(s.firm.id, (tx) => combineTransactions(tx, { firmId: s.firm.id, userId: s.user.id }, ids));
   if (r.error) return { error: r.error };
   revalidatePath("/app/transactions");
-  revalidatePath("/app/deals");
-  return { message: `Combined ${ids.length} transactions into one deal. They now count together for the limits.` };
+  redirect(`/app/transactions?linked=${r.dealId}`); // opens the card to record the deal details
 }
 
-/** Take a transaction out of its deal. */
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const GOODS = ["motor-vehicle", "aircraft", "watercraft"];
+
+/** The deal details recorded on linked transactions: what it's for, price, the period more transactions are expected in. */
+export async function saveLinkAction(dealId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  const details = String(fd.get("details") ?? "").trim().slice(0, 300);
+  const priceRaw = String(fd.get("priceEUR") ?? "").trim().replace(",", ".");
+  const priceEUR = priceRaw ? Number(priceRaw) : null;
+  if (priceEUR !== null && !(priceEUR > 0)) return { error: "Enter the price as a number, e.g. 250000.", fieldErrors: { priceEUR: ["A number."] } };
+  const from = String(fd.get("expectedFrom") ?? ""), to = String(fd.get("expectedTo") ?? "");
+  if ((from && !DATE.test(from)) || (to && !DATE.test(to))) return { error: "Choose the dates again." };
+  if ((from && !to) || (!from && to)) return { error: "Enter both dates of the period, or neither.", fieldErrors: { expectedTo: ["Both dates."] } };
+  if (from && to && from > to) return { error: "The period ends before it starts.", fieldErrors: { expectedTo: ["After the start."] } };
+  const g = String(fd.get("goodsCategory") ?? "");
+  await withTenant(s.firm.id, (tx) => updateDeal(tx, { firmId: s.firm.id, userId: s.user.id }, dealId, { details, priceEUR, expectedFrom: from || null, expectedTo: to || null, goodsCategory: GOODS.includes(g) ? g : null }));
+  revalidatePath("/app/transactions");
+  return { message: to ? "Saved. The client's next transactions in this period are linked automatically." : "Saved." };
+}
+
+/** Unlinks every transaction of the group; they stay recorded, no longer counted together. */
+export async function unlinkAllAction(dealId: string, fd?: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  if (fd?.get("confirmed") !== "yes") return { data: { confirm: "Unlink all these transactions? They stay recorded but no longer count together." } };
+  await withTenant(s.firm.id, (tx) => deleteDeal(tx, { firmId: s.firm.id, userId: s.user.id }, dealId));
+  revalidatePath("/app/transactions");
+  redirect("/app/transactions");
+}
+
+/** Unlink one transaction from the others. */
 export async function removeFromDealAction(id: string, fd?: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
-  if (fd?.get("confirmed") !== "yes") return { data: { confirm: "Take this transaction out of the deal? It will no longer count together with the others." } };
+  if (fd?.get("confirmed") !== "yes") return { data: { confirm: "Unlink this transaction? It will no longer count together with the others." } };
   await withTenant(s.firm.id, (tx) => removeFromDeal(tx, { firmId: s.firm.id, userId: s.user.id }, id));
   revalidatePath("/app/transactions");
-  revalidatePath("/app/deals");
-  return { message: "Taken out of the deal." };
+  return { message: "Unlinked." };
 }
 
 /** Evidence files sent with a review: stored on the client's file and linked to the transaction. */

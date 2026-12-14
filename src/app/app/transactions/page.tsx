@@ -12,7 +12,7 @@ import { toIsoDate } from "@/lib/rules/dates";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import { normalizeFlags, NEEDS_REVIEW_WHERE, RULES, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
-import { combineAction, logTransactionAction, removeFromDealAction, reviewTransactionAction } from "./actions";
+import { combineAction, logTransactionAction, removeFromDealAction, reviewTransactionAction, saveLinkAction, unlinkAllAction } from "./actions";
 import { ActionButton } from "@/components/action-button";
 import { dealPositions } from "@/lib/server/deals";
 import { PageTitle } from "@/components/help";
@@ -33,7 +33,7 @@ const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string }> }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const asked = sp.status === "flagged" || sp.status === "pending" ? "review" : sp.status ?? ""; // old links
@@ -55,7 +55,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         ...(rule || severity ? { flags: { array_contains: [{ ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) }] } } : {}),
         ...(q ? { OR: [{ customerId: { in: parties.map((p) => p.id) } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
       },
-      orderBy: { date: "desc" }, take: 300, include: { deal: { select: { id: true, details: true } } },
+      orderBy: { date: "desc" }, take: 300, include: { deal: { select: { id: true, details: true, priceEUR: true, expectedFrom: true, expectedTo: true } } },
     });
     // Flagged first, then newest.
     const rank = (x: { monitorStatus: string; flags: unknown }) => (x.monitorStatus === "flagged" ? 2 : x.monitorStatus === "pending" && normalizeFlags(x.flags).length ? 1 : 0);
@@ -68,9 +68,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const deals = await tx.deal.findMany({ orderBy: { createdAt: "desc" }, take: 200, select: { id: true, clientId: true, details: true } });
     const dealIds = [...new Set(all.map((t) => t.dealId).filter((d): d is string => !!d))];
     const positions = dealPositions(dealIds.length ? await tx.transaction.findMany({ where: { dealId: { in: dealIds } }, select: { id: true, dealId: true, date: true } }) : []);
+    const linked = sp.linked && /^[0-9a-f-]{36}$/i.test(sp.linked)
+      ? await tx.deal.findUnique({ where: { id: sp.linked }, include: { transactions: { orderBy: [{ date: "asc" }, { id: "asc" }], select: { id: true, date: true, amountEUR: true, method: true, description: true } } } })
+      : null;
+    const firmSectors = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } })).sectors;
     const docIds = all.flatMap((t) => t.attachments);
     const docs = new Map((docIds.length ? await tx.document.findMany({ where: { id: { in: docIds } }, select: { id: true, fileName: true, malwareScan: true } }) : []).map((d) => [d.id, d]));
-    return { firm, docs, all, sums, counts, names, clients, deals, positions, clientName: new Map((await tx.party.findMany({ where: { id: { in: deals.map((d) => d.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName])), files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, deals, positions, clientName: new Map((await tx.party.findMany({ where: { id: { in: deals.map((d) => d.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName])), files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -93,9 +97,15 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     </p>
                     <p>
                       {fileId ? <Link href={`/app/clients/${fileId}?tab=transactions`} className="font-medium text-accent hover:underline">{data.names.get(t.customerId) ?? "Client"}</Link> : <span className="font-medium">{data.names.get(t.customerId) ?? "Client"}</span>}
-                      {t.deal && <span className="text-muted"> · <Link href={`/app/deals#${t.deal.id}`} className="hover:underline">Deal{t.deal.details ? `: ${t.deal.details}` : ""} · {data.positions.get(t.id)}</Link></span>}
                     </p>
                     {t.description && <p className="text-muted">{t.description}</p>}
+                    {t.deal && (
+                      <p className="text-xs" data-testid="linked">
+                        <span className="font-semibold">Linked {data.positions.get(t.id)}</span>
+                        <span className="text-muted">{t.deal.details ? ` · ${t.deal.details}` : ""}{t.deal.priceEUR ? ` · price ${eur(Number(t.deal.priceEUR))}` : ""}{t.deal.expectedFrom && t.deal.expectedTo ? ` · expected ${toIsoDate(t.deal.expectedFrom)} to ${toIsoDate(t.deal.expectedTo)}` : ""}</span>
+                        {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{edit ? "Deal details" : "See linked"}</Link>
+                      </p>
+                    )}
                   </div>
                   {flags.length > 0 ? (
                     <span tabIndex={0} className="group relative cursor-help outline-none" aria-label={`${label}: ${flags.length} rule(s) triggered`}>
@@ -106,7 +116,6 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 </div>
                 {t.attachments.length > 0 && <p className="mt-1 text-xs" data-testid="attachments">{t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d, i) => <span key={d!.id}>{i ? " · " : "📎 "}{d!.malwareScan === "clean" ? <a href={`/api/files/${d!.id}`} className="text-accent underline">{d!.fileName}</a> : <span className="text-muted">{d!.fileName} ({d!.malwareScan === "pending" ? "being checked" : "blocked"})</span>}</span>)}</p>}
                 {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
-                {edit && t.deal && <div className="mt-2"><ActionButton action={removeFromDealAction.bind(null, t.id)}>Remove from deal</ActionButton></div>}
                 {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Open the report</Link>}
                 {edit && t.monitorStatus !== "investigated" && (
                   <details className="mt-2">
@@ -158,8 +167,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <Field label="Client" name="customerId">
                   <select name="customerId" className={sel} aria-label="Client" defaultValue={sp.client ?? ""}><option value="" disabled>Choose…</option>{data.clients.map((c) => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select>
                 </Field>
-                <Field label="Deal (optional)" name="deal" hint="Automatic: joins the client's deal when the date and price fit.">
-                  <select name="deal" className={sel} aria-label="Deal" defaultValue="auto"><option value="auto">Automatic</option><option value="none">No deal</option>{data.deals.map((d) => <option key={d.id} value={d.id}>{data.clientName.get(d.clientId) ?? "Client"} — {d.details || "Combined transactions"}</option>)}</select>
+                <Field label="Link to (optional)" name="deal" hint="Automatic: links it to the client's transactions when it falls in their expected period.">
+                  <select name="deal" className={sel} aria-label="Link to" defaultValue="auto"><option value="auto">Automatic</option><option value="none">Don&apos;t link</option>{data.deals.map((d) => <option key={d.id} value={d.id}>{data.clientName.get(d.clientId) ?? "Client"} — {d.details || "linked transactions"}</option>)}</select>
                 </Field>
                 <Field label="Date" name="date" type="date" defaultValue={toIsoDate(new Date())} />
                 <Field label="Amount" name="amountEUR" type="number" inputMode="decimal" hint="Dot for decimals, e.g. 12500.00" />
@@ -206,8 +215,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <>
           {edit && (
             <ActionForm id="combine" action={combineAction} className="flex flex-wrap items-center gap-3 text-sm">
-              <Submit variant="secondary">Combine ticked transactions</Submit>
-              <span className="text-muted">Tick two or more transactions of the same client that belong to one deal. Only combined transactions count together for the limits.</span>
+              <Submit variant="secondary">Link ticked transactions</Submit>
+              <span className="text-muted">Tick two or more transactions of the same client that belong to one deal. Only linked transactions count together for the limits.</span>
             </ActionForm>
           )}
           {main.length > 0 && <ul className="space-y-2">{main.map(renderRow)}</ul>}
@@ -221,6 +230,47 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       )}
 
       <p className="text-sm text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} red-flag rules are on. <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Adjust the rules in Settings</Link></p>
+      {data.linked && (() => {
+        const l = data.linked;
+        const close = qs(status);
+        const received = l.transactions.reduce((n, t) => n + Number(t.amountEUR), 0);
+        return (
+          <div role="dialog" aria-modal="true" aria-labelledby="linked-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="linked-card">
+            <div className="mt-12 w-full max-w-2xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="linked-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Linked transactions</h2>
+                  <p className="text-sm text-muted">{data.linkedClient} · {eur(received)} in {l.transactions.length} {l.transactions.length === 1 ? "transaction" : "transactions"}{l.priceEUR ? ` of ${eur(Number(l.priceEUR))}` : ""}. They count together for the limits.</p>
+                </div>
+                <Link href={close} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
+              </div>
+              <ol className="divide-y divide-border rounded-xl border border-border text-sm">
+                {l.transactions.map((t, i) => (
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <span><span className="text-muted">{i + 1}/{l.transactions.length}</span> · <span className="font-semibold">{eur(Number(t.amountEUR))}</span> <span className="text-muted">· {t.method} · {toIsoDate(t.date)}{t.description ? ` · ${t.description}` : ""}</span></span>
+                    {edit && <ActionButton action={removeFromDealAction.bind(null, t.id)}>Unlink</ActionButton>}
+                  </li>
+                ))}
+              </ol>
+              {edit && (
+                <ActionForm action={saveLinkAction.bind(null, l.id)} className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Deal details" name="details" defaultValue={l.details} hint="E.g. Sale of 12 Main Street, flat 5" />
+                  <Field label="Price (EUR, optional)" name="priceEUR" type="number" inputMode="decimal" defaultValue={l.priceEUR ? String(Number(l.priceEUR)) : undefined} />
+                  <Field label="More transactions expected from (optional)" name="expectedFrom" type="date" defaultValue={l.expectedFrom ? toIsoDate(l.expectedFrom) : undefined} />
+                  <Field label="More transactions expected until (optional)" name="expectedTo" type="date" defaultValue={l.expectedTo ? toIsoDate(l.expectedTo) : undefined} hint="The client's transactions in this period link here automatically." />
+                  {data.goods && (
+                    <Field label="What is sold" name="goodsCategory">
+                      <select name="goodsCategory" className={sel} aria-label="What is sold" defaultValue={l.goodsCategory ?? ""}><option value="">Not one of these</option><option value="motor-vehicle">Car or other motor vehicle</option><option value="aircraft">Aircraft</option><option value="watercraft">Boat or ship</option></select>
+                    </Field>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><Submit>Save</Submit></div>
+                </ActionForm>
+              )}
+              {edit && <ActionButton action={unlinkAllAction.bind(null, l.id)} variant="danger">Unlink all</ActionButton>}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -289,7 +289,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <ul className="divide-y divide-border rounded-lg border border-border text-sm">
               {transactions.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)}{t.deal && <> · <Link href={`/app/deals#${t.deal.id}`} className="hover:underline">Deal{t.deal.details ? `: ${t.deal.details}` : ""}</Link></>}</span>
+                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)}{t.deal && <> · <Link href={`/app/transactions?linked=${t.deal.id}`} className="hover:underline">Linked{t.deal.details ? `: ${t.deal.details}` : ""}</Link></>}</span>
                     {normalizeFlags(t.flags).length > 0 && <span className="block text-xs text-red-800 dark:text-red-300">{normalizeFlags(t.flags).map((f) => f.message).join(" ")}</span>}
                   </span>
                   <Chip tone={t.monitorStatus === "flagged" ? "red" : t.monitorStatus === "investigated" ? "amber" : t.monitorStatus === "cleared" ? "green" : "grey"}>{t.monitorStatus === "flagged" ? "Flagged" : t.monitorStatus === "investigated" ? "Investigated" : t.monitorStatus === "cleared" ? "Reviewed" : t.monitorStatus === "clear" ? "No flags" : "To review"}</Chip>

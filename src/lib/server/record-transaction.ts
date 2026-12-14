@@ -132,7 +132,7 @@ export async function recordTransaction(
     for (const other of await tx.transaction.findMany({ where: { dealId, id: { not: t.id } }, select: { id: true } })) await refreshFlags(tx, ctx, other.id);
     const report = await checkDealThreshold(tx, ctx, dealId);
     if (report) messages.push(report);
-    if (opts.deal === "auto") messages.push("Added to the client's deal.");
+    if (opts.deal === "auto") messages.push("Linked to the client's transactions for this deal.");
   }
   if (flags.length) messages.push(`Needs review: ${flags.map((f) => f.message).join(" ")}`);
   return { message: messages.length ? messages.join(" ") : "Transaction recorded. No client checks, report or red flag needed." };

@@ -32,10 +32,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/monitoring-alerts", label: "Alerts", icon: "alerts", show: can(r, "client.view") },
     {
       href: "/app/transactions", label: "Transactions", icon: "transactions", show: can(r, "client.view"),
-      children: [
-        { href: "/app/transactions", label: "Transactions", icon: "transactions" },
-        { href: "/app/deals", label: "Deals", icon: "deals" },
-      ],
     },
     {
       href: can(r, "case.view") ? "/app/cases" : "/app/inspection-pack", label: "Reporting", icon: "cases",

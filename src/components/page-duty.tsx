@@ -14,7 +14,6 @@ const PAGE_DUTY: Record<string, ObligationId> = {
   "/app/matters": "deals",
   "/app/matters/new": "deals",
   "/app/transactions": "deals",
-  "/app/deals": "deals",
   "/app/cases": "reporting",
   "/app/reports": "reporting",
   "/app/requests": "reporting",
