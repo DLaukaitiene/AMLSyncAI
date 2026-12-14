@@ -6,7 +6,7 @@ const fresh: ObligationInput = {
   onePerson: true, complianceOfficer: null, responsibleManager: null, unassignedDuties: 14, riskAssessmentInForce: false, riskAssessmentReviewOverdue: false,
   policyInForce: false, policyReviewOverdue: false, countryProfileMissing: 4, clientsTotal: 0, clientsInProgress: 0, clientsStale: 0, openAlerts: 0,
   highRiskOrPepAwaitingApproval: 0, highRiskTotal: 0, openMatters: 0, flaggedTransactions: 0, overdueReviews: 0, reviewsDue30: 0, internalReportsOpen: 0,
-  reportDrafts: 0, reportingOverdue: 0, trainingOverdue: 0, staffWithoutTraining: 1, integrityDue: 0, staffScreeningOpen: 0, whistleblowingUnacknowledged: 0,
+  reportDrafts: 0, reportingOverdue: 0, trainingOverdue: 0, staffWithoutTraining: 1, declarationsToReview: 0, staffScreeningOpen: 0, whistleblowingUnacknowledged: 0,
   whistleblowingLate: 0, retentionDue: 0,
 };
 const by = (i: ObligationInput) => Object.fromEntries(evaluateObligations(i).map((s) => [s.id, s]));
@@ -38,8 +38,8 @@ describe("obligation status", () => {
     expect(by({ ...fresh, flaggedTransactions: 4, reportDrafts: 1, nextReportDueDays: 6, fiuName: "FNTT" }).reporting.detail).toBe("4 flagged payments to assess · 1 report to send · due in 6 days · 0 open requests from FNTT.");
   });
   it("team duties apply to firms with staff", () => {
-    const s = by({ ...fresh, onePerson: false, integrityDue: 2, whistleblowingLate: 1 });
-    expect(s["staff-integrity"]).toMatchObject({ state: "todo", detail: "2 declarations due." });
+    const s = by({ ...fresh, onePerson: false, declarationsToReview: 2, whistleblowingLate: 1 });
+    expect(s["staff-integrity"]).toMatchObject({ state: "todo", detail: "2 declarations to review." });
     expect(s.whistleblowing.state).toBe("overdue");
   });
   it("catalog: every obligation has text, an article and a button; sector notes", () => {

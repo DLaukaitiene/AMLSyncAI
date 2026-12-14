@@ -247,11 +247,17 @@ export const INTEGRITY_QUESTIONS = [
 
 export async function declareIntegrity(tx: Tx, ctx: Ctx, kind: "joining" | "annual", answers: Record<string, string>, conflicts: string) {
   const d = await tx.integrityDeclaration.create({ data: { firmId: ctx.firmId, userId: ctx.userId, kind, answers, conflicts: conflicts || null } });
+  // No yearly due date: a declaration is made when taking on a role, or whenever something changes [14 Dec 2026].
   await closeTasks(tx, ctx.userId, "integrity-declaration");
-  await upsertTask(tx, { firmId: ctx.firmId, kind: "integrity-declaration", objectType: "User", objectId: ctx.userId, dueOn: addYears(toIsoDate(new Date()), 1), article: "Art. 13" });
   await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "create", objectType: "IntegrityDeclaration", objectId: d.id });
   const flagged = INTEGRITY_QUESTIONS.some((q) => ("expect" in q ? answers[q.id] !== q.expect : answers[q.id] === "yes")) || !!conflicts;
   return { flagged };
+}
+
+/** The Compliance Officer has read a declaration (and dealt with anything it raised). */
+export async function reviewDeclaration(tx: Tx, ctx: Ctx, id: string) {
+  const r = await tx.integrityDeclaration.updateMany({ where: { id, reviewedAt: null }, data: { reviewedAt: new Date(), reviewedBy: ctx.userId } });
+  if (r.count) await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "IntegrityDeclaration", objectId: id, fields: ["reviewedAt"] });
 }
 
 // ---------------------------------------------------------------------------

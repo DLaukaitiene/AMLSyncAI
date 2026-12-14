@@ -3,7 +3,8 @@ import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
 import { INTEGRITY_QUESTIONS, isOnePersonFirm } from "@/lib/server/governance";
 import { ActionForm, Field, Submit } from "@/components/form";
-import { reviewStaffScreeningAction } from "../records-actions";
+import { ActionButton } from "@/components/action-button";
+import { reviewDeclarationAction, reviewStaffScreeningAction } from "../records-actions";
 import { IntegrityForm } from "@/components/integrity-form";
 import { latestStaffScreening } from "@/lib/server/staff-screening";
 import { PageTitle, Help } from "@/components/help";
@@ -85,7 +86,14 @@ export default async function IntegrityPage() {
             {data.all.map((d) => {
               const a = d.answers as Record<string, string>;
               const flags = INTEGRITY_QUESTIONS.filter((q) => ("expect" in q ? a[q.id] !== q.expect : a[q.id] === "yes")).map((q) => q.id);
-              return <li key={d.id} className="flex justify-between px-4 py-2"><span>{data.names.get(d.userId)} · {d.kind}</span><span className={flags.length || d.conflicts ? "text-red-700 dark:text-red-300" : "text-muted"}>{d.declaredAt.toISOString().slice(0, 10)}{flags.length ? ` · check: ${flags.join(", ")}` : ""}{d.conflicts ? ` · conflict: ${d.conflicts}` : ""}</span></li>;
+              return (
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                  <span>{data.names.get(d.userId)} · {d.kind} · {d.declaredAt.toISOString().slice(0, 10)}{(flags.length > 0 || d.conflicts) && <span className="text-red-700 dark:text-red-300">{flags.length ? ` · check: ${flags.join(", ")}` : ""}{d.conflicts ? ` · conflict: ${d.conflicts}` : ""}</span>}</span>
+                  {d.reviewedAt
+                    ? <span className="text-muted">Reviewed {d.reviewedAt.toISOString().slice(0, 10)}{d.reviewedBy ? ` by ${data.names.get(d.reviewedBy) ?? "—"}` : ""}</span>
+                    : <ActionButton action={reviewDeclarationAction.bind(null, d.id)}>Mark as reviewed</ActionButton>}
+                </li>
+              );
             })}
           </ul>
         </section>

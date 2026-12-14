@@ -40,7 +40,7 @@ export interface ObligationInput {
   trainingOverdue: number; // modules, across the firm
   trainingOverduePeople?: number;
   staffWithoutTraining: number; // active users with no training completed in the last 12 months
-  integrityDue: number;
+  declarationsToReview: number;
   staffScreeningOpen: number;
   whistleblowingUnacknowledged: number;
   whistleblowingLate: number; // older than 7 days and not acknowledged
@@ -98,8 +98,8 @@ export function evaluateObligations(i: ObligationInput): ObligationStatus[] {
       : s("training", "done", "Everyone trained in the last 12 months."),
     "staff-integrity": i.onePerson ? s("staff-integrity", "na", "Not needed for a one-person firm.")
       : i.staffUnknown ? s("staff-integrity", "todo", "Add your number of staff in Settings → Company Profile first. If it's just you, this isn't needed.")
-      : i.integrityDue || i.staffScreeningOpen ? s("staff-integrity", "todo", [i.integrityDue ? `${n(i.integrityDue, "declaration")} due` : "", i.staffScreeningOpen ? "staff screening to run or review" : ""].filter(Boolean).join(" · ") + ".")
-      : s("staff-integrity", "done", "Declarations current and staff screened."),
+      : i.declarationsToReview || i.staffScreeningOpen ? s("staff-integrity", "todo", [i.declarationsToReview ? `${n(i.declarationsToReview, "declaration")} to review` : "", i.staffScreeningOpen ? `${n(i.staffScreeningOpen, "screening match", "screening matches")} to review` : ""].filter(Boolean).join(" · ") + ".")
+      : s("staff-integrity", "done", "Declarations reviewed and staff screened."),
     whistleblowing: i.onePerson ? s("whistleblowing", "na", "Not needed for a one-person firm.")
       : i.staffUnknown ? s("whistleblowing", "todo", "Add your number of staff in Settings → Company Profile first. If it's just you, this isn't needed.")
       : i.whistleblowingLate ? s("whistleblowing", "overdue", `${n(i.whistleblowingLate, "report")} not acknowledged within 7 days.`)

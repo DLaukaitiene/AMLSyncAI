@@ -44,11 +44,9 @@ export async function readinessChecks(tx: Tx, firmId: string): Promise<Readiness
     ...(t.total === 0 ? { status: "OK" as const, finding: "No staff to train" } : t.fully === t.total ? { status: "OK" as const, finding: `All ${t.total} trained` } : { status: "WARN" as const, finding: `${t.total - t.fully} of ${t.total} staff overdue` }) });
 
   if (!(await isOnePersonFirm(tx, firmId))) {
-    const staff = await tx.user.findMany({ where: { deactivatedAt: null, external: false }, select: { id: true } });
-    const declared = new Set((await tx.integrityDeclaration.findMany({ where: { declaredAt: { gte: yearAgo } }, select: { userId: true } })).map((x) => x.userId));
-    const missing = staff.filter((u) => !declared.has(u.id)).length;
-    add({ key: "integrity", label: "Staff integrity checks", fixUrl: "/app/firm/integrity", count: missing, why: "Staff in AML roles declare their integrity and conflicts every year.",
-      ...(missing ? { status: "WARN" as const, finding: `${missing} staff member${missing === 1 ? "" : "s"} not assessed` } : { status: "OK" as const, finding: "All assessed" }) });
+    const open = await tx.integrityDeclaration.count({ where: { reviewedAt: null } });
+    add({ key: "integrity", label: "Staff integrity checks", fixUrl: "/app/firm/integrity", count: open, why: "Each integrity declaration is reviewed by the Compliance Officer.",
+      ...(open ? { status: "WARN" as const, finding: `${open} declaration${open === 1 ? "" : "s"} not reviewed` } : { status: "OK" as const, finding: "All declarations reviewed" }) });
   }
 
   const files = await tx.cddFile.findMany({ where: { role: "CLIENT", status: { notIn: ["REFUSED", "TERMINATED"] } }, select: { status: true, nextRefreshOn: true } });

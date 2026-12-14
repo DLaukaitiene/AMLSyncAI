@@ -60,8 +60,8 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
     ...(await tx.trainingAssignment.findMany({ where: { completedAt: { gte: yearAgo } }, select: { userId: true } })).map((x) => x.userId),
     ...(await tx.externalTraining.findMany({ where: { date: { gte: yearAgo } }, select: { attendeeIds: true } })).flatMap((x) => x.attendeeIds),
   ]);
-  const declared = new Set((await tx.integrityDeclaration.findMany({ where: { declaredAt: { gte: yearAgo } }, select: { userId: true } })).map((x) => x.userId));
-  const screened = new Set((await tx.staffScreening.findMany({ select: { userId: true } })).map((x) => x.userId));
+  // Declarations are a to-do only once made: the Compliance Officer reviews each new one [14 Dec 2026].
+  const declarationsToReview = await tx.integrityDeclaration.count({ where: { reviewedAt: null } });
   const onePerson = await isOnePersonFirm(tx, firmId);
   const staffUnknown = (await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { size: true } })).size == null;
   const wb = onePerson ? [] : await tx.whistleblowingReport.findMany({ where: { status: "received" }, select: { createdAt: true } });
@@ -105,8 +105,8 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
       return { trainingOverdue: late.length, trainingOverduePeople: new Set(late.map((a) => a.userId)).size };
     })()),
     staffWithoutTraining: staff.filter((u) => !trained.has(u.id)).length,
-    integrityDue: onePerson ? 0 : staff.filter((u) => !declared.has(u.id)).length,
-    staffScreeningOpen: onePerson ? 0 : (await tx.staffScreening.count({ where: { status: "possible-match" } })) + staff.filter((u) => !screened.has(u.id)).length,
+    declarationsToReview: onePerson ? 0 : declarationsToReview,
+    staffScreeningOpen: onePerson ? 0 : (await tx.staffScreening.count({ where: { status: "possible-match" } })), // screening itself runs automatically
     whistleblowingUnacknowledged: wb.length,
     whistleblowingLate: wb.filter((w) => w.createdAt < new Date(now.getTime() - 7 * DAY)).length,
     retentionDue: await tx.cddFile.count({ where: { retentionUntil: { lt: today }, OR: [{ legalHoldUntil: null }, { legalHoldUntil: { lt: today } }] } }),

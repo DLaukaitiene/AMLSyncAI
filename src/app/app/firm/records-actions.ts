@@ -5,7 +5,7 @@ import type { ActionState } from "@/components/form";
 import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import {
-  addOutsourcing, appoint, assignTraining, completeTraining, declareIntegrity, ensureBuiltInModules, generateAnnualReport, INTEGRITY_QUESTIONS,
+  addOutsourcing, appoint, assignTraining, completeTraining, declareIntegrity, reviewDeclaration, ensureBuiltInModules, generateAnnualReport, INTEGRITY_QUESTIONS,
   isOnePersonFirm, submitWhistleblowing, updateWhistleblowing, whistleblowingHandlers,
 } from "@/lib/server/governance";
 import { approvePolicy } from "@/lib/server/firm-docs";
@@ -127,7 +127,14 @@ export async function integrityAction(_: ActionState, fd: FormData): Promise<Act
   });
   revalidatePath("/app/firm/integrity");
   revalidatePath("/app/firm/governance");
-  return { message: r.flagged ? "Declaration recorded. The Compliance Officer will follow up on the points you raised." : "Declaration recorded. Next one is due in 12 months." };
+  return { message: r.flagged ? "Declaration recorded. The Compliance Officer will follow up on the points you raised." : "Declaration recorded." };
+}
+
+export async function reviewDeclarationAction(id: string): Promise<ActionState> {
+  const s = await requireUser("approve.compliance");
+  await withTenant(s.firm.id, (tx) => reviewDeclaration(tx, ctxOf(s), id));
+  revalidatePath("/app/firm/integrity");
+  return { message: "Marked as reviewed." };
 }
 
 export async function reviewStaffScreeningAction(_: ActionState, fd: FormData): Promise<ActionState> {

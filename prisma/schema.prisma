@@ -1102,6 +1102,8 @@ model IntegrityDeclaration {
   answers    Json
   conflicts  String?
   declaredAt DateTime @default(now())
+  reviewedAt DateTime? // checked by the Compliance Officer (or someone with approve.compliance)
+  reviewedBy String?   @db.Uuid
 
   @@index([firmId])
 }
