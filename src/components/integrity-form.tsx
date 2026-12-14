@@ -19,7 +19,7 @@ export function IntegrityForm({ name }: { name: string }) {
           </fieldset>
         ))}
         <Field label={`Your conflicts of interest, ${s.user.name} (clients, family, financial interests)`} name="conflicts" hint="Leave empty if none. Conflicted staff are excluded from that client." />
-        <Submit>Make declaration</Submit>
+        <Submit>Submit</Submit>
       </ActionForm>
   );
 }
