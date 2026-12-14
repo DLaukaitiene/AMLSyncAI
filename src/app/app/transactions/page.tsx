@@ -1,4 +1,3 @@
-import { cashLimitFor } from "@/lib/server/transactions";
 import { FilterForm } from "@/components/filter-form";
 import { matches } from "@/lib/search";
 import Link from "next/link";
@@ -59,7 +58,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const counts = Object.fromEntries((await tx.transaction.groupBy({ by: ["monitorStatus"], _count: true })).map((g) => [g.monitorStatus, g._count]));
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
     const links = await tx.matterParty.findMany({ where: { matter: { status: { not: "COMPLETED" } } }, include: { party: { select: { displayName: true } }, matter: { select: { title: true } } }, take: 300 });
-    return { firm, cashLimit: await cashLimitFor(tx, s.firm.id), all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { firm, all, sums, counts, names, links, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -73,11 +72,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         </div>
       </div>
 
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <li className={card}><span className="block text-sm text-muted">Total volume</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{eur(Number(data.sums._sum.amountEUR ?? 0))}</span><span className="text-xs text-muted">{data.sums._count} transaction(s)</span></li>
         <li><Link href={qs("flagged")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Flagged (high)</span><span className={`block font-[family-name:var(--font-heading)] text-2xl font-extrabold ${data.counts.flagged ? "text-red-700 dark:text-red-300" : ""}`}>{data.counts.flagged ?? 0}</span><span className="text-xs text-muted">Need a review</span></Link></li>
         <li><Link href={qs("pending")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">To review</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{data.counts.pending ?? 0}</span><span className="text-xs text-muted">Medium or low flags</span></Link></li>
-        <li className={card}><span className="block text-sm text-muted">Rules</span><span className="block text-sm font-semibold">Cash ≥ {eur(Math.min(data.firm.txCashThresholdEUR, 3000))} · cash limit {eur(data.cashLimit)} · any ≥ {eur(data.firm.txHighValueThresholdEUR)}</span><span className="text-xs text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} rules on · <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Settings</Link></span></li>
       </ul>
 
       <div className="flex flex-wrap gap-3">
@@ -182,6 +180,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           })}
         </ul>
       )}
+
+      <p className="text-sm text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} red-flag rules are on. <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Adjust the rules in Settings</Link></p>
     </div>
   );
 }
