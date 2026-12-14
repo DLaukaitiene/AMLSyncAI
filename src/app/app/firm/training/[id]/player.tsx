@@ -43,7 +43,7 @@ export function Player(p: {
     <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-green-300 bg-green-50 p-8 text-center dark:border-green-800 dark:bg-green-950/40" data-testid="training-done">
       <CheckCircle2 aria-hidden className="mx-auto h-12 w-12 text-green-700 dark:text-green-300" />
       <h1 className="text-2xl">Well done</h1>
-      <p>You passed with {result.score}% and signed the attestation. Your certificate is saved for inspections.</p>
+      <p>You passed with {result.score}% and signed the attestation. Your certificate is saved.</p>
       <p className="flex flex-wrap justify-center gap-3">
         <a href={`/api/docs/training-certificate/${result.completionId}`} className="rounded-full bg-brand px-5 py-2 font-semibold text-brand-ink hover:brightness-105">Download certificate</a>
         <Link href="/app/firm/training" className="rounded-full border border-border px-5 py-2 hover:border-accent">Back to My Training</Link>

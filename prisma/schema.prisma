@@ -1726,3 +1726,11 @@ model NraEdition {
   @@unique([editionId, contentVersion])
   @@index([memberState, createdAt])
 }
+
+/// The firm's logo (PNG or JPEG, up to 1 MB), shown on training certificates. Kept apart from Firm so ordinary firm reads don't load the image [14 Dec 2026].
+model FirmLogo {
+  firmId    String   @id @db.Uuid
+  data      Bytes
+  type      String // image/png | image/jpeg
+  updatedAt DateTime @updatedAt
+}

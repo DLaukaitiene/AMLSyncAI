@@ -6,6 +6,8 @@ import { can } from "@/lib/auth/permissions";
 import { MATCH_THRESHOLD } from "@/lib/screening/match";
 import { riskAssessmentAsDoc } from "@/lib/server/firm-docs";
 import { renderPdf } from "@/lib/docs/pdf";
+import { renderCertificate } from "@/lib/docs/certificate";
+import { PASS_MARK } from "@/lib/training/catalog";
 import type { GeneratedDoc } from "@/lib/docs/model";
 
 /** PDF of a firm document (risk assessment, policy, procedures), watermarked with user and time. */
@@ -13,6 +15,29 @@ export async function GET(_: Request, { params }: { params: Promise<{ kind: stri
   const { kind, id } = await params;
   const s = await getSession();
   if (!s || s.stage !== "ACTIVE") return new NextResponse("Not found", { status: 404 });
+  const footer = `${s.firm.name} · exported by ${s.user.name} · ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  if (kind === "training-certificate") {
+    // Designed certificate with the firm's logo [14 Dec 2026].
+    const data = await withTenant(s.firm.id, async (tx) => {
+      const c = await tx.trainingCompletion.findUnique({ where: { id } });
+      if (!c) return null;
+      const u = await tx.user.findUnique({ where: { id: c.userId }, select: { name: true } });
+      const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { name: true } });
+      const logo = await tx.firmLogo.findUnique({ where: { firmId: s.firm.id } });
+      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "export", objectType: "TrainingCompletion", objectId: id });
+      return { c, name: u?.name ?? c.attestationName, firm: firm.name, logo };
+    });
+    if (!data) return new NextResponse("Not found", { status: 404 });
+    const pdf = await renderCertificate({
+      firmName: data.firm, logo: data.logo ? { data: new Uint8Array(data.logo.data), type: data.logo.type } : null,
+      name: data.name, module: data.c.moduleTitle, completedAt: data.c.completedAt, score: data.c.score, passMark: PASS_MARK,
+      attestation: data.c.attestationText, signedBy: data.c.attestationName, certificateNo: data.c.id.slice(0, 8).toUpperCase(),
+      contentVersion: data.c.moduleVersion, footer,
+    });
+    return new NextResponse(new Uint8Array(pdf), {
+      headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Training-certificate-${data.c.moduleTitle.replace(/[^A-Za-z0-9]+/g, "-")}.pdf"`, "Cache-Control": "private, no-store" },
+    });
+  }
   const doc = await withTenant(s.firm.id, async (tx): Promise<GeneratedDoc | null> => {
     if (kind === "risk-assessment") {
       if (!(await tx.firmRiskAssessment.findUnique({ where: { id } }))) return null;
@@ -24,18 +49,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ kind: stri
       if (!p) return null;
       await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "export", objectType: "PolicyDocument", objectId: id });
       return p.content as unknown as GeneratedDoc;
-    }
-    if (kind === "training-certificate") {
-      const c = await tx.trainingCompletion.findUnique({ where: { id } });
-      if (!c) return null;
-      const u = await tx.user.findUnique({ where: { id: c.userId }, select: { name: true } });
-      const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { name: true } });
-      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "export", objectType: "TrainingCompletion", objectId: id });
-      const dt = (x: Date) => x.toISOString().slice(0, 16).replace("T", " ") + " UTC";
-      return {
-        title: "Training certificate", subtitle: `${u?.name ?? ""} · ${firm.name}`, meta: [`AMLR (EU) 2024/1624 Art. 12 · Country Pack v${c.countryPackVersion}`],
-        sections: [{ id: "c", heading: c.moduleTitle, blocks: [{ kv: [["Name", u?.name ?? ""], ["Firm", firm.name], ["Module", c.moduleTitle], ["Content version", String(c.moduleVersion)], ["Started", dt(c.startedAt)], ["Completed", dt(c.completedAt)], ["Time spent", `${Math.round(c.timeSpentSec / 60)} min`], ["Quiz score", `${c.score}% (pass mark 80%)`], ["Attestation", `“${c.attestationText}” — signed ${c.attestationName}, ${dt(c.completedAt)}`]] }] }],
-      } as GeneratedDoc;
     }
     if (kind === "staff-screening") {
       const r = await tx.staffScreening.findUnique({ where: { id } });

@@ -144,3 +144,38 @@ export async function setAiDraftingAction(on: boolean): Promise<ActionState> {
   revalidatePath("/app", "layout");
   return { message: on ? "AI drafting switched on." : "AI drafting switched off." };
 }
+
+const LOGO_MAX = 1024 * 1024;
+/** PNG or JPEG, judged by the file's first bytes, not its name. */
+function logoType(b: Buffer): "image/png" | "image/jpeg" | null {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  return null;
+}
+
+/** Company logo for training certificates (Company Profile) [14 Dec 2026]. */
+export async function uploadLogoAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("approve.compliance");
+  const f = fd.get("logo");
+  if (!(f instanceof File) || f.size === 0) return { error: "Choose an image.", fieldErrors: { logo: ["Choose an image."] } };
+  if (f.size > LOGO_MAX) return { error: "The logo must be 1 MB or smaller.", fieldErrors: { logo: ["Too large."] } };
+  const data = Buffer.from(await f.arrayBuffer());
+  const type = logoType(data);
+  if (!type) return { error: "Use a PNG or JPEG image.", fieldErrors: { logo: ["PNG or JPEG only."] } };
+  await withTenant(s.firm.id, async (tx) => {
+    await tx.firmLogo.upsert({ where: { firmId: s.firm.id }, create: { firmId: s.firm.id, data, type }, update: { data, type } });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Firm", objectId: s.firm.id, fields: ["logo"] });
+  });
+  revalidatePath("/app/settings/company-profile");
+  return { message: "Logo saved. It appears on training certificates." };
+}
+
+export async function removeLogoAction(): Promise<ActionState> {
+  const s = await requireUser("approve.compliance");
+  await withTenant(s.firm.id, async (tx) => {
+    await tx.firmLogo.deleteMany({ where: { firmId: s.firm.id } });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "delete", objectType: "Firm", objectId: s.firm.id, fields: ["logo"] });
+  });
+  revalidatePath("/app/settings/company-profile");
+  return { message: "Logo removed." };
+}
