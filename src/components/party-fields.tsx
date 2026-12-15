@@ -116,7 +116,6 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
             </>
           )}
           {chooser && <Field label="Tax ID" name="taxId" hint="Company tax or VAT number. Stored encrypted." autoComplete="off" />}
-          {!compact && <Field label="LEI" name={n("lei")} hint="Legal Entity Identifier — 20 letters and digits, if the entity has one. Look it up at search.gleif.org." />}
           {!compact && <Field label="Nature of business" name={n("natureOfBusiness")} hint="What the company does, e.g. wholesale of building materials, software development, property rental." />}
           {chooser && <Field label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
         </div>
