@@ -46,11 +46,16 @@ function Item({ item, path, onNavigate }: { item: NavItem; path: string; onNavig
   }
   return (
     <li>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`${base} ${tone(childActive && !open)}`}>
-        <Icon aria-hidden className="h-4 w-4 shrink-0" />
-        <span className="flex-1 text-left">{item.label}</span>
-        <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      {/* The name opens the group's first page (e.g. Clients → All Clients); the arrow only expands or collapses. */}
+      <div className={`${base} p-0 ${tone(childActive && !open)}`}>
+        <Link href={item.children[0].href} onClick={() => { setOpen(true); onNavigate(); }} className="flex flex-1 items-center gap-3 py-2 pl-3">
+          <Icon aria-hidden className="h-4 w-4 shrink-0" />
+          <span className="flex-1 text-left">{item.label}</span>
+        </Link>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${item.label}`} className="rounded-md px-3 py-2 hover:bg-white/10">
+          <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      </div>
       {open && (
         <ul className="mt-1 space-y-0.5 border-l border-white/10 pl-3 ml-5">
           {item.children.map((c) => {

@@ -71,7 +71,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   if (await p.getByRole("navigation", { name: /sections$/ }).count()) throw new Error("✘ tabs across the top are back");
   const sub = p.getByRole("navigation", { name: "Main" });
   for (const l of ["Outsourcing", "Whistleblowing", "Data Protection", "Firm Documents", "Review Pack"]) await sub.getByRole("link", { name: l, exact: true }).waitFor();
-  await sub.getByRole("button", { name: "Help" }).click();
+  await sub.getByRole("button", { name: "Expand Help" }).click();
   await sub.getByRole("link", { name: "Feature Requests", exact: true }).waitFor();
   log("one menu: former tab-only pages are in the left menu");
 
