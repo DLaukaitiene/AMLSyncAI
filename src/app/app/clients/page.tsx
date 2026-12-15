@@ -150,19 +150,23 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           )}
         </div>
       ) : (
-        <form method="get" action="/api/registers/clients" className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm" aria-label="Bulk actions" role="group">
-            <span className="text-muted">With selected:</span>
-            {can(s.user.roles, "approve.compliance") && <button type="submit" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Export selected (CSV)</button>}
+        <form method="get" action="/api/registers/clients" className="group/bulk space-y-2">
+          {/* Shown only once a client is ticked. */}
+          <div className="sticky top-2 z-20 hidden flex-wrap items-center gap-2 rounded-xl border border-accent bg-background px-3 py-2 text-sm shadow-lg group-has-[input[name=id]:checked]/bulk:flex" aria-label="Actions for the ticked clients" role="group" data-testid="bulk-bar">
+            <span className="font-semibold">Ticked clients:</span>
+            {can(s.user.roles, "approve.compliance") && <button type="submit" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Download list (CSV)</button>}
             {can(s.user.roles, "client.edit") && <button type="submit" formAction={bulkSendLinksAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Send secure links</button>}
             {canBulkScope && (
-              <>
-                <select name="bulkScopeReason" aria-label="Reason the service is outside the scope of the AML rules" defaultValue="" className="max-w-[16rem] rounded-lg border border-border bg-background px-2 py-1.5">
-                  <option value="">Outside the scope of the AML rules because…</option>
-                  {scopeReasonsFor(s.firm.sectors ?? []).filter(([k, v]) => k !== "other" && !v.oneOffOnly).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select>
-                <button type="submit" formAction={bulkIdOnlyAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Mark identification only</button>
-              </>
+              <details className="group/scope">
+                <summary className="cursor-pointer list-none rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Identification only…</summary>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <select name="bulkScopeReason" aria-label="Why the service is outside the AML rules" defaultValue="" className="max-w-[20rem] rounded-lg border border-border bg-background px-2 py-1.5">
+                    <option value="">Why is the service outside the AML rules?</option>
+                    {scopeReasonsFor(s.firm.sectors ?? []).filter(([k, v]) => k !== "other" && !v.oneOffOnly).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                  <button type="submit" formAction={bulkIdOnlyAction} formMethod="post" className="rounded-full bg-brand px-3 py-1.5 font-semibold text-brand-ink hover:brightness-105">Mark identification only</button>
+                </div>
+              </details>
             )}
           </div>
           <div className="overflow-x-auto rounded-2xl border border-border">
