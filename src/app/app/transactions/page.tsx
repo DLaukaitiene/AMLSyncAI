@@ -130,12 +130,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
                       {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
                       <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
-                      <fieldset className="space-y-1">
+                      <fieldset className="group space-y-1">
                         <legend className="sr-only">Decision</legend>
                         {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
                         {can(r, "case.raise") && <label className="flex items-center gap-2"><input type="radio" name="action" value="raise" /> Suspicious: report to the Compliance Officer</label>}
                         {can(r, "case.raise") && others > 0 && (
-                          <fieldset className="ml-6 space-y-1 text-xs" data-testid="report-scope">
+                          <fieldset className="ml-6 hidden space-y-1 text-xs group-has-[[value=raise]:checked]:block" data-testid="report-scope">
                             <legend className="text-muted">If you report it, include:</legend>
                             <label className="flex items-center gap-2"><input type="radio" name="scope" value="one" defaultChecked /> Only this transaction</label>
                             <label className="flex items-center gap-2"><input type="radio" name="scope" value="all" /> All linked transactions ({others + 1})</label>
