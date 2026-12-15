@@ -15,7 +15,7 @@ describe("high-risk flags", () => {
     expect(new Set(RISK_FLAGS.map((f) => f.id)).size).toBe(RISK_FLAGS.length);
     for (const f of RISK_FLAGS) {
       expect(f.help.length).toBeGreaterThan(20);
-      expect(!!f.points || !!f.block).toBe(true);
+      expect(!!f.points || !!f.block || !!f.retired).toBe(true);
     }
   });
 

@@ -145,8 +145,8 @@ export const RISK_FLAGS: RiskFlag[] = [
     help: "The client wants to pay in cash above the legal limit (your country's limit; the EU maximum is EUR 10,000), in one go or in linked transactions.",
   },
   {
-    id: "anonymous-prepaid-cards", group: "product", appliesTo: "both", article: "Art. 79",
-    block: "Transactions with anonymous prepaid cards issued outside the EU can't be accepted.",
+    // Retired 15 Dec 2026: only card acquirers (banks, payment firms) accept card payments this way; no block.
+    id: "anonymous-prepaid-cards", group: "product", appliesTo: "both", article: "Art. 79", retired: true,
     label: "Pays with anonymous non-EU prepaid cards",
     help: "Only relevant if you accept card payments as an acquirer: payments made with anonymous prepaid cards issued in non-EU countries can't be accepted.",
   },
