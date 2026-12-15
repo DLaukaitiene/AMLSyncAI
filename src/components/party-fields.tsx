@@ -140,7 +140,7 @@ function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange:
   ] as const;
   return (
     <fieldset className="space-y-3" data-testid="link-question">
-      <legend className="mb-3 text-xl font-semibold">Will you send the client a secure link to verify their identity?</legend>
+      <legend className="mb-3 text-xl font-semibold">Is client identity verification needed?</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {opts.map((o) => (
           <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${value === o.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>

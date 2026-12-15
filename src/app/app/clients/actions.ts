@@ -72,7 +72,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   const nationalId = String(fd.get("nationalId") ?? "").trim();
   const taxId = String(fd.get("taxId") ?? "").trim();
   const viaLink = fd.get("viaLink");
-  if (viaLink !== "yes" && viaLink !== "no") return { error: "Choose whether to send the client a secure link." };
+  if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: is client identity verification needed?" };
   const linkEmail = String(fd.get("email") ?? "").trim().toLowerCase();
   if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the secure link goes to.", fieldErrors: { email: ["Required for the secure link."] } };
   const manualLevel = String(fd.get("manualRiskLevel") ?? "");

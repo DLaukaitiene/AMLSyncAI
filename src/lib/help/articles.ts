@@ -56,7 +56,7 @@ The Review Queue lists clients whose periodic review is overdue. The Upcoming Ti
     slug: "add-client", topic: "Clients and due diligence", title: "Adding a client",
     summary: "Individuals, companies, trusts, partnerships and other organisations.",
     body: `1. Go to All Clients → Add Client.
-2. Answer the first question: will you send the client a secure link?
+2. Answer the first question: is client identity verification needed?
    - Yes: enter only the name and email. The client fills in the rest, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
    - No: fill in the details yourself (for example, you met the client and checked their ID, or they have no email).
 3. Choose what you are adding: Individual or sole trader, or Company or other organisation (this also covers partnerships, trusts, associations and foundations).
