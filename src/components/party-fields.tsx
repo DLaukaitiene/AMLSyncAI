@@ -207,7 +207,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-semibold">Politically exposed persons</legend>
             <CheckWithHelp name={n("isPep")} label="Politically exposed person (now or in the last 12 months)" badge="Requires EDD" onChange={setIsPep}>
-              Someone who holds, or held in the last 12 months, a prominent public function: for example a head of state or government, minister, member of parliament, judge of a supreme or constitutional court, central bank board member, ambassador, senior military officer, or board member of a state-owned company. Senior management approval and enhanced due diligence are required. <span className="whitespace-nowrap"></span>
+              Someone who holds, or held in the last 12 months, a prominent public function. Senior management approval and enhanced due diligence are required. <span className="whitespace-nowrap"></span>
             </CheckWithHelp>
             {isPep && (
               <div className="grid gap-4 sm:grid-cols-2">
