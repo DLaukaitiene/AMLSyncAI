@@ -29,14 +29,13 @@ export async function raiseSuspicionAction(ref: { partyIds: string[]; matterIds:
 
 export async function decideAction(caseId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("case.view");
-  { const c = confirmFirst(fd, "This records your decision on the suspicious activity report. The decision and its time are locked and can't be edited afterwards."); if (c) return c; }
   const decision = String(fd.get("decision")) as CaseDecision;
   const reasons = String(fd.get("reasons") ?? "").trim();
   if (!["report", "no-report", "privilege"].includes(decision)) return { error: "Choose a decision.", fieldErrors: { decision: ["Required."] } };
   if (reasons.length < 20) return { error: "Record the reasons for the decision (kept for the supervisor).", fieldErrors: { reasons: ["At least 20 characters."] } };
   const r = await withTenant(s.firm.id, (tx) => decideSuspicion(tx, { firmId: s.firm.id, userId: s.user.id }, caseId, { decision, reasons, hold: fd.get("hold") === "on" }));
   revalidatePath(`/app/cases/${caseId}`);
-  return { message: decision === "report" ? `Decision recorded. STR draft created.${r.holdEnds ? ` Transaction on hold until ${r.holdEnds} unless the FIU instructs otherwise.` : ""}` : "Decision recorded and kept." };
+  return { message: decision === "report" ? `Decision recorded. Next, send the report to the FIU: see the steps below.${r.holdEnds ? ` Transaction on hold until ${r.holdEnds} unless the FIU instructs otherwise.` : ""}` : "Decision recorded and kept." };
 }
 
 export async function fiuInstructionAction(caseId: string, _: ActionState, fd: FormData): Promise<ActionState> {

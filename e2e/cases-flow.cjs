@@ -99,7 +99,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.getByLabel("Submission reference / receipt number *").fill("FNTT-2026-00042");
   await submit(p, "Mark as sent", "Confirm that you reviewed and corrected the AI-drafted narrative.");
   await p.getByLabel("I reviewed and corrected the AI-drafted narrative").check();
-  await submit(p, "Mark as sent", /sent \d{4}-\d{2}-\d{2} · ref\. FNTT-2026-00042/);
+  await submit(p, "Mark as sent", /Sent \d{4}-\d{2}-\d{2}, reference FNTT-2026-00042/);
   log("AI-drafted STR can only be submitted after the CO confirms the review");
   log("STR marked submitted with receipt reference");
 

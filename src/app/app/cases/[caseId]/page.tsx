@@ -35,6 +35,8 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
   if (!data) notFound();
   const { c, content, parties, txs, reports, users, firm, profile } = data;
   const today = toIsoDate(new Date());
+  const strReport = c.type === "INTERNAL_SUSPICION" ? reports.find((r) => r.type === "STR") : undefined;
+  const otherReports = reports.filter((r) => r !== strReport);
   const holdActive = c.holdEndsOn && !c.fiuInstruction && toIsoDate(c.holdEndsOn) > today;
 
   return (
@@ -105,9 +107,53 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
               )}
             </fieldset>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked={txs.length > 0} /> Hold the client&apos;s transactions for now</label>
-            <Field label="Reasons" name="reasons" required hint="Kept for the supervisor, whatever the decision." />
+            <Field label="Reasons" name="reasons" required hint="Why you decided this. Kept in the record." />
+            <p className="text-xs text-muted">Once recorded, the decision and its time are locked and can&apos;t be edited.</p>
             <Submit>Record decision</Submit>
           </ActionForm>
+        </section>
+      )}
+
+      {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
+        const entry = [...(content.log ?? [])].reverse().find((l) => l.action.startsWith("decision:"));
+        const label = c.decision === "report" ? "Report to the FIU" : c.decision === "privilege" ? "Don't report: professional confidentiality applies" : "Don't report (no grounds for suspicion)";
+        return (
+          <section className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm" data-testid="decision-made">
+            <h2 className="font-semibold">Decision <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
+            <p className="font-semibold">{label}</p>
+            {entry?.text && <p><span className="text-muted">Reasons:</span> {entry.text}</p>}
+            <p className="text-xs text-muted">{c.decidedAt ? fmtTime(c.decidedAt) : ""}{entry ? ` · ${users.get(entry.by) ?? "—"}` : ""}</p>
+            {c.decision !== "report" && <p className="text-muted">Nothing to send. The decision and reasons are kept in the record.</p>}
+          </section>
+        );
+      })()}
+
+      {c.type === "INTERNAL_SUSPICION" && c.decision === "report" && strReport && (
+        <section className="space-y-3 rounded-xl border-2 border-accent p-4 text-sm" data-testid="fiu-steps">
+          {strReport.status === "SUBMITTED" ? (
+            <>
+              <h2 className="font-semibold">Sent to the FIU</h2>
+              <p>Sent {strReport.submittedAt ? toIsoDate(strReport.submittedAt) : ""}, reference {strReport.submissionRef}. Keep any reply from the FIU with this report.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-semibold">Next: send the report to the FIU</h2>
+              <p className="text-muted">Send it promptly. Don&apos;t tell the client or anyone involved that you are reporting.</p>
+              <ol className="ml-5 list-decimal space-y-1">
+                <li>Check the report text below and correct anything wrong.</li>
+                <li>Download the report file.</li>
+                <li>
+                  {profile.fiu ? (
+                    <>Send it to {profile.fiu.name}{profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` through the ${profile.sroReportingRoute.body}` : ""}: {/^https?:\/\//.test(profile.fiu.channel) ? <a href={profile.fiu.channel} target="_blank" rel="noreferrer" className="text-accent underline">{profile.fiu.channel}</a> : profile.fiu.channel}.</>
+                  ) : (
+                    <>Send it to your FIU. Add its reporting channel in <Link href="/app/settings/country-profile" className="text-accent underline">Country Profile</Link> so it shows here.</>
+                  )}
+                </li>
+                <li>Enter the reference or receipt number you get back and press <span className="font-semibold">Mark as sent</span>.</li>
+              </ol>
+              <ReportBlock r={strReport} narrative={strReport.narrative} aiDrafted={strReport.aiDrafted} profile={profile} back={`/app/cases/${caseId}`} ai={data.ai} />
+            </>
+          )}
         </section>
       )}
 
@@ -154,10 +200,10 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         <ActionButton action={sanctionsNoticeAction.bind(null, caseId)}>Draft notice to sanctions authority</ActionButton>
       )}
 
-      {reports.length > 0 && (
+      {otherReports.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-semibold">Reports</h2>
-          {reports.map((r) => <ReportBlock key={r.id} r={r} narrative={r.narrative} aiDrafted={r.aiDrafted} profile={profile} back={`/app/cases/${caseId}`} ai={data.ai} />)}
+          {otherReports.map((r) => <ReportBlock key={r.id} r={r} narrative={r.narrative} aiDrafted={r.aiDrafted} profile={profile} back={`/app/cases/${caseId}`} ai={data.ai} />)}
         </section>
       )}
     </div>
