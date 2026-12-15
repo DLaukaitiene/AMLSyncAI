@@ -15,6 +15,7 @@ const HEAD = "date,client_code,client_name,matter_ref,amount,currency,fx_rate,me
   for (const x of [p, other]) x.on("pageerror", (e) => errors.push(e.message));
   const company = async (page, name, code) => {
     await page.goto(BASE + "/app/clients/new");
+    await page.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
     await page.getByRole("radio", { name: "Company or other organisation" }).check();
     await page.getByLabel("Legal name *").fill(name);
     await page.getByLabel("Registration number").fill(code);

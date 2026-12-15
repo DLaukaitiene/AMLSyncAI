@@ -56,10 +56,11 @@ The Review Queue lists clients whose periodic review is overdue. The Upcoming Ti
     slug: "add-client", topic: "Clients and due diligence", title: "Adding a client",
     summary: "Individuals, companies, trusts, partnerships and other organisations.",
     body: `1. Go to All Clients → Add Client.
-2. Choose what you are adding: Individual or sole trader, or Company or other organisation (this also covers partnerships, trusts, associations and foundations).
-3. Enter at least the name. Add an email to send the client their secure link.
-4. Leave "Send the client their secure link now" ticked: the client fills in their details, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
-5. Click Create client. The client is screened at once and a risk rating is calculated.
+2. Answer the first question: will you send the client a secure link?
+   - Yes: enter only the name and email. The client fills in the rest, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
+   - No: fill in the details yourself (for example, you met the client and checked their ID, or they have no email).
+3. Choose what you are adding: Individual or sole trader, or Company or other organisation (this also covers partnerships, trusts, associations and foundations).
+4. Click Create client. The client is screened at once and a risk rating is calculated.
 
 ## Existing clients
 All Clients → Import Clients brings in your existing clients from a spreadsheet and shows what each file is missing under the new rules.

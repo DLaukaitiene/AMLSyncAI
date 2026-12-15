@@ -71,6 +71,10 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   const purpose = String(fd.get("purpose") ?? "").trim();
   const nationalId = String(fd.get("nationalId") ?? "").trim();
   const taxId = String(fd.get("taxId") ?? "").trim();
+  const viaLink = fd.get("viaLink");
+  if (viaLink !== "yes" && viaLink !== "no") return { error: "Choose whether to send the client a secure link." };
+  const linkEmail = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the secure link goes to.", fieldErrors: { email: ["Required for the secure link."] } };
   const manualLevel = String(fd.get("manualRiskLevel") ?? "");
   const manualReason = String(fd.get("manualRiskReason") ?? "").trim();
   const manual = ["LOW", "MEDIUM", "HIGH"].includes(manualLevel) ? (manualLevel as RiskLevelDb) : null;
@@ -102,8 +106,8 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
     await refresh(tx, s.firm.id, file.id);
     if (manual) await recordRiskOverride(tx, s, file.id, manual, manualReason); // throws ManualRiskError → nothing is saved
     // Quickest path (market practice): send the client their secure link straight away.
-    const email = (parsed.data as { email?: string }).email;
-    if (fd.get("sendLink") === "on" && email) await createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, file.id, email);
+    const email = (parsed.data as { email?: string }).email ?? (linkEmail || undefined);
+    if (viaLink === "yes" && email) await createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, file.id, email);
     return file.id;
   });
   } catch (e) {

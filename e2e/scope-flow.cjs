@@ -9,9 +9,9 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Teisininkai ir Ko", email: "owner@teisininkai.lt", sector: "LEGAL" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "Yes, send the client a secure link" }).check();
   await p.getByLabel("First names (all) *").fill("Petras");
   await p.getByLabel("Surname *").fill("Ginčas");
-  await p.getByLabel("Date of birth").fill("1980-02-02");
   await p.getByLabel("Email").fill("petras@example.lt");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Petras Ginčas" }).waitFor();
@@ -43,6 +43,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   // New client files always start with full due diligence (no firm-wide default) [6 Dec 2026].
   // Ownership tracing per branch
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Šakos UAB");
   await p.getByRole("button", { name: "Create client" }).click();
@@ -79,6 +80,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   // AI ownership draft from an uploaded shareholder register (AI_PROVIDER=mock)
   // AI drafting is on by default.
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Dokumentų UAB");
   await p.getByRole("button", { name: "Create client" }).click();

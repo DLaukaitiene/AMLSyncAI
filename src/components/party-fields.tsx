@@ -28,12 +28,19 @@ const CLIENT_TYPES = [
   { id: "company", label: "Company or other organisation", hint: "Company, partnership, trust, association, foundation or other legal entity", kind: "LEGAL" },
 ] as const;
 
-export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean }) {
+export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false, askLink = false }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean; askLink?: boolean }) {
   const [kind, setKind] = useState<"NATURAL" | "LEGAL">("NATURAL");
+  // Add Client asks first whether the client gets a secure link: yes = only the basics, no = the full form.
+  const [viaLink, setViaLink] = useState<"" | "yes" | "no">("");
+  const quick = askLink && viaLink === "yes";
+  const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} />;
   const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]["id"]>("individual");
+  if (askLink && !viaLink) return <div className="space-y-4">{question}</div>;
   const n = (k: string) => prefix + k;
   return (
     <div className="space-y-4">
+      {question}
+      {quick && <input type="hidden" name="sendLink" value="on" />}
       {chooser && (
         <fieldset className="space-y-2">
           <legend className="mb-1 font-semibold">What are you adding?</legend>
@@ -59,7 +66,23 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
         </div>
       )}
       {!allowLegal && !chooser && <input type="hidden" name={n("kind")} value="NATURAL" />}
-      {kind === "NATURAL" ? (
+      {quick ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {kind === "NATURAL" ? (
+            <>
+              <Field label="First names (all)" name={n("firstNames")} required />
+              <Field label="Surname" name={n("lastName")} required />
+            </>
+          ) : (
+            <>
+              <Field label="Legal name" name={n("name")} required />
+              <Field label="Registration number" name={n("registrationNumber")} hint="Optional: helps the screening." />
+            </>
+          )}
+          <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The secure link is sent here." />
+          {kind === "NATURAL" && <Field label="Phone" name={n("phone")} />}
+        </div>
+      ) : kind === "NATURAL" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First names (all)" name={n("firstNames")} required />
           <Field label="Surname" name={n("lastName")} required />
@@ -98,14 +121,40 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           {chooser && <Field label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
         </div>
       )}
-      <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />
-      {chooser && (
+      {!quick && <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />}
+      {chooser && !quick && (
         <>
           <NotesField name={n("notes")} />
           <ManualRiskRating allowed={canOverrideRisk} />
         </>
       )}
     </div>
+  );
+}
+
+/** Add Client, first question: a big, clear choice between the secure link and filling in by hand. */
+function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
+  const opts = [
+    { id: "yes", label: "Yes, send the client a secure link", hint: "Only the name and email now. The client fills in the rest, uploads documents and verifies their identity." },
+    { id: "no", label: "No, I'll fill in the details myself", hint: "The full form: identity details, risk questions and notes." },
+  ] as const;
+  return (
+    <fieldset className="space-y-3 rounded-2xl border-2 border-accent bg-brand/10 p-5" data-testid="link-question">
+      <legend className="sr-only">Will you send the client a secure link to verify their identity?</legend>
+      <p className="text-xl font-semibold" aria-hidden>Will you send the client a secure link to verify their identity?</p>
+      <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <div><p className="font-semibold">Choose Yes if:</p><ul className="ml-5 list-disc text-muted"><li>you have the client&apos;s email</li><li>you haven&apos;t checked their ID yourself</li></ul></div>
+        <div><p className="font-semibold">Choose No if:</p><ul className="ml-5 list-disc text-muted"><li>you met the client and checked their ID</li><li>the client has no email</li></ul></div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {opts.map((o) => (
+          <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border-2 bg-background p-3 text-sm transition ${value === o.id ? "border-accent" : "border-border hover:border-accent"}`}>
+            <input type="radio" name="viaLink" value={o.id} aria-label={o.label} checked={value === o.id} onChange={() => onChange(o.id)} className="mt-1" />
+            <span><span className="block font-semibold">{o.label}</span><span className="block text-xs text-muted">{o.hint}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

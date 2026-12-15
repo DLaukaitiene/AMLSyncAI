@@ -27,6 +27,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
 
   // A client whose name is on the TEST list → an open alert
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByRole("heading", { name: "Add Client" }).waitFor();
   await p.getByLabel("First names (all) *").fill("Viktor");
   await p.getByLabel("Surname *").fill("Malenko");
@@ -45,6 +46,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   log("client profile: summary header, action strip and tabs (Risk reports shows the history only)");
 
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByText("What are you adding?").waitFor();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal form").fill("Trust");

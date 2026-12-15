@@ -11,6 +11,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Registro Testas UAB", email: "owner@kyb-test.lt", sector: "ACCOUNTANT" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Sandbox Holdings Ltd");
   await p.getByLabel("Registered office country").fill("United Kingdom");

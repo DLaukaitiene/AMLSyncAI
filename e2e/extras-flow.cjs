@@ -26,6 +26,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByText("In force v1").first().waitFor();
   log("privacy notice generated and approved");
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByLabel("First names (all) *").fill("Eglė"); await p.getByLabel("Surname *").fill("Klientė"); await p.getByLabel("Email").fill("egle@example.lt");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Eglė Klientė" }).waitFor();

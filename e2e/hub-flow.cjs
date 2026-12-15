@@ -51,9 +51,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   // Clients for bulk actions: one with an email (link not sent yet), one without
   for (const [first, last, email] of [["Rūta", "Bulkaitė", "ruta@example.lt"], ["Tomas", "Bulkus", ""]]) {
     await p.goto(BASE + "/app/clients/new");
+    await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
     await p.getByLabel("First names (all) *").fill(first); await p.getByLabel("Surname *").fill(last);
     if (email) await p.getByLabel("Email", { exact: true }).fill(email);
-    await p.getByLabel(/Send the client their secure link now/).uncheck();
     await p.getByRole("button", { name: "Create client" }).click();
     await p.getByRole("heading", { name: `${first} ${last}` }).waitFor();
   }

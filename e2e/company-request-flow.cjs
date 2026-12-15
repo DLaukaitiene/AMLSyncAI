@@ -15,6 +15,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   p.on("pageerror", (e) => errors.push(e.message));
 
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal name *").fill("Prašymo UAB");
   await p.getByLabel("Registration number").fill("300111222");

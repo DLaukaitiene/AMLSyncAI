@@ -81,6 +81,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   await p.getByText("Overdue").first().waitFor();
   log("overdue invoice shown as Overdue");
   await p.goto(BASE + "/app/clients/new");
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
   await p.getByLabel("First names (all) *").fill("Ona");
   await p.getByLabel("Surname *").fill("Mokėtoja");
   await p.getByRole("button", { name: "Create client" }).click();
