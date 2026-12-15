@@ -66,7 +66,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         )}
         {txs.length > 0 && <p>Transactions: {txs.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link className="text-accent underline" href={`/app/transactions?client=${t.customerId}`}>€{Number(t.amountEUR).toLocaleString("en")} on {toIsoDate(t.date)}</Link></span>)}</p>}
         {content.summary && <p><strong>What happened:</strong> {content.summary}</p>}
-        {content.details && <p><strong>Why suspicious:</strong> {content.details}</p>}
+        {content.details && <WhySuspicious text={content.details} />}
         {content.amountEUR ? <p><strong>Amount:</strong> €{content.amountEUR.toLocaleString("en")}</p> : null}
         {content.attempted && <p>Attempted transaction (not carried out).</p>}
         {content.reason && <p><strong>Reason:</strong> {content.reason}</p>}
@@ -164,4 +164,27 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
 function fmtTime(d: Date) {
   return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
+/** "Why suspicious": the reporter's reason, then flags and linked transactions as bullet lists (stored as lines). */
+function WhySuspicious({ text }: { text: string }) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const list = (label: string, items: string[]) => (
+    <div key={label}>
+      <p className="font-semibold">{label}</p>
+      <ul className="ml-5 list-disc space-y-0.5">{items.map((x, i) => <li key={i}>{x.replace(/;$/, "")}</li>)}</ul>
+    </div>
+  );
+  const reason = lines.filter((l) => !/^(Flags|Description|Linked transactions in the same deal):/.test(l));
+  return (
+    <div className="space-y-2" data-testid="why-suspicious">
+      <p><strong>Why suspicious:</strong> {reason.join(" ") || "—"}</p>
+      {lines.map((l) => {
+        if (l.startsWith("Flags: ")) return list("Flags", l.slice(7).split(/;\s*(?=R\d+\b)/));
+        if (l.startsWith("Linked transactions in the same deal: ")) return list("Linked transactions in the same deal", l.slice(38).split(/;\s*/));
+        if (l.startsWith("Description: ")) return <p key="d"><strong>Description:</strong> {l.slice(13)}</p>;
+        return null;
+      })}
+    </div>
+  );
 }
