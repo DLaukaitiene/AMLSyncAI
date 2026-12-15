@@ -5,7 +5,7 @@ import { CountryField, Field } from "./form";
 import { FLAG_GROUPS, RISK_FLAGS, type FlagGroup, type RiskFlag } from "@/lib/cdd/risk-flags";
 
 /** CDD data set fields for a natural person or legal entity (spec §4.2). */
-/** "What are you adding?" options on Add Client (ClearAML's wording). */
+/** "Client details" options on Add Client. */
 /** Common legal forms across the EU; users can type any other. */
 const LEGAL_FORMS = [
   "Private limited company (Ltd / GmbH / SARL / BV / Sp. z o.o. / SL / SRL / UAB / OÜ / SIA)",
@@ -43,7 +43,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
       {quick && <input type="hidden" name="sendLink" value="on" />}
       {chooser && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 font-semibold">What are you adding?</legend>
+          <legend className="mb-1 font-semibold">Client details</legend>
           <input type="hidden" name={n("kind")} value={kind} />
           <div className="grid gap-2 sm:grid-cols-2">
             {CLIENT_TYPES.map((t) => (

@@ -47,14 +47,14 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
 
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
-  await p.getByText("What are you adding?").waitFor();
+  await p.getByText("Client details", { exact: true }).waitFor();
   await p.getByRole("radio", { name: "Company or other organisation" }).check();
   await p.getByLabel("Legal form").fill("Trust");
   await p.getByLabel("Legal name *").fill("Šeimos fondas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šeimos fondas" }).waitFor();
   await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: "Directors / UBOs" }).waitFor();
-  log("Add Client: 'What are you adding?' chooser; a trust gets the Directors / UBOs tab");
+  log("Add Client: Client details chooser; a trust gets the Directors / UBOs tab");
 
   await p.goto(BASE + "/app/clients");
   if ((await p.getByTestId("client-row").count()) !== 2) throw new Error("✘ expected 2 client rows");
