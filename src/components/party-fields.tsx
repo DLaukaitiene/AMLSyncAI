@@ -195,7 +195,7 @@ function ManualRiskRating({ allowed }: { allowed: boolean }) {
 /** Expandable "Risk questionnaire": PEP questions (people) and grouped high-risk flags, each with a "?" explanation (lib/cdd/risk-flags). */
 function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (k: string) => string; groups?: FlagGroup[] }) {
   const [isPep, setIsPep] = useState(false);
-  const applies = (f: RiskFlag) => f.appliesTo === "both" || f.appliesTo === kind;
+  const applies = (f: RiskFlag) => !f.retired && (f.appliesTo === "both" || f.appliesTo === kind);
   const shown = FLAG_GROUPS.filter((g) => !groups || groups.includes(g.id))
     .map((g) => ({ ...g, flags: RISK_FLAGS.filter((f) => f.group === g.id && applies(f)) }))
     .filter((g) => g.flags.length);

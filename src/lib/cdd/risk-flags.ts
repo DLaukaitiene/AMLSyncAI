@@ -24,6 +24,8 @@ export interface RiskFlag {
   block?: string;
   /** Stored as its own boolean in party details (older field), not in `riskFlags`. */
   legacyKey?: "bearerShares" | "nomineeArrangements";
+  /** No longer asked (kept so files where it was ticked still score and show it). */
+  retired?: boolean;
 }
 
 export const FLAG_GROUPS: { id: FlagGroup; label: string }[] = [
@@ -131,7 +133,8 @@ export const RISK_FLAGS: RiskFlag[] = [
     help: "Transactions that are complex, unusually large, follow an unusual pattern, or have no apparent economic or lawful purpose. These always require enhanced due diligence.",
   },
   {
-    id: "very-wealthy", group: "product", appliesTo: "both", points: 5, forcesHigh: true, article: "Art. 34",
+    // Retired 15 Dec 2026: only applies to wealth-management firms, which don't use the app.
+    id: "very-wealthy", group: "product", appliesTo: "both", points: 5, forcesHigh: true, article: "Art. 34", retired: true,
     label: "Ultra wealthy client (personalised wealth services)",
     help: "A relationship involving at least EUR 5 million in assets handled through personalised services, for a client with at least EUR 50 million in total assets. Enhanced due diligence applies. Only relevant if you provide wealth management.",
   },
