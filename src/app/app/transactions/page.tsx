@@ -196,7 +196,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <PageTitle className="text-3xl" help={<>Record every transaction. The app flags the ones that need a closer look; review each flagged one and write down why.</>}>Transaction Monitoring</PageTitle>
+          <PageTitle className="text-3xl">Transaction Monitoring</PageTitle>
         </div>
       </div>
 
