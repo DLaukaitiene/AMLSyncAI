@@ -135,7 +135,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
   const opts = [
     { id: "yes", label: "Yes, send the client a verification link", hint: "You haven't checked their ID yourself. The client will fill in their own details." },
-    { id: "no", label: "No, I'll fill in the details myself", hint: "You met the client, checked their ID and can assess their risk yourself." },
+    { id: "no", label: "No, I'll fill in the details myself", hint: "You verified the client and their identity and can fill in their details yourself." },
   ] as const;
   return (
     <fieldset className="space-y-3" data-testid="link-question">
