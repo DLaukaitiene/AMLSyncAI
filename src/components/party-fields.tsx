@@ -121,7 +121,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           {chooser && <Field label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
         </div>
       )}
-      {!quick && <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />}
+      <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />
       {chooser && !quick && (
         <>
           <NotesField name={n("notes")} />
@@ -135,20 +135,15 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 /** Add Client, first question: a big, clear choice between the secure link and filling in by hand. */
 function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
   const opts = [
-    { id: "yes", label: "Yes, send the client a secure link", hint: "Only the name and email now. The client fills in the rest, uploads documents and verifies their identity." },
-    { id: "no", label: "No, I'll fill in the details myself", hint: "The full form: identity details, risk questions and notes." },
+    { id: "yes", label: "Yes, send the client a secure link", hint: "You haven't checked their ID yourself. The client fills in their details, uploads documents and verifies their identity." },
+    { id: "no", label: "No, I'll fill in the details myself", hint: "You met the client, checked their ID and can assess their risk yourself." },
   ] as const;
   return (
-    <fieldset className="space-y-3 rounded-2xl border-2 border-accent bg-brand/10 p-5" data-testid="link-question">
-      <legend className="sr-only">Will you send the client a secure link to verify their identity?</legend>
-      <p className="text-xl font-semibold" aria-hidden>Will you send the client a secure link to verify their identity?</p>
-      <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        <div><p className="font-semibold">Choose Yes if:</p><ul className="ml-5 list-disc text-muted"><li>you have the client&apos;s email</li><li>you haven&apos;t checked their ID yourself</li></ul></div>
-        <div><p className="font-semibold">Choose No if:</p><ul className="ml-5 list-disc text-muted"><li>you met the client and checked their ID</li><li>the client has no email</li></ul></div>
-      </div>
+    <fieldset className="space-y-3" data-testid="link-question">
+      <legend className="mb-3 text-xl font-semibold">Will you send the client a secure link to verify their identity?</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {opts.map((o) => (
-          <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border-2 bg-background p-3 text-sm transition ${value === o.id ? "border-accent" : "border-border hover:border-accent"}`}>
+          <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${value === o.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>
             <input type="radio" name="viaLink" value={o.id} aria-label={o.label} checked={value === o.id} onChange={() => onChange(o.id)} className="mt-1" />
             <span><span className="block font-semibold">{o.label}</span><span className="block text-xs text-muted">{o.hint}</span></span>
           </label>
