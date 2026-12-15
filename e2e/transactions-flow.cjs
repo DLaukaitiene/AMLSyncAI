@@ -107,9 +107,11 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
 
   // Linked transactions: link two by hand, record the deal details on the card, the next one in the period links itself
   await p.goto(BASE + "/app/transactions");
+  await p.getByRole("link", { name: "Link single-deal transactions" }).click();
+  await p.getByTestId("link-prompt").waitFor();
   await p.getByTestId("transaction").filter({ hasText: "€1,500" }).locator("input[name=ids]").check();
   await p.getByTestId("transaction").filter({ hasText: "€4,000" }).locator("input[name=ids]").check();
-  await p.getByRole("button", { name: "Link ticked transactions" }).click();
+  await p.getByRole("button", { name: "Confirm" }).click();
   const card = p.getByTestId("linked-card");
   await card.getByText(/€5,500 in 2 transactions/).waitFor();
   await card.getByLabel("Deal details").fill("Sale of Vokiečių g. 3");

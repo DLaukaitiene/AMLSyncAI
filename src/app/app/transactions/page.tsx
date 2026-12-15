@@ -3,7 +3,7 @@ import { FilterForm } from "@/components/filter-form";
 import { matches } from "@/lib/search";
 import Link from "next/link";
 import { FilePicker } from "@/components/file-picker";
-import { ArrowLeftRight, Paperclip } from "lucide-react";
+import { ArrowLeftRight, Link2, Paperclip } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -35,7 +35,7 @@ const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string }> }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string; select?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const asked = sp.status === "flagged" || sp.status === "pending" ? "review" : sp.status ?? ""; // old links
@@ -47,6 +47,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const severity = ["high", "medium", "low"].includes(sp.severity ?? "") ? sp.severity! : "";
   const focus = sp.review && /^[0-9a-f-]{36}$/i.test(sp.review) ? sp.review : null; // "Review" opens this transaction alone
   const r = s.user.roles;
+  const selecting = sp.select === "1" && !focus;
   const data = await withTenant(s.firm.id, async (tx) => {
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txRulesOff: true } });
     const parties = (await tx.party.findMany({ select: { id: true, displayName: true } })).filter((p) => matches(p.displayName, q ?? "")); // any case, accents ignored
@@ -105,7 +106,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-0.5">
                     <p>
-                      {edit && !focus && <input type="checkbox" name="ids" value={t.id} form="combine" aria-label={`Tick to combine: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 align-middle" />}
+                      {edit && selecting && <input type="checkbox" name="ids" value={t.id} form="combine" aria-label={`Select to link: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 h-5 w-5 align-middle accent-[var(--color-accent)]" />}
                       <span className="font-semibold">{eur(amount)}</span>{" "}
                       <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
                     </p>
@@ -243,6 +244,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         )}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
         <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
@@ -255,17 +257,23 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         {sp.client && <input type="hidden" name="client" value={sp.client} />}
         {(q || status !== "all" || sp.client || rule || severity || sp.batch) && <Link href="/app/transactions" className="px-2 text-sm text-accent underline">Clear</Link>}
       </FilterForm>
+      {edit && data.all.length > 1 && (selecting ? (
+        <ActionForm id="combine" action={combineAction} className="flex flex-wrap items-center gap-2">
+          <Submit>Confirm</Submit>
+          <Link href={qs(status)} className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:text-foreground">Cancel</Link>
+        </ActionForm>
+      ) : (
+        <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}select=1`} className="inline-flex items-center gap-2 rounded-full border-2 border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/10" data-testid="link-start">
+          <Link2 aria-hidden className="h-4 w-4" />Link single-deal transactions
+        </Link>
+      ))}
+      </div>
+      {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Select the transactions of one client that belong to the same deal, then press <span className="font-semibold">Confirm</span>.</p>}
 
       {data.all.length === 0 ? (
         <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record transactions with Log Transaction or Import. Cash, high-value and unusual transactions are flagged automatically." />
       ) : (
         <>
-          {edit && (
-            <ActionForm id="combine" action={combineAction} className="flex flex-wrap items-center gap-3 text-sm">
-              <Submit variant="secondary">Link ticked transactions</Submit>
-              <span className="text-muted">Tick two or more transactions of the same client that belong to one deal. Only linked transactions count together for the limits.</span>
-            </ActionForm>
-          )}
           <ul className="space-y-2">{data.all.map(renderRow)}</ul>
         </>
       )}
