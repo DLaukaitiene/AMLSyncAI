@@ -134,7 +134,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 /** Add Client, first question: a big, clear choice between the secure link and filling in by hand. */
 function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
   const opts = [
-    { id: "yes", label: "Yes, send the client a verification link", hint: "You haven't checked their ID yourself. The client fills in their details, uploads documents and verifies their identity." },
+    { id: "yes", label: "Yes, send the client a verification link", hint: "You haven't checked their ID yourself. The client will fill in their own details." },
     { id: "no", label: "No, I'll fill in the details myself", hint: "You met the client, checked their ID and can assess their risk yourself." },
   ] as const;
   return (
