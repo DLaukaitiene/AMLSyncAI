@@ -36,14 +36,14 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Viktor Malenko" }).waitFor();
 
   const fileUrl = p.url();
-  await p.getByTestId("tiles").getByRole("link", { name: /Screening/ }).waitFor();
-  for (const t of ["Overview", "Client details", "Verification", "Screening results", "Risk reports", "Documents (0)", "Cases (0)", "Activity"]) await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: t, exact: true }).waitFor();
+  await p.getByTestId("todo-box").waitFor();
+  for (const t of ["Overview", "Client details", "Compliance", "Transactions (0)"]) await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: t, exact: true }).waitFor();
+  await p.getByTestId("action-strip").getByRole("link", { name: "Accept client", exact: true }).waitFor();
   await p.goto(fileUrl + "?tab=risk");
   await p.getByTestId("risk-history").waitFor();
-  if (await p.locator("#decision").count()) throw new Error("✘ Risk reports tab should not show the decision card");
-  await p.goto(fileUrl + "?tab=screening");
   await p.locator("#screening").waitFor();
-  log("client profile: summary header, action strip and tabs (Risk reports shows the history only)");
+  if (await p.getByTestId("decision").count()) throw new Error("✘ the decision pop-up should only open from its button");
+  log("client profile: Overview, Client details, Compliance (old tab links open it), Transactions; Accept / Refuse next to the name");
 
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();

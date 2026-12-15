@@ -19,7 +19,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   const mails = execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: `SELECT count(*) FROM "DevEmail" WHERE "to" = 'petras@example.lt'` }).toString().trim();
   if (mails !== "1") throw new Error("✘ secure link not sent on create: " + mails);
   log("client created with an email: secure link sent straight away");
-  await p.getByRole("button", { name: "Accept client", exact: true }).click();
+  await p.getByRole("link", { name: "Accept client", exact: true }).click(); await p.getByRole("button", { name: "Accept client", exact: true }).click();
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("full due diligence: can't accept without verification and purpose");
 
@@ -37,7 +37,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await p.getByRole("button", { name: "Switch to full due diligence", exact: true }).click();
   await p.getByText("Full due diligence (AMLR).", { exact: false }).first().waitFor();
   await tab(p, "overview");
-  await p.getByRole("button", { name: "Accept client", exact: true }).waitFor();
+  await p.getByRole("link", { name: "Accept client", exact: true }).waitFor();
   log("switched to full due diligence: the file reopens until full CDD is done");
 
   // New client files always start with full due diligence (no firm-wide default) [6 Dec 2026].

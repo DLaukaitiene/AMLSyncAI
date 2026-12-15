@@ -43,6 +43,8 @@ async function signupFirm(browser, { code, company, email, sector, state = "LT" 
 
 /** Submits the form containing `buttonName` and waits for its status/alert message. */
 async function submit(p, buttonName, expect) {
+  // Accept / Refuse are links next to the client's name that open a pop-up with the form.
+  if ((buttonName === "Accept client" || buttonName === "Refuse client") && !(await p.getByTestId("decision").count())) await p.getByRole("link", { name: buttonName, exact: true }).click();
   await p.getByRole("button", { name: buttonName, exact: true }).first().click();
   // Actions with consequences show a warning first: confirm it (the app no longer asks to re-authenticate).
   const box = p.getByTestId("confirm-box").first();

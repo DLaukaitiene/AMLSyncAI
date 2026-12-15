@@ -10,7 +10,7 @@ import { Chip, type Tone } from "@/components/chips";
 import { EmptyState } from "@/components/empty-state";
 import { toIsoDate } from "@/lib/rules/dates";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
-import { normalizeFlags, NEEDS_REVIEW_WHERE, RULES, RULE_IDS } from "@/lib/monitoring/rules";
+import { normalizeFlags, NEEDS_REVIEW_WHERE, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
 import { combineAction, logTransactionAction, removeFromDealAction, reviewTransactionAction, saveLinkAction, unlinkAllAction } from "./actions";
 import { ActionButton } from "@/components/action-button";
@@ -212,10 +212,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
         </select>
-        <select name="rule" defaultValue={rule} aria-label="Rule" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
-          <option value="">All rules</option>
-          {RULE_IDS.map((id) => <option key={id} value={id}>{id} {RULES[id].label}</option>)}
-        </select>
+        {rule && <input type="hidden" name="rule" value={rule} />}
         <select name="severity" defaultValue={severity} aria-label="Severity" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           <option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
         </select>

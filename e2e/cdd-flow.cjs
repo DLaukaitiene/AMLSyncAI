@@ -54,7 +54,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await tab(p, "overview");
   if (!(await p.getByTestId("todo-box").getByText(/Resolve 1 possible screening match/).count())) throw new Error("gate missing screening item");
   // Try to accept before resolving
-  await p.getByRole("button", { name: "Accept client", exact: true }).click();
+  await p.getByRole("link", { name: "Accept client", exact: true }).click(); await p.getByRole("button", { name: "Accept client", exact: true }).click();
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("accept refused while screening match and register extract are open");
   if (!(await p.getByText(/Checks still needed in the structure: .*Carl Minority/).count())) throw new Error("✘ gate missing people checks");
@@ -126,12 +126,13 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByLabel("Surname *").fill("Nobody");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Nora Nobody" }).waitFor();
-  await p.locator("form", { hasText: "Refuse (CDD" }).getByLabel("Reason *").fill("Client would not provide ID or explain the source of funds.");
-  await p.getByLabel(/Yes — report internally to the Compliance Officer/).check();
+  await p.getByRole("link", { name: "Refuse client", exact: true }).click();
+  await p.getByTestId("decision").getByLabel("Reason *").fill("Client would not provide ID or explain the source of funds.");
+  await p.getByLabel(/Yes: report internally to the Compliance Officer/).check();
   await submit(p, "Refuse client", /Refused · Risk/);
   await p.getByText(/tipping-off is prohibited/).waitFor();
-  const rh = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("fyi").textContent();
-  if (!/Refused/.test(rh) || !/Delete after 2034/.test(rh)) throw new Error("refusal header: " + rh);
+  const rh = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("todo-box").textContent();
+  if (!/Refused/.test(rh) || !/deleted after 2034/.test(rh)) throw new Error("refusal header: " + rh);
   log("refused with internal suspicion report; retention clock:", rh);
 
   // Retention: backdate the refused file, then delete it from the Records page (needs DATABASE_URL).

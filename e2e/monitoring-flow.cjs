@@ -69,7 +69,8 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Moskva Trading OOO" }).waitFor();
   await p.getByText(/entities established in Russia are prohibited/).first().waitFor();
-  await p.getByLabel(/Override open items/).fill("Long-standing client, small fees");
+  await p.getByRole("link", { name: "Accept client", exact: true }).click();
+  await p.getByLabel(/Reason to accept with open items/).fill("Long-standing client, small fees");
   await submit(p, "Accept client", /Cannot be overridden/);
   log("Russia rule pack: service to a Russian-established entity blocked, override refused");
 

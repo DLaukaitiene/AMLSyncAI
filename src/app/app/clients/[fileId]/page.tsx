@@ -55,12 +55,6 @@ const ROLE_TEXT: Record<string, string> = {
   "trust-protector": "protector", "trust-beneficiary": "beneficiary", nominee: "nominee", unknown: "role not known",
 };
 
-function activityText(action: string, objectType: string, fields: string[], who?: string): string {
-  const verb: Record<string, string> = { create: "added", update: "changed", accept: "accepted", refuse: "refused", export: "exported", purge: "deleted", view: "viewed" };
-  const thing: Record<string, string> = { Party: who ?? "a person or company", CddFile: "the file", OwnershipLink: "ownership", RegistryExtract: "a register extract", IdentityVerification: "an identity verification", Document: "a document", DiditSession: "a provider check", ScreeningResult: "a screening result", ClientRiskAssessment: "the risk assessment", PortalLink: "a portal link" };
-  const f = fields.filter((x) => !x.includes(":")).slice(0, 4).join(", ");
-  return `${verb[action] ?? action} ${thing[objectType] ?? objectType}${f ? ` (${f})` : ""}`;
-}
 
 function Card({ title, children, id, hide }: { title: string; children: React.ReactNode; id?: string; hide?: boolean }) {
   if (hide) return null;
@@ -80,26 +74,26 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Client details" },
   { id: "directors", label: "Directors / UBOs", entityOnly: true },
-  { id: "verification", label: "Verification" },
-  { id: "screening", label: "Screening results" },
-  { id: "risk", label: "Risk reports" },
-  { id: "documents", label: "Documents" },
+  { id: "compliance", label: "Compliance" },
   { id: "transactions", label: "Transactions" },
-  { id: "activity", label: "Activity" },
 ] as const;
+/** Old tab links (verification, screening, risk, documents, activity) open Compliance [15 Dec 2026]. */
+const OLD_TAB: Record<string, string> = { verification: "compliance", screening: "compliance", risk: "compliance", documents: "compliance", activity: "compliance", matters: "transactions" };
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
-  "client-data": ["details"], scope: ["details"], end: ["details"], refresh: ["details"], identity: ["verification"], extract: ["verification", "directors"], documents: ["documents"], ownership: ["directors"],
-  checks: ["directors", "verification"], screening: ["screening"], risk: ["risk"], edd: ["risk"], approvals: ["risk"],
+  "client-data": ["details"], scope: ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["compliance", "directors"], documents: ["compliance"], ownership: ["directors"],
+  checks: ["directors", "compliance"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
-export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string }> }) {
   const { fileId } = await params;
-  const wantedTab = (await searchParams).tab;
+  const sp = await searchParams;
+  const wantedTab = sp.tab ? OLD_TAB[sp.tab] ?? sp.tab : undefined;
+  const decide = sp.decide === "accept" || sp.decide === "refuse" ? sp.decide : null;
   const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
-  // Overview: only what needs doing (to-do box, decision), a tile per part of the file, and FYI at the end.
-  // Every form lives in its tab [14 Dec 2026].
-  const onOverview = new Set(["decision"]);
+  // Overview: only what needs doing. Accept / Refuse are buttons next to the name that open a pop-up.
+  // Every form lives in its tab [15 Dec 2026].
+  const onOverview = new Set<string>();
   const show = (k: string) => (tab === "overview" ? onOverview.has(k) : (IN_TAB[k] ?? []).includes(tab));
   const s = await requireUser("client.view");
   const data = await withTenant(s.firm.id, async (tx) => {
@@ -112,27 +106,18 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     const links = await tx.portalLink.findMany({ where: { cddFileId: fileId }, orderBy: { createdAt: "desc" }, take: 5 });
     const documents = await tx.document.findMany({ where: { partyId: cf.party.id }, orderBy: { uploadedAt: "desc" } });
     const didit = await tx.diditSession.findMany({ where: { partyId: { in: [...cf.tree.parties.keys()] } }, orderBy: { createdAt: "desc" }, take: 20 });
-    // Activity timeline: the audit trail of this file and the people in its structure.
-    // Never cases or reports (they must not be visible to everyone who sees the file).
-    const activity = await tx.auditEvent.findMany({
-      where: { objectId: { in: [fileId, ...cf.tree.parties.keys()] }, objectType: { notIn: ["Case", "Report"] } },
-      orderBy: { at: "desc" }, take: 40,
-    });
-    const userIds = [...new Set(activity.map((a) => a.userId).filter((x): x is string => !!x))];
-    const names = new Map((await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
     const riskHistory = await tx.clientRiskAssessment.findMany({ where: { cddFileId: fileId }, orderBy: { createdAt: "desc" }, take: 50 });
     const transactions = await tx.transaction.findMany({ where: { customerId: cf.party.id }, orderBy: { date: "desc" }, take: 100, include: { deal: { select: { id: true, details: true } } } });
     const aiOn = cf.party.kind !== "NATURAL" && (await aiForFirm(tx, s.firm.id));
-    return { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, transactions, aiOn };
+    return { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn };
   });
   if (!data) notFound();
   const kybStatus = data.cf.party.kind !== "NATURAL" && diditEnabled() ? await kybSearchStatus(s.firm.id) : null;
   const pr = diditEnabled() ? await currentPricesOrNull() : null;
   const priceOf = (c: number | undefined) => (c === undefined ? "price updating" : formatEur(c));
   const kybCountryCode = String((data.cf.party.details as { countryOfCreation?: string }).countryOfCreation ?? s.firm.homeState).toUpperCase();
-  const { cf, lastRisk, approvals, hasCase, links, documents, didit, activity, names, riskHistory, transactions, aiOn } = data;
+  const { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn } = data;
   const flaggedTx = transactions.filter((t) => t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && normalizeFlags(t.flags).length > 0)).length;
-  const dealCount = new Set(transactions.map((t) => t.deal?.id).filter(Boolean)).size;
   const idvSessions = didit.filter((x) => x.kind === "idv" && x.partyId === cf.party.id);
   const kybSessions = didit.filter((x) => x.kind === "kyb" && x.partyId === cf.party.id);
   const mismatches = (cf.party.details as { idCheckMismatches?: string[] }).idCheckMismatches;
@@ -158,23 +143,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     return people.filter((p) => p.active !== false && p.entityType !== "company" && /officer|director|board|manager/i.test([...(p.roles ?? []), p.designation ?? ""].join(" ")))
       .map((p) => `${p.name}, ${p.designation || "Director"}`).join("\n");
   })();
-  const idOnly = cf.file.scope === "identification-only";
-  const st = cf.state;
-  const steps = [
-    { label: "Identity", anchor: "identity", done: idOnly ? st.clientIdentified !== false : st.identityVerified || !!st.sddDelayedVerification, na: false },
-    ...(cf.party.kind !== "NATURAL" ? [{ label: "Ownership", anchor: "ownership", done: st.boResolved !== false, na: idOnly }] : []),
-    { label: "People checks", anchor: "checks", done: !(st.missingChecks?.length), na: idOnly || cf.checks.length <= 1 },
-    { label: "Screening", anchor: "screening", done: !st.openScreeningMatches && !st.unscreenedParties && !st.trueSanctionsMatch, na: false },
-    { label: "Purpose", anchor: "client-data", done: st.purposeRecorded, na: idOnly },
-    { label: "Risk & EDD", anchor: st.eddRequired ? "edd" : "risk", done: !st.eddRequired || (!!st.eddChecklistComplete && !!st.seniorApprovalRecorded), na: idOnly },
-    { label: "Decision", anchor: "decision", done: decided, na: false },
-  ].map((x) => ({ ...x, done: x.done && !x.na }));
   const ANCHOR_FOR: Record<string, string> = {
     identity: "identity", identification: "client-data", "beneficial-owners": "ownership", "people-checks": "checks", purpose: "client-data", risk: "risk",
     unscreened: "screening", screening: "screening", sanctions: "screening", edd: "edd", "senior-approval": "edd", "pep-approval": "edd", discrepancy: "identity",
   };
   // Each part of the file lives in a tab: the to-do box and the tiles link straight to it.
-  const TAB_OF: Record<string, string> = { identity: "verification", "client-data": "details", ownership: "directors", checks: cf.party.kind === "NATURAL" ? "verification" : "directors", screening: "screening", risk: "risk", edd: "risk", documents: "documents", scope: "details" };
+  const TAB_OF: Record<string, string> = { identity: "compliance", "client-data": "details", ownership: "directors", checks: cf.party.kind === "NATURAL" ? "compliance" : "directors", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "details" };
   const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
   const BUTTON: Record<string, string> = {
     identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
@@ -189,38 +163,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   ];
   const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
   if (refreshSoon) onOverview.add("refresh");
-  const stepDone = (label: string) => steps.find((x) => x.label === label);
-  const tone = (x: { done: boolean; na: boolean } | undefined) => (!x || x.na ? "grey" : x.done ? "green" : "amber") as "grey" | "green" | "amber";
-  const word = (x: { done: boolean; na: boolean } | undefined) => (!x || x.na ? "Not needed" : x.done ? "Done" : "To do");
-  const lastLink = links[0];
-  const riskLevel = String(lastRisk?.final ?? cf.risk.level).toUpperCase();
-  const tiles: { title: string; href: string; state: string; tone: "grey" | "green" | "amber" | "red"; lines: (string | false | null | undefined)[] }[] = [
-    { title: "Client details", href: goTo("client-data"), state: word(stepDone("Purpose")), tone: tone(stepDone("Purpose")), lines: [
-      cf.party.kind === "NATURAL" ? (d.birthDate ? `Born ${String(d.birthDate)}` : null) : (d.registrationNumber ? `Reg. no. ${String(d.registrationNumber)}` : null),
-      cf.file.purpose ? `Purpose: ${cf.file.purpose}` : "Purpose not recorded yet",
-    ] },
-    { title: "Identity", href: goTo("identity"), state: word(stepDone("Identity")), tone: tone(stepDone("Identity")), lines: [
-      stepDone("Identity")?.done ? "Identity confirmed" : "Not confirmed yet",
-      idvSessions[0] && `Last check ${idvSessions[0].createdAt.toISOString().slice(0, 10)}`,
-    ] },
-    ...(cf.party.kind !== "NATURAL" ? [{ title: "Owners", href: goTo("ownership"), state: word(stepDone("Ownership")), tone: tone(stepDone("Ownership")), lines: [
-      `${Math.max(0, cf.tree.parties.size - 1)} people and companies in the structure`,
-      stepDone("People checks")?.done === false && !stepDone("People checks")?.na ? "Some people still need checks" : null,
-    ] }] : []),
-    { title: "Screening", href: goTo("screening"), state: pending.length ? "Matches to decide" : word(stepDone("Screening")), tone: pending.length || cf.state.trueSanctionsMatch ? "red" : tone(stepDone("Screening")), lines: [
-      pending.length ? `${pending.length} possible match${pending.length === 1 ? "" : "es"}` : "No open matches",
-      "Runs again automatically every day",
-    ] },
-    { title: "Risk", href: goTo("risk"), state: `${riskLevel[0]}${riskLevel.slice(1).toLowerCase()}`, tone: riskLevel === "HIGH" ? "red" : riskLevel === "MEDIUM" ? "amber" : "green", lines: [
-      cf.state.eddRequired ? (stepDone("Risk & EDD")?.done ? "Enhanced checks done" : "Enhanced checks needed") : "Standard checks",
-    ] },
-    { title: "Documents", href: goTo("documents"), state: `${documents.length}`, tone: "grey", lines: [
-      lastLink ? `Secure link ${lastLink.status === "SUBMITTED" ? "filled in" : lastLink.status === "OPENED" ? "opened by the client" : lastLink.status === "SENT" ? "sent" : "withdrawn"}` : "No secure link sent",
-    ] },
-    { title: "Transactions", href: `/app/clients/${fileId}?tab=transactions`, state: flaggedTx ? `${flaggedTx} need review` : `${transactions.length}`, tone: flaggedTx ? "red" : "grey", lines: [
-      `${transactions.length} transaction${transactions.length === 1 ? "" : "s"} · ${dealCount} deal${dealCount === 1 ? "" : "s"}`,
-    ] },
-  ];
+
+  const canDecide = !decided && can(r, "client.accept");
+  const here = `/app/clients/${fileId}?${tab !== "overview" ? `tab=${tab}&` : ""}`;
+  const closeHref = tab !== "overview" ? `/app/clients/${fileId}?tab=${tab}` : `/app/clients/${fileId}`;
 
   return (
     <div className="space-y-6">
@@ -236,9 +182,11 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {lastRisk?.overrideReason ? <span className="text-muted">(calculated {lastRisk.calculated}, overridden)</span> : null}
           </p>
         </div>
-        {edit && !activeLink && (
+        {((edit && !activeLink) || canDecide) && (
           <nav aria-label="Actions" className="flex flex-wrap gap-2 text-sm" data-testid="action-strip">
-            <Link href={`/app/clients/${fileId}?tab=documents#documents`} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Send secure link</Link>
+            {edit && !activeLink && <Link href={`/app/clients/${fileId}?tab=compliance#documents`} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">Send secure link</Link>}
+            {canDecide && <Link href={`${here}decide=accept`} scroll={false} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Accept client</Link>}
+            {canDecide && <Link href={`${here}decide=refuse`} scroll={false} className="rounded-full border border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950">Refuse client</Link>}
           </nav>
         )}
       </div>
@@ -260,14 +208,14 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <li key={t.id}>
               <Link href={t.id === "overview" ? `/app/clients/${fileId}` : `/app/clients/${fileId}?tab=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
                 className={`-mb-px inline-block border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-accent font-semibold text-foreground" : "border-transparent text-muted hover:text-foreground"}`}>
-                {t.label}{t.id === "documents" ? ` (${documents.length})` : t.id === "transactions" ? (flaggedTx ? ` (${flaggedTx} need review)` : ` (${transactions.length})`) : ""}
+                {t.label}{t.id === "transactions" ? (flaggedTx ? ` (${flaggedTx} need review)` : ` (${transactions.length})`) : ""}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
 
-      {tab === "risk" && (
+      {tab === "compliance" && (
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="risk-history">
           <h2 className="font-semibold">Risk assessment history</h2>
           {riskHistory.length === 0 ? <p className="text-sm text-muted">No assessments yet.</p> : (
@@ -308,11 +256,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       {tab === "overview" && (
-        <>
           <section className="space-y-3" data-testid="todo-box" aria-label="What to do next">
             <h2 className="font-semibold">{decided ? "Nothing to do" : todo.length ? "What to do next" : "Ready to decide"}</h2>
-            {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client below.</p>}
-            {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}</p>}
+            {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client with the buttons at the top.</p>}
+            {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}{cf.file.retentionUntil ? ` Records are deleted after ${cf.file.retentionUntil.toISOString().slice(0, 10)}.` : ""}</p>}
             {todo.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {todo.map((t) => (
@@ -324,20 +271,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </ul>
             )}
           </section>
-
-          <section aria-label="The file at a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="tiles">
-            {tiles.map((t) => (
-              <Link key={t.title} href={t.href} className="group flex flex-col gap-2 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)] transition hover:border-accent">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{t.title}</span>
-                  <Chip tone={t.tone}>{t.state}</Chip>
-                </span>
-                {t.lines.filter(Boolean).map((l, k) => <span key={k} className="text-sm text-muted">{l}</span>)}
-                <span className="mt-auto text-sm text-accent group-hover:underline">Open →</span>
-              </Link>
-            ))}
-          </section>
-        </>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -502,7 +435,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                       </Field>
                       <Submit variant="secondary">Draft the owners</Submit>
                     </ActionForm>
-                  ) : <p>No PDF or image documents yet. <Link className="underline" href={`/app/clients/${fileId}?tab=documents#documents`}>Upload one</Link>.</p>}
+                  ) : <p>No PDF or image documents yet. <Link className="underline" href={`/app/clients/${fileId}?tab=compliance#documents`}>Upload one</Link>.</p>}
                 </div>
               </details>
             )}
@@ -949,34 +882,40 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         )}
       </Card>
 
-      {!decided && can(r, "client.accept") && (
-        <Card title="Decision" id="decision" hide={!show("decision")}>
-          <div className="grid gap-6 sm:grid-cols-2">
-            <ActionForm action={acceptAction.bind(null, fileId)} className="space-y-3">
-              <h3 className="text-sm font-semibold">Accept the client</h3>
-              {cf.risk.sddEligible && (
-                <label className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" name="sdd" className="mt-1" /> Apply simplified due diligence: verification may be completed within 60 days
-                </label>
-              )}
-              {can(r, "gate.override") && items.length > 0 && (
-                <Field label="Override open items — written reason (Compliance Officer only)" name="overrideReason" hint="Sanctions, anonymity and bearer shares can never be overridden." />
-              )}
-              <Submit>Accept client</Submit>
-            </ActionForm>
-            <ActionForm action={endAction.bind(null, fileId)} className="space-y-3">
-              <h3 className="text-sm font-semibold">Refuse</h3>
-              <input type="hidden" name="kind" value="REFUSED" />
-              <Field label="Reason" name="reason" required />
-              <fieldset className="space-y-1 text-sm">
-                <legend className="font-medium">Is there a suspicion of money laundering or terrorist financing?</legend>
-                <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No — record the assessment</label>
-                <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes — report internally to the Compliance Officer</label>
-              </fieldset>
-              <Submit variant="danger">Refuse client</Submit>
-            </ActionForm>
+      {canDecide && decide && (
+        <div role="dialog" aria-modal="true" aria-labelledby="decide-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="decision">
+          <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="decide-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">{decide === "accept" ? "Accept the client" : "Refuse the client"}</h2>
+              <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
+            </div>
+            {decide === "accept" ? (
+              <ActionForm action={acceptAction.bind(null, fileId)} className="space-y-3">
+                {items.length > 0 && <p className="text-sm text-muted">Still open: {items.map((i) => i.message).join(" ")}</p>}
+                {cf.risk.sddEligible && (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="sdd" className="mt-1" /> Apply simplified due diligence: verification may be completed within 60 days
+                  </label>
+                )}
+                {can(r, "gate.override") && items.length > 0 && (
+                  <Field label="Reason to accept with open items (Compliance Officer only)" name="overrideReason" hint="Sanctions, anonymity and bearer shares can never be overridden." />
+                )}
+                <Submit>Accept client</Submit>
+              </ActionForm>
+            ) : (
+              <ActionForm action={endAction.bind(null, fileId)} className="space-y-3">
+                <input type="hidden" name="kind" value="REFUSED" />
+                <Field label="Reason" name="reason" required />
+                <fieldset className="space-y-1 text-sm">
+                  <legend className="font-medium">Is there a suspicion of money laundering or terrorist financing?</legend>
+                  <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No: record the assessment</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes: report internally to the Compliance Officer</label>
+                </fieldset>
+                <Submit variant="danger">Refuse client</Submit>
+              </ActionForm>
+            )}
           </div>
-        </Card>
+        </div>
       )}
 
       {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
@@ -1015,38 +954,11 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </ul>
         </Card>
       )}
-      {tab === "overview" && (
-        <details className="rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="fyi">
-          <summary className="cursor-pointer font-semibold">More about this file</summary>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted">Added</dt><dd>{cf.file.createdAt.toISOString().slice(0, 10)}{cf.file.source === "back-book" ? " (imported existing client)" : ""}</dd>
-            {cf.file.nextRefreshOn && <><dt className="text-muted">Next review</dt><dd>{cf.file.nextRefreshOn.toISOString().slice(0, 10)}</dd></>}
-            {cf.file.retentionUntil && <><dt className="text-muted">Delete after</dt><dd>{cf.file.retentionUntil.toISOString().slice(0, 10)}</dd></>}
-            {cf.file.source === "back-book" && cf.file.status === "OPEN" && <><dt className="text-muted">Gaps at import</dt><dd>{((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label).join("; ") || "none"}</dd></>}
-            {approvals.length > 0 && <><dt className="text-muted">Decisions and approvals</dt><dd><Link href={`/app/clients/${fileId}?tab=risk`} className="text-accent underline">{approvals.length} recorded</Link></dd></>}
-          </dl>
-          <p className="mt-3 flex flex-wrap gap-4 text-sm">
-            {can(r, "approve.compliance") && <a className="text-accent underline" href={`/api/supervisor-file/client/${fileId}`}>Download client file</a>}
-            {can(r, "approve.compliance") && !hasCase && <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>}
-            <Link className="text-accent underline" href={`/app/clients/${fileId}?tab=details#scope`}>Scope of checks</Link>
-            {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && <Link className="text-accent underline" href={`/app/clients/${fileId}?tab=details`}>End the relationship</Link>}
-          </p>
-        </details>
-      )}
-      {(tab === "overview" || tab === "activity") && (
-      <details className="rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" id="activity" open={tab === "activity"}>
-        <summary className="cursor-pointer font-semibold">Activity ({activity.length})</summary>
-        <ol className="mt-3 space-y-1 text-sm">
-          {activity.map((a) => (
-            <li key={String(a.id)} className="flex flex-wrap gap-x-2">
-              <span className="text-muted tabular-nums">{a.at.toISOString().slice(0, 16).replace("T", " ")}</span>
-              <span>{a.userId ? names.get(a.userId) ?? "A colleague" : "AMLSync App"}</span>
-              <span className="text-muted">{activityText(a.action, a.objectType, a.fields, cf.tree.parties.get(a.objectId)?.displayName)}</span>
-            </li>
-          ))}
-          {activity.length === 0 && <li className="text-muted">Nothing yet.</li>}
-        </ol>
-      </details>
+      {tab === "compliance" && (
+        <p className="flex flex-wrap gap-4 text-sm" data-testid="file-links">
+          {can(r, "approve.compliance") && <a className="text-accent underline" href={`/api/supervisor-file/client/${fileId}`}>Download client file</a>}
+          {can(r, "approve.compliance") && !hasCase && <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>}
+        </p>
       )}
     </div>
   );
