@@ -1,7 +1,8 @@
 import { FilterForm } from "@/components/filter-form";
 import { matches } from "@/lib/search";
 import Link from "next/link";
-import { ArrowLeftRight } from "lucide-react";
+import { FilePicker } from "@/components/file-picker";
+import { ArrowLeftRight, Paperclip } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -121,7 +122,23 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     </span>
                   ) : <Chip tone={tone}>{label}</Chip>}
                 </div>
-                {t.attachments.length > 0 && <p className="mt-1 text-xs" data-testid="attachments">{t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d, i) => <span key={d!.id}>{i ? " · " : "📎 "}{d!.malwareScan === "clean" ? <a href={`/api/files/${d!.id}`} className="text-accent underline">{d!.fileName}</a> : <span className="text-muted">{d!.fileName} ({d!.malwareScan === "pending" ? "being checked" : "blocked"})</span>}</span>)}</p>}
+                {t.attachments.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-2 text-xs" data-testid="attachments" aria-label="Attached files">
+                    {t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d) => (
+                      <li key={d!.id}>
+                        {d!.malwareScan === "clean" ? (
+                          <a href={`/api/files/${d!.id}`} className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-border px-3 py-1 hover:border-accent">
+                            <Paperclip aria-hidden className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="truncate">{d!.fileName}</span>
+                          </a>
+                        ) : (
+                          <span className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full border border-border px-3 py-1 text-muted">
+                            <Paperclip aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{d!.fileName}</span> · {d!.malwareScan === "pending" ? "being checked" : "blocked"}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
                 {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Open the report</Link>}
                 {edit && t.monitorStatus !== "investigated" && (
@@ -144,9 +161,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
                       </fieldset>
                       <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />
-                      <Field label="Attach files (optional)" name="files" hint={`Up to ${REVIEW_MAX_FILES} files, ${REVIEW_MAX_BYTES / 1024 / 1024} MB in total: PDF, JPG, PNG, HEIC or Word. Saved to the client's documents.`}>
-                        <input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label="Attach files" className="text-sm" />
-                      </Field>
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">Supporting files <span className="font-normal text-muted">(optional)</span></p>
+                        <FilePicker name="files" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" label="Add files" max={REVIEW_MAX_FILES} maxBytes={REVIEW_MAX_BYTES}
+                          hint={`Up to ${REVIEW_MAX_FILES} files, ${REVIEW_MAX_BYTES / 1024 / 1024} MB in total: PDF, JPG, PNG, HEIC or Word. Saved to the client's documents.`} />
+                      </div>
                       <Submit variant="secondary">Record decision</Submit>
                     </ActionForm>
                   </details>
