@@ -35,8 +35,8 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   const clientUrl = q.url();
   const logTx = async (amount) => {
     await q.goto(BASE + "/app/transactions?log=1#log");
-    const box = q.locator("details", { hasText: "Log Transaction" });
-    if ((await box.getAttribute("open")) === null) await box.locator("summary").click();
+    const box = q.getByTestId("log-dialog");
+    if (!(await box.count())) await q.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=customerId]").selectOption({ label: "Marius Pirkėjas" });
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.getByRole("button", { name: "Record Transaction" }).click();

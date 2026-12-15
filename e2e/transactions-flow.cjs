@@ -23,8 +23,8 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   // 1) An ordinary transfer: recorded, no flag
   await p.goto(BASE + "/app/transactions");
   const logTx = async (amount, method, extra = async () => {}) => {
-    const box = p.locator("details", { hasText: "Log Transaction" });
-    if ((await box.getAttribute("open")) === null) await box.locator("summary").click();
+    const box = p.getByTestId("log-dialog");
+    if (!(await box.count())) await p.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.locator("select[name=method]").selectOption(method);
@@ -126,6 +126,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await logTx(2500, "bank-transfer");
   await p.getByText(/Linked to the client's transactions for this deal/).first().waitFor();
   await p.reload();
+  await p.getByTestId("log-dialog").getByRole("link", { name: "Close" }).click();
   await p.getByTestId("transaction").filter({ hasText: "€2,500" }).getByTestId("linked").getByRole("link", { name: "Deal details" }).click();
   await card.getByText(/€8,000 in 3 transactions of €180,000/).waitFor();
   await card.getByRole("listitem").filter({ hasText: "€2,500" }).getByRole("button", { name: "Unlink" }).click();

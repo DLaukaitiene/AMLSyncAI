@@ -4,6 +4,7 @@ import { matches } from "@/lib/search";
 import Link from "next/link";
 import { FilePicker } from "@/components/file-picker";
 import { ArrowLeftRight, Link2, Paperclip } from "lucide-react";
+import { LinkSelectBar } from "@/components/link-select-bar";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -106,7 +107,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-0.5">
                     <p>
-                      {edit && selecting && <input type="checkbox" name="ids" value={t.id} form="combine" aria-label={`Select to link: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 h-5 w-5 align-middle accent-[var(--color-accent)]" />}
+                      {edit && selecting && <input type="checkbox" name="ids" value={t.id} form="combine" data-client={t.customerId} aria-label={`Select to link: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 h-5 w-5 align-middle accent-[var(--color-accent)] disabled:opacity-30" />}
                       <span className="font-semibold">{eur(amount)}</span>{" "}
                       <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
                     </p>
@@ -195,11 +196,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <PageTitle className="text-3xl">Transaction Monitoring</PageTitle>
-        </div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle className="text-3xl">Transaction Monitoring</PageTitle>
+        {edit && (
+          <div className="flex gap-2">
+            {data.clients.length > 0 && <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}log=1`} scroll={false} className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105">Log Transaction</Link>}
+            <Link href="/app/transactions/import" className="rounded-full border border-border px-5 py-2 text-sm font-semibold hover:border-accent">Import</Link>
+          </div>
+        )}
       </div>
+      {edit && data.clients.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted"><Link href="/app/clients/new" className="text-accent underline">Add a client</Link> first, then log their transactions here.</p>
+      )}
 
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <li><Link href={qs("all")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">All transactions</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{eur(Number(data.sums._sum.amountEUR ?? 0))}</span><span className="text-xs text-muted">{data.sums._count} {data.sums._count === 1 ? "transaction" : "transactions"}</span></Link></li>
@@ -207,14 +215,46 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <li><Link href={qs("cleared")} className={`block h-full ${card} hover:border-accent`}><span className="block text-sm text-muted">Reviewed</span><span className="block font-[family-name:var(--font-heading)] text-2xl font-extrabold">{data.counts.cleared}</span><span className="text-xs text-muted">With a written reason</span></Link></li>
       </ul>
 
-      <div className="flex flex-wrap gap-3">
-        {edit && data.clients.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted"><Link href="/app/clients/new" className="text-accent underline">Add a client</Link> first, then log their transactions here.</p>
-        )}
-        {edit && data.clients.length > 0 && (
-          <details id="log" open={sp.log === "1"} className="w-full rounded-2xl border border-border p-4 lg:w-auto lg:min-w-[40rem]">
-            <summary className="inline-flex cursor-pointer rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:brightness-105">Log Transaction</summary>
-              <ActionForm action={logTransactionAction} className="mt-3 grid gap-4 sm:grid-cols-2">
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
+        <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+        <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
+          {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
+        </select>
+        {rule && <input type="hidden" name="rule" value={rule} />}
+        <select name="severity" defaultValue={severity} aria-label="Severity" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
+          <option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+        </select>
+        {sp.client && <input type="hidden" name="client" value={sp.client} />}
+        {(q || status !== "all" || sp.client || rule || severity || sp.batch) && <Link href="/app/transactions" className="px-2 text-sm text-accent underline">Clear</Link>}
+      </FilterForm>
+      {edit && data.all.length > 1 && !selecting && (
+        <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}select=1`} className="inline-flex items-center gap-2 rounded-full border-2 border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/10" data-testid="link-start">
+          <Link2 aria-hidden className="h-4 w-4" />Link single-deal transactions
+        </Link>
+      )}
+      </div>
+      {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Select the transactions of one client that belong to the same deal, then press <span className="font-semibold">Confirm</span> at the bottom.</p>}
+      {selecting && <ActionForm id="combine" action={combineAction} className="text-sm"><LinkSelectBar cancelHref={qs(status)} /></ActionForm>}
+
+      {data.all.length === 0 ? (
+        <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record transactions with Log Transaction or Import. Cash, high-value and unusual transactions are flagged automatically." />
+      ) : (
+        <>
+          <ul className="space-y-2">{data.all.map(renderRow)}</ul>
+        </>
+      )}
+
+      <p className="text-sm text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} red-flag rules are on. <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Adjust the rules in Settings</Link></p>
+      {edit && sp.log === "1" && data.clients.length > 0 && (
+        <div role="dialog" aria-modal="true" aria-labelledby="log-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="log-dialog">
+          <div id="log" className="mt-12 w-full max-w-2xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="log-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Log Transaction</h2>
+              <Link href={qs(status)} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
+            </div>
+              <ActionForm action={logTransactionAction} className="grid gap-4 sm:grid-cols-2">
                 <Field label="Client" name="customerId">
                   <select name="customerId" className={sel} aria-label="Client" defaultValue={sp.client ?? ""}><option value="" disabled>Choose…</option>{data.clients.map((c) => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select>
                 </Field>
@@ -237,48 +277,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="occasional" /> Occasional transaction (no ongoing relationship)</label>
                 <div className="sm:col-span-2"><Submit>Record Transaction</Submit></div>
               </ActionForm>
-          </details>
-        )}
-        {edit && (
-          <Link href="/app/transactions/import" className="self-start rounded-2xl border border-border p-4 font-semibold hover:border-accent">Import</Link>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-      <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
-        <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
-        <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
-          {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
-        </select>
-        {rule && <input type="hidden" name="rule" value={rule} />}
-        <select name="severity" defaultValue={severity} aria-label="Severity" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
-          <option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-        </select>
-        {sp.client && <input type="hidden" name="client" value={sp.client} />}
-        {(q || status !== "all" || sp.client || rule || severity || sp.batch) && <Link href="/app/transactions" className="px-2 text-sm text-accent underline">Clear</Link>}
-      </FilterForm>
-      {edit && data.all.length > 1 && (selecting ? (
-        <ActionForm id="combine" action={combineAction} className="flex flex-wrap items-center gap-2">
-          <Submit>Confirm</Submit>
-          <Link href={qs(status)} className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:text-foreground">Cancel</Link>
-        </ActionForm>
-      ) : (
-        <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}select=1`} className="inline-flex items-center gap-2 rounded-full border-2 border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/10" data-testid="link-start">
-          <Link2 aria-hidden className="h-4 w-4" />Link single-deal transactions
-        </Link>
-      ))}
-      </div>
-      {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Select the transactions of one client that belong to the same deal, then press <span className="font-semibold">Confirm</span>.</p>}
-
-      {data.all.length === 0 ? (
-        <EmptyState icon={ArrowLeftRight} title="No transactions here" text="Record transactions with Log Transaction or Import. Cash, high-value and unusual transactions are flagged automatically." />
-      ) : (
-        <>
-          <ul className="space-y-2">{data.all.map(renderRow)}</ul>
-        </>
+          </div>
+        </div>
       )}
-
-      <p className="text-sm text-muted">{RULE_IDS.length - (data.firm.txRulesOff?.length ?? 0)} of {RULE_IDS.length} red-flag rules are on. <Link href="/app/settings/transaction-monitoring" className="text-accent underline">Adjust the rules in Settings</Link></p>
       {data.linked && (() => {
         const l = data.linked;
         const close = qs(status);

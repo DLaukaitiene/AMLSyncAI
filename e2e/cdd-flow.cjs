@@ -166,8 +166,8 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
 
   const pay = async (date, amount, method) => {
     await q.goto(BASE + "/app/transactions?log=1#log");
-    const f = q.locator("details", { hasText: "Log Transaction" });
-    if ((await f.getAttribute("open")) === null) await f.locator("summary").click();
+    const f = q.getByTestId("log-dialog");
+    if (!(await f.count())) await q.getByRole("link", { name: "Log Transaction" }).click();
     await f.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
     await f.getByLabel("Date").fill(date);
     await f.getByLabel("Amount", { exact: true }).fill(String(amount));
