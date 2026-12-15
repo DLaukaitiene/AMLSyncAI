@@ -216,7 +216,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
               </div>
             )}
             <CheckWithHelp name={n("isPepFamilyOrAssociate")} label="Family member or close associate of a PEP" badge="Requires EDD">
-              A PEP&apos;s spouse or partner, children and their spouses or partners, parents and, for the most senior functions, siblings; or a person known to have close business relations with a PEP, such as joint ownership of a company. <span className="whitespace-nowrap"></span>
+              A politically exposed person&apos;s spouse, children and their spouses, parents, or a person known to have close business relations with a PEP.
             </CheckWithHelp>
           </fieldset>
         )}
