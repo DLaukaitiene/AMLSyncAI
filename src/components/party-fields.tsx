@@ -24,8 +24,8 @@ const LEGAL_FORMS = [
 ];
 
 const CLIENT_TYPES = [
-  { id: "individual", label: "Individual or sole trader", hint: "A person, including someone trading under their own name", kind: "NATURAL" },
-  { id: "company", label: "Company or other organisation", hint: "Company, partnership, trust, association, foundation or other legal entity", kind: "LEGAL" },
+  { id: "individual", label: "Individual or sole trader", kind: "NATURAL" },
+  { id: "company", label: "Company or other organisation", kind: "LEGAL" },
 ] as const;
 
 export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false, askLink = false }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean; askLink?: boolean }) {
@@ -49,7 +49,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
             {CLIENT_TYPES.map((t) => (
               <label key={t.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${clientType === t.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>
                 <input type="radio" name="clientType" aria-label={t.label} value={t.id} checked={clientType === t.id} onChange={() => { setClientType(t.id); setKind(t.kind); }} className="mt-1" />
-                <span><span className="block font-semibold">{t.label}</span><span className="block text-xs text-muted">{t.hint}</span></span>
+                <span className="font-semibold">{t.label}</span>
               </label>
             ))}
           </div>
