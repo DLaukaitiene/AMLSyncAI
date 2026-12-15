@@ -57,7 +57,7 @@ The Review Queue lists clients whose periodic review is overdue. The Upcoming Ti
     summary: "Individuals, companies, trusts, partnerships and other organisations.",
     body: `1. Go to All Clients → Add Client.
 2. Answer the first question: is client identity verification needed?
-   - Yes: enter only the name and email. The client fills in the rest, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
+   - Yes: enter only the name and email; the client gets a verification link. The client fills in the rest, uploads documents and verifies their identity. Reminders go out on day 1, 3 and 7.
    - No: fill in the details yourself (for example, you met the client and checked their ID, or they have no email).
 3. Under Client details, choose Individual or sole trader, or Company or other organisation (this also covers partnerships, trusts, associations and foundations).
 4. Click Create client. The client is screened at once and a risk rating is calculated.
