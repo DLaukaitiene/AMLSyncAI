@@ -60,16 +60,19 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
 
   // Clear the cash one with a reason
   const cashRow = rows.filter({ hasText: "€4,000" });
-  await cashRow.getByText("Review", { exact: true }).click();
+  await cashRow.getByRole("link", { name: "Review", exact: true }).click();
+  if ((await p.getByTestId("transaction").count()) !== 1) throw new Error("✘ review should show only that transaction");
   await cashRow.getByRole("radio", { name: /mark as reviewed/ }).check();
   await cashRow.getByLabel("Reason *").fill("Reservation fee, receipt issued, cash below the €10,000 EU limit and client identified");
   await cashRow.getByRole("button", { name: "Record decision" }).click();
   await p.getByTestId("transaction").filter({ hasText: "€4,000" }).getByText("Reviewed", { exact: true }).waitFor();
   log("reviewing needs a reason; transaction marked Reviewed");
 
+  await p.getByRole("link", { name: "← All transactions" }).click();
+  if ((await p.getByTestId("transaction").count()) < 2) throw new Error("✘ list not shown after the review");
   // Escalate the crypto one to the Compliance Officer
   const cryptoRow = p.getByTestId("transaction").filter({ hasText: "€20,000" });
-  await cryptoRow.getByText("Review", { exact: true }).click();
+  await cryptoRow.getByRole("link", { name: "Review", exact: true }).click();
   await cryptoRow.getByRole("radio", { name: /report to the Compliance Officer/ }).check();
   await cryptoRow.getByLabel("Reason *").fill("Crypto from a third party in North Korea, buyer could not explain the source");
   await cryptoRow.getByRole("button", { name: "Record decision" }).click();

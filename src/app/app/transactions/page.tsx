@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { FilterForm } from "@/components/filter-form";
 import { matches } from "@/lib/search";
 import Link from "next/link";
@@ -34,7 +35,7 @@ const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string }> }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const asked = sp.status === "flagged" || sp.status === "pending" ? "review" : sp.status ?? ""; // old links
@@ -44,23 +45,29 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   if (sp.batch && !/^[0-9a-f-]{36}$/i.test(sp.batch)) sp.batch = undefined;
   const rule = (RULE_IDS as string[]).includes(sp.rule ?? "") ? sp.rule! : "";
   const severity = ["high", "medium", "low"].includes(sp.severity ?? "") ? sp.severity! : "";
+  const focus = sp.review && /^[0-9a-f-]{36}$/i.test(sp.review) ? sp.review : null; // "Review" opens this transaction alone
   const r = s.user.roles;
   const data = await withTenant(s.firm.id, async (tx) => {
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { txCashThresholdEUR: true, txHighValueThresholdEUR: true, txRulesOff: true } });
     const parties = (await tx.party.findMany({ select: { id: true, displayName: true } })).filter((p) => matches(p.displayName, q ?? "")); // any case, accents ignored
-    const all = await tx.transaction.findMany({
-      where: {
+    const where = {
         AND: [status === "review" ? NEEDS_REVIEW_WHERE : status === "clear" ? { OR: [{ monitorStatus: "clear" }, { monitorStatus: "pending", flags: { equals: [] } }] } : status !== "all" ? { monitorStatus: status } : {}],
         ...(sp.client ? { customerId: sp.client } : {}),
         ...(sp.batch ? { importBatchId: sp.batch } : {}),
         ...(rule || severity ? { flags: { array_contains: [{ ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) }] } } : {}),
-        ...(q ? { OR: [{ customerId: { in: parties.map((p) => p.id) } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
-      },
-      orderBy: { date: "desc" }, take: 300, include: { deal: { select: { id: true, details: true, priceEUR: true, expectedFrom: true, expectedTo: true, ongoing: true } } },
-    });
-    // Flagged first, then newest.
-    const rank = (x: { monitorStatus: string; flags: unknown }) => (x.monitorStatus === "flagged" ? 2 : x.monitorStatus === "pending" && normalizeFlags(x.flags).length ? 1 : 0);
-    all.sort((a, b) => rank(b) - rank(a));
+        ...(q ? { OR: [{ customerId: { in: parties.map((p) => p.id) } }, { description: { contains: q, mode: "insensitive" as const } }] } : {}),
+    } satisfies Prisma.TransactionWhereInput;
+    const include = { deal: { select: { id: true, details: true, priceEUR: true, expectedFrom: true, expectedTo: true, ongoing: true } } };
+    // Reported internally (report still open) and needs-review come first whatever their date, then the newest.
+    const top = focus
+      ? await tx.transaction.findMany({ where: { id: focus }, include })
+      : await tx.transaction.findMany({ where: { AND: [where, { OR: [{ monitorStatus: "investigated" }, NEEDS_REVIEW_WHERE] }] }, orderBy: { date: "desc" }, take: 500, include });
+    const rest = focus ? [] : await tx.transaction.findMany({ where: { AND: [where, { id: { notIn: top.map((t) => t.id) } }] }, orderBy: { date: "desc" }, take: 300, include });
+    const caseIds = [...new Set(top.map((t) => t.caseId).filter((c): c is string => !!c))];
+    const openCases = new Set(caseIds.length ? (await tx.case.findMany({ where: { id: { in: caseIds }, status: { notIn: ["resolved", "closed"] } }, select: { id: true } })).map((c) => c.id) : []);
+    const rank = (x: { monitorStatus: string; flags: unknown; caseId: string | null }) =>
+      x.monitorStatus === "investigated" ? (x.caseId && openCases.has(x.caseId) ? 3 : 0) : x.monitorStatus === "flagged" ? 2 : x.monitorStatus === "pending" && normalizeFlags(x.flags).length ? 1 : 0;
+    const all = [...top, ...rest].sort((a, b) => rank(b) - rank(a) || b.date.getTime() - a.date.getTime());
     const sums = await tx.transaction.aggregate({ _sum: { amountEUR: true }, _count: true });
     const counts = { review: await tx.transaction.count({ where: NEEDS_REVIEW_WHERE }), cleared: await tx.transaction.count({ where: { monitorStatus: { in: ["cleared", "investigated"] } } }) };
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
@@ -98,7 +105,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-0.5">
                     <p>
-                      {edit && <input type="checkbox" name="ids" value={t.id} form="combine" aria-label={`Tick to combine: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 align-middle" />}
+                      {edit && !focus && <input type="checkbox" name="ids" value={t.id} form="combine" aria-label={`Tick to combine: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 align-middle" />}
                       <span className="font-semibold">{eur(amount)}</span>{" "}
                       <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
                     </p>
@@ -141,9 +148,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 )}
                 {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
                 {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Open the report</Link>}
-                {edit && t.monitorStatus !== "investigated" && (
-                  <details className="mt-2">
-                    <summary className="inline-flex cursor-pointer rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</summary>
+                {edit && t.monitorStatus !== "investigated" && !focus && (
+                  <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</Link>
+                )}
+                {edit && t.monitorStatus !== "investigated" && focus === t.id && (
+                  <div className="mt-3">
                     <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
                       {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
                       <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
@@ -168,13 +177,21 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       </div>
                       <Submit variant="secondary">Record decision</Submit>
                     </ActionForm>
-                  </details>
+                  </div>
                 )}
               </li>
             );
   };
-  const reported = data.all.filter((t) => t.monitorStatus === "investigated");
-  const main = data.all.filter((t) => t.monitorStatus !== "investigated");
+  if (focus) {
+    const back = qs(status);
+    return (
+      <div className="space-y-6">
+        <Link href={back} className="text-sm text-accent underline">← All transactions</Link>
+        <PageTitle className="text-3xl">Review transaction</PageTitle>
+        {data.all.length ? <ul className="max-w-3xl space-y-2">{data.all.map(renderRow)}</ul> : <p className="text-sm text-muted">This transaction was not found.</p>}
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -249,13 +266,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <span className="text-muted">Tick two or more transactions of the same client that belong to one deal. Only linked transactions count together for the limits.</span>
             </ActionForm>
           )}
-          {main.length > 0 && <ul className="space-y-2">{main.map(renderRow)}</ul>}
-          {reported.length > 0 && (
-            <section className="space-y-2" data-testid="reported">
-              <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">Internally Reported</h2>
-              <ul className="space-y-2">{reported.map(renderRow)}</ul>
-            </section>
-          )}
+          <ul className="space-y-2">{data.all.map(renderRow)}</ul>
         </>
       )}
 
