@@ -81,6 +81,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           )}
           <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The secure link is sent here." />
           {kind === "NATURAL" && <Field label="Phone" name={n("phone")} />}
+          {chooser && <Field label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
         </div>
       ) : kind === "NATURAL" ? (
         <div className="grid gap-4 sm:grid-cols-2">
