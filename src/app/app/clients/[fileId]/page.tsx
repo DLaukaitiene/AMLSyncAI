@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toIsoDate } from "@/lib/rules/dates";
 import { RISK_FLAGS } from "@/lib/cdd/risk-flags";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/server/session";
@@ -156,10 +157,18 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     discrepancy: "Resolve it", identification: "Add the details",
   };
   const proposed = Object.keys((d.clientProposed as Record<string, string> | undefined) ?? {});
-  const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean }[] = decided ? [] : [
+  // A secure link is out: the client gives these themselves, so show one "waiting" card instead of asking the firm to do them.
+  const BY_CLIENT = new Set(["identity", "identification", "purpose", "beneficial-owners"]);
+  const linkOut = !decided && activeLink && activeLink.expiresAt > new Date() ? activeLink : null;
+  const waitingFor = linkOut ? items.filter((i) => BY_CLIENT.has(i.id)) : [];
+  const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean; waiting?: boolean }[] = decided ? [] : [
+    ...(linkOut && waitingFor.length ? [{
+      id: "waiting-link", waiting: true, href: goTo("documents"), button: "See the link",
+      text: `Waiting for the client. A secure link was sent${linkOut.sentTo ? ` to ${linkOut.sentTo}` : ""} on ${toIsoDate(linkOut.createdAt)}${linkOut.status === "OPENED" ? " and opened" : ""}. They will ${[waitingFor.some((i) => i.id === "identity" || i.id === "identification") && "verify their identity", waitingFor.some((i) => i.id === "purpose") && "give the purpose of the relationship", waitingFor.some((i) => i.id === "beneficial-owners") && "list the owners"].filter(Boolean).join(", ")}. The link expires on ${toIsoDate(linkOut.expiresAt)}.`,
+    }] : []),
     ...(d.declaredSanctions ? [{ id: "declared-sanctions", text: "The client declared a link to sanctions. Check it before going further.", href: goTo("client-data"), button: "See what they said", urgent: true }] : []),
     ...(proposed.length ? [{ id: "client-proposed", text: `The client gave ${proposed.length === 1 ? "a different value" : `${proposed.length} different values`} in the secure link. Choose which to keep.`, href: goTo("client-data"), button: "Choose" }] : []),
-    ...items.map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
+    ...items.filter((i) => !waitingFor.includes(i)).map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
   ];
   const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
   if (refreshSoon) onOverview.add("refresh");
@@ -272,7 +281,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {todo.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {todo.map((t) => (
-                  <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
+                  <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.waiting ? "border-accent bg-accent/10" : t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
                     <p>{t.text}</p>
                     {t.href && <Link href={t.href} className="self-start rounded-full border border-current px-3 py-1 font-semibold hover:opacity-80">{t.button}</Link>}
                   </li>
