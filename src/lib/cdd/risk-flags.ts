@@ -132,7 +132,7 @@ export const RISK_FLAGS: RiskFlag[] = [
   },
   {
     id: "very-wealthy", group: "product", appliesTo: "both", points: 5, forcesHigh: true, article: "Art. 34",
-    label: "Very wealthy client (personalised wealth services)",
+    label: "Ultra wealthy client (personalised wealth services)",
     help: "A relationship involving at least EUR 5 million in assets handled through personalised services, for a client with at least EUR 50 million in total assets. Enhanced due diligence applies. Only relevant if you provide wealth management.",
   },
   {
