@@ -144,6 +144,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const decided = cf.file.status !== "OPEN";
   const entityOptions = [...cf.tree.parties.values()].filter((p) => p.kind !== "NATURAL");
   const pending = cf.screening.filter((x) => x.decision === "PENDING");
+  // People with a possible or confirmed screening match: their identity check is worth sending even when the register is enough.
+  const matchedParties = new Set(cf.screening.filter((x) => x.decision === "PENDING" || x.decision === "TRUE_MATCH").map((x) => x.partyId));
   const decidedHits = cf.screening.filter((x) => x.decision === "TRUE_MATCH" || x.decision === "FALSE_POSITIVE");
   const latestChecks = new Map<string, (typeof cf.screening)[number]>();
   for (const x of cf.screening) if (!latestChecks.has(`${x.partyId}:${x.listName}`)) latestChecks.set(`${x.partyId}:${x.listName}`, x);
@@ -773,7 +775,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </span>
               <span className="flex items-center gap-2">
                 {c.done ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Done</span> : <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Needed</span>}
-                {!c.done && edit && diditEnabled() && c.kind === "NATURAL" && c.partyId !== cf.party.id && (c.required.level === "full" || c.required.level === "reasonable") && (
+                {edit && diditEnabled() && c.kind === "NATURAL" && c.partyId !== cf.party.id && !c.evidence.identityVerified && (c.required.level === "full" ? !c.done : matchedParties.has(c.partyId)) && (
                   <ActionButton action={diditIdvAction.bind(null, fileId, c.partyId)}>{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>
                 )}
               </span>
