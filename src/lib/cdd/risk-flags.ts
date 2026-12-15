@@ -142,7 +142,7 @@ export const RISK_FLAGS: RiskFlag[] = [
     id: "cash-over-limit", group: "product", appliesTo: "both", article: "Art. 80",
     block: "Cash transactions above the legal limit can't be accepted. The limit is the one in your Country Profile, and it includes linked transactions that add up past it. Ask for a bank transfer instead, then untick this.",
     label: "Wants to pay cash above the legal limit",
-    help: "The client wants to pay in cash above the legal limit (your country's limit; the EU maximum is EUR 10,000), in one go or in linked transactions. Recorded cash transactions are also checked automatically.",
+    help: "The client wants to pay in cash above the legal limit (your country's limit; the EU maximum is EUR 10,000), in one go or in linked transactions.",
   },
   {
     id: "anonymous-prepaid-cards", group: "product", appliesTo: "both", article: "Art. 79",
