@@ -260,6 +260,15 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <h2 className="font-semibold">{decided ? "Nothing to do" : todo.length ? "What to do next" : "Ready to decide"}</h2>
             {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client with the buttons at the top.</p>}
             {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}{cf.file.retentionUntil ? ` Records are deleted after ${cf.file.retentionUntil.toISOString().slice(0, 10)}.` : ""}</p>}
+            {cf.file.source === "back-book" && cf.file.status === "OPEN" && (() => {
+              const gaps = ((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label);
+              return (
+                <div className="rounded-2xl border border-border p-4 text-sm" data-testid="import-gaps">
+                  <p className="font-semibold">Imported existing client: missing at import</p>
+                  {gaps.length ? <ul className="ml-5 mt-1 list-disc space-y-0.5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul> : <p className="text-muted">Nothing was missing. Review the file and accept the client.</p>}
+                </div>
+              );
+            })()}
             {todo.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {todo.map((t) => (
