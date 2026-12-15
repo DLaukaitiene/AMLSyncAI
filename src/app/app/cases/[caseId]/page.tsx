@@ -77,10 +77,12 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         <ul className="text-muted">
           {(content.log ?? []).map((l, i) => <li key={i}>{l.at.slice(0, 16).replace("T", " ")} · {users.get(l.by) ?? "—"} · {l.action}{l.text ? `: ${l.text}` : ""}</li>)}
         </ul>
-        <ActionForm action={noteAction.bind(null, caseId)} className="flex items-end gap-2">
-          <div className="flex-1"><Field label="Add a note" name="text" /></div>
-          <Submit variant="secondary">Add</Submit>
-        </ActionForm>
+        {c.type !== "INTERNAL_SUSPICION" && (
+          <ActionForm action={noteAction.bind(null, caseId)} className="flex items-end gap-2">
+            <div className="flex-1"><Field label="Add a note" name="text" /></div>
+            <Submit variant="secondary">Add</Submit>
+          </ActionForm>
+        )}
       </section>
 
       {c.type === "INTERNAL_SUSPICION" && c.status === "open" && (

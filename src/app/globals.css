@@ -86,3 +86,8 @@ input[type="file"]::file-selector-button {
 input[type="file"]::file-selector-button:hover {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
+
+/* One-line forms (input + button in a row): the success or error message goes on its own line below, full width. */
+form.flex:not(.flex-col):has(> [role="alert"], > [role="status"]) { flex-wrap: wrap; }
+form.flex:not(.flex-col) > [role="alert"],
+form.flex:not(.flex-col) > [role="status"] { order: 99; flex-basis: 100%; }
