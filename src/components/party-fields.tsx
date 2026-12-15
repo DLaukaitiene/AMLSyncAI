@@ -35,7 +35,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
   const quick = askLink && viaLink === "yes";
   const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} />;
   const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]["id"]>("individual");
-  if (askLink && !viaLink) return <div className="space-y-4">{question}</div>;
+  const answered = !askLink || !!viaLink;
   const n = (k: string) => prefix + k;
   return (
     <div className="space-y-4">
@@ -66,7 +66,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
         </div>
       )}
       {!allowLegal && !chooser && <input type="hidden" name={n("kind")} value="NATURAL" />}
-      {quick ? (
+      {!answered ? null : quick ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {kind === "NATURAL" ? (
             <>
@@ -120,8 +120,8 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           {chooser && <Field label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
         </div>
       )}
-      <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />
-      {chooser && !quick && (
+      {answered && <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />}
+      {chooser && answered && !quick && (
         <>
           <NotesField name={n("notes")} />
           <ManualRiskRating allowed={canOverrideRisk} />
