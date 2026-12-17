@@ -170,7 +170,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     }] : []),
     ...(d.declaredSanctions ? [{ id: "declared-sanctions", text: "The client declared a link to sanctions. Check it before going further.", href: goTo("client-data"), button: "See what they said", urgent: true }] : []),
     ...(proposed.length ? [{ id: "client-proposed", text: `The client gave ${proposed.length === 1 ? "a different value" : `${proposed.length} different values`} in the secure link. Choose which to keep.`, href: goTo("client-data"), button: "Choose" }] : []),
-    ...items.filter((i) => !waitingFor.includes(i)).map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
+    // Identity is never a to-do on the Overview: it is done when the client is added or through the secure link,
+    // and the Compliance tab shows its status [17 Dec 2026, asked repeatedly].
+    ...items.filter((i) => !waitingFor.includes(i) && i.id !== "identity").map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
   ];
   const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
   if (refreshSoon) onOverview.add("refresh");
