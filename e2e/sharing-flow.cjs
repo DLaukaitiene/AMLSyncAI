@@ -42,10 +42,10 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await submit(a, "Upload", "Uploaded.");
 
   const share = async (c, expect) => {
-    await a.goto(fileUrl + "?tab=documents#documents");
+    await a.goto(fileUrl);
+    await a.getByTestId("more-actions").locator("summary").click();
+    await a.getByRole("link", { name: "Share with another firm" }).click();
     const box = a.getByTestId("share-file");
-    await a.waitForLoadState("networkidle"); await box.locator(":scope > summary").click();
-    if (!(await box.evaluate((e) => e.open))) await box.locator(":scope > summary").click();
     await box.getByLabel("Their firm code").fill(c);
     await box.locator("select[name=legalBasis]").selectOption("consent");
     await box.getByLabel("Note to the other firm").fill("Client moves to you from January");
@@ -73,7 +73,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await r.getByRole("heading", { name: "Perkeliama UAB" }).waitFor();
   await r.getByTestId("received-from").getByText(/Received from Siuntėjai UAB/).waitFor();
   const importedUrl = r.url().split("?")[0];
-  await r.goto(importedUrl + "?tab=documents#documents");
+  await r.goto(importedUrl + "?tab=details");
   await r.getByText("extract.png").first().waitFor();
   const res = await r.request.get(BASE + (await r.getByRole("link", { name: "extract.png" }).getAttribute("href")));
   if (!Buffer.from(await res.body()).equals(PNG)) throw new Error("✘ document differs after sharing");

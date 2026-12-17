@@ -23,13 +23,13 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("full due diligence: can't accept without verification and purpose");
 
-  await tab(p, "compliance");
-  await p.getByText("Record as identification only").click();
+  await p.getByTestId("more-actions").locator("summary").click();
+  await p.getByRole("link", { name: "Record as identification only" }).click();
   await p.locator("select[name=scopeReason]").selectOption("litigation-only");
   await p.locator("input[name=scopeNote]").fill("Defence in a civil court case");
   await p.getByRole("button", { name: "Record as identification only", exact: true }).click();
   await p.getByText("Identification only", { exact: true }).first().waitFor();
-  await tab(p, "overview");
+  await p.getByRole("link", { name: "Close" }).click();
   await submit(p, "Accept client", /Accepted/);
   log("identification only (court proceedings): accepted after identification and screening, no verification needed");
 

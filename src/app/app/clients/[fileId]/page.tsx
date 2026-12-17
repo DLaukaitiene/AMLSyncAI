@@ -93,19 +93,22 @@ const TABS = [
   { id: "transactions", label: "Transactions" },
 ] as const;
 /** Old tab links (verification, screening, risk, documents, activity) open Compliance [15 Dec 2026]. */
-const OLD_TAB: Record<string, string> = { directors: "details", verification: "compliance", screening: "compliance", risk: "compliance", documents: "compliance", activity: "compliance", matters: "transactions" };
+const OLD_TAB: Record<string, string> = { directors: "details", verification: "compliance", screening: "compliance", risk: "compliance", documents: "details", activity: "compliance", matters: "transactions" };
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
-  // Directors and owners live in Client details; scope of due diligence in Compliance [17 Dec 2026].
-  "client-data": ["details"], scope: ["compliance"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["details"], documents: ["compliance"], ownership: ["details"],
+  // Directors, owners and files live in Client details. Secure link, sharing and scope are pop-ups [17 Dec 2026].
+  "client-data": ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["details"], files: ["details"], ownership: ["details"],
   checks: ["details"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
-export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string }> }) {
+export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string; dialog?: string }> }) {
   const { fileId } = await params;
   const sp = await searchParams;
   const wantedTab = sp.tab ? OLD_TAB[sp.tab] ?? sp.tab : undefined;
   const decide = sp.decide === "accept" || sp.decide === "refuse" ? sp.decide : null;
+  // Secure link, sharing and scope open as pop-ups from the buttons next to the name [17 Dec 2026].
+  // Old "?tab=documents" links open the secure link pop-up over Client details (where the files are).
+  const dialog = sp.dialog === "link" || sp.dialog === "share" || sp.dialog === "scope" ? sp.dialog : sp.tab === "documents" ? "link" : null;
   const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
   // Overview: only what needs doing. Accept / Refuse are buttons next to the name that open a pop-up.
   // Every form lives in its tab [15 Dec 2026].
@@ -164,7 +167,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     unscreened: "screening", screening: "screening", sanctions: "screening", edd: "edd", "senior-approval": "edd", "pep-approval": "edd", discrepancy: "identity",
   };
   // Each part of the file lives in a tab: the to-do box and the tiles link straight to it.
-  const TAB_OF: Record<string, string> = { identity: cf.party.kind === "NATURAL" ? "compliance" : "details", "client-data": "details", ownership: "details", checks: "details", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "compliance" };
+  const TAB_OF: Record<string, string> = { identity: cf.party.kind === "NATURAL" ? "compliance" : "details", "client-data": "details", ownership: "details", checks: "details", screening: "compliance", risk: "compliance", edd: "compliance", files: "details" };
   const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
   const BUTTON: Record<string, string> = {
     identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
@@ -178,7 +181,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const waitingFor = linkOut ? items.filter((i) => BY_CLIENT.has(i.id)) : [];
   const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean; waiting?: boolean }[] = decided ? [] : [
     ...(linkOut && waitingFor.length ? [{
-      id: "waiting-link", waiting: true, href: goTo("documents"), button: "See the link",
+      id: "waiting-link", waiting: true, href: `/app/clients/${fileId}?dialog=link`, button: "See the link",
       text: `Waiting for the client. A secure link was sent${linkOut.sentTo ? ` to ${linkOut.sentTo}` : ""} on ${toIsoDate(linkOut.createdAt)}${linkOut.status === "OPENED" ? " and opened" : ""}. They will ${[waitingFor.some((i) => i.id === "identity" || i.id === "identification") && "verify their identity", waitingFor.some((i) => i.id === "purpose") && "give the purpose of the relationship", waitingFor.some((i) => i.id === "beneficial-owners") && "list the owners"].filter(Boolean).join(", ")}. The link expires on ${toIsoDate(linkOut.expiresAt)}.`,
     }] : []),
     ...(d.declaredSanctions ? [{ id: "declared-sanctions", text: "The client declared a link to sanctions. Check it before going further.", href: goTo("client-data"), button: "See what they said", urgent: true }] : []),
@@ -208,18 +211,32 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {lastRisk?.overrideReason ? <span className="text-muted">(calculated {lastRisk.calculated}, overridden)</span> : null}
           </p>
         </div>
-        {((edit && !activeLink) || canDecide) && (
-          <nav aria-label="Actions" className="flex flex-wrap gap-2 text-sm" data-testid="action-strip">
-            {edit && !activeLink && <Link href={`/app/clients/${fileId}?tab=compliance#documents`} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">Send secure link</Link>}
-            {canDecide && <Link href={`${here}decide=accept`} scroll={false} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Accept client</Link>}
-            {canDecide && <Link href={`${here}decide=refuse`} scroll={false} className="rounded-full border border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950">Refuse client</Link>}
-          </nav>
-        )}
+        {(() => {
+          const canShare = can(r, "approve.compliance");
+          const canScope = cf.file.scope === "identification-only" ? can(r, "client.edit") : !decided && can(r, "gate.override");
+          if (!edit && !canDecide && !canShare && !canScope) return null;
+          return (
+            <nav aria-label="Actions" className="flex flex-wrap items-start gap-2 text-sm" data-testid="action-strip">
+              {edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">{activeLink ? "Secure link sent" : "Send secure link"}</Link>}
+              {canDecide && <Link href={`${here}decide=accept`} scroll={false} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Accept client</Link>}
+              {canDecide && <Link href={`${here}decide=refuse`} scroll={false} className="rounded-full border border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950">Refuse client</Link>}
+              {(canShare || canScope) && (
+                <details className="relative" data-testid="more-actions">
+                  <summary className="cursor-pointer list-none rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">More ▾</summary>
+                  <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-border bg-background p-1 shadow-xl">
+                    {canShare && <Link href={`${here}dialog=share`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">Share with another firm</Link>}
+                    {canScope && <Link href={`${here}dialog=scope`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">{cf.file.scope === "identification-only" ? "Switch to full due diligence" : "Record as identification only"}</Link>}
+                  </div>
+                </details>
+              )}
+            </nav>
+          );
+        })()}
       </div>
 
       {sp.mail === "failed" && (
         <p role="alert" className="max-w-3xl rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="mail-failed">
-          Client added, but the email with the secure link couldn&apos;t be sent. Try again in a few minutes from <Link href={`/app/clients/${fileId}?tab=compliance#documents`} className="font-semibold underline">Compliance → Send secure link</Link>.
+          Client added, but the email with the secure link couldn&apos;t be sent. Try again in a few minutes: <Link href={`${here}dialog=link`} scroll={false} className="font-semibold underline">Send secure link</Link>.
         </p>
       )}
       {decided && (() => {
@@ -906,13 +923,35 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </Card>
       )}
 
-      <Card title="Secure link" id="documents" hide={!show("documents")}>
-        <div className={`grid gap-6 ${documents.length ? "lg:grid-cols-2" : ""}`}>
-          <div className="space-y-3 text-sm">
-            <div>
-              <h3 className="sr-only">Secure link</h3>
-              <p className="text-muted">We email the client a private link. There they fill in their details, upload their documents and check their ID themselves. What they send appears in this file.</p>
+      {documents.length > 0 && (
+      <Card title="Files" id="files" hide={!show("files")}>
+          <div className="space-y-2 text-sm">
+              <ul>
+                {documents.map((doc) => (
+                  <li key={doc.id}>
+                    {DOCUMENT_KINDS[doc.kind] ?? doc.kind}:{" "}
+                    {doc.malwareScan === "clean" ? (
+                      <a className="text-accent underline" href={`/api/files/${doc.id}`}>{doc.fileName}</a>
+                    ) : (
+                      <span>{doc.fileName} <span className="text-muted">({doc.malwareScan === "quarantined" ? "blocked by malware scan" : "waiting for malware scan"})</span></span>
+                    )}
+                    <span className="text-muted"> · {doc.uploadedBy.startsWith("portal") ? "from client" : "staff"} · {doc.uploadedAt.toISOString().slice(0, 10)}</span>
+                  </li>
+                ))}
+              </ul>
+          </div>
+      </Card>
+      )}
+
+      {dialog === "link" && (
+        <div role="dialog" aria-modal="true" aria-labelledby="link-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="link-dialog">
+          <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="link-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Secure link for the client</h2>
+              <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
             </div>
+            <div className="space-y-3 text-sm">
+              <p className="text-muted">We email the client a private link. There they fill in their details, upload their documents and check their ID themselves. What they send appears in this file.</p>
             {links.length > 0 && (() => {
               const l = links[0];
               const live = (l.status === "SENT" || l.status === "OPENED") && l.expiresAt > new Date();
@@ -934,32 +973,19 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <Submit variant="secondary">Send link</Submit>
               </ActionForm>
             )}
+            </div>
           </div>
-          {documents.length > 0 && (
-          <div className="space-y-2 text-sm">
-            <h3 className="font-semibold">Files</h3>
-            {documents.length ? (
-              <ul>
-                {documents.map((doc) => (
-                  <li key={doc.id}>
-                    {DOCUMENT_KINDS[doc.kind] ?? doc.kind}:{" "}
-                    {doc.malwareScan === "clean" ? (
-                      <a className="text-accent underline" href={`/api/files/${doc.id}`}>{doc.fileName}</a>
-                    ) : (
-                      <span>{doc.fileName} <span className="text-muted">({doc.malwareScan === "quarantined" ? "blocked by malware scan" : "waiting for malware scan"})</span></span>
-                    )}
-                    <span className="text-muted"> · {doc.uploadedBy.startsWith("portal") ? "from client" : "staff"} · {doc.uploadedAt.toISOString().slice(0, 10)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          )}
         </div>
-        {can(r, "approve.compliance") && (
-          <details className="mt-4 rounded border border-border p-3" data-testid="share-file">
-            <summary className="cursor-pointer text-sm font-medium">Share with another firm</summary>
-            <div className="mt-3 space-y-2 text-sm">
+      )}
+      {dialog === "share" && (
+        <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="share-file">
+          <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="share-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Share with another firm</h2>
+              <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
+            </div>
+            {can(r, "approve.compliance") && (
+            <div className="space-y-2 text-sm">
               <div className="flex items-start gap-2 text-muted"><p>Ask the other firm for its firm code (Clients → Shared Files).</p><Help>Sends a copy of this client&apos;s data, ownership structure, check summary and documents to another firm that uses AMLSync App. Nothing is shared until they import it, and you can withdraw it until then. Never share a file when the client is under an internal suspicion report: that could tip them off.</Help></div>
               <ActionForm action={shareClientAction.bind(null, fileId)}>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -973,43 +999,50 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <Submit variant="secondary">Send the file</Submit>
               </ActionForm>
             </div>
-          </details>
-        )}
-      </Card>
-
-      <Card title="Scope of due diligence" id="scope" hide={!show("scope")}>
-        {cf.file.scope === "identification-only" ? (
-          <p className="text-sm">
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Identification only</span>{" "}
-            {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply.
-          </p>
-        ) : (
-          <p className="text-sm text-muted">Full due diligence.</p>
-        )}
-        {cf.file.scope === "identification-only" && can(r, "client.edit") && (
-          <ActionForm action={setScopeAction.bind(null, fileId)}>
-            <input type="hidden" name="scope" value="full" />
-            <Submit variant="secondary">Switch to full due diligence</Submit>
-          </ActionForm>
-        )}
-        {cf.file.scope !== "identification-only" && !decided && can(r, "gate.override") && (
-          <details className="rounded border border-border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Record as identification only</summary>
-            <ActionForm action={setScopeAction.bind(null, fileId)} className="mt-3 space-y-3">
-              <input type="hidden" name="scope" value="identification-only" />
-              <Field label="Why the service is outside the scope of the AML rules" name="scopeReason" required>
-                <select name="scopeReason" defaultValue="" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Reason">
-                  <option value="" disabled>Choose…</option>
-                  {scopeReasonsFor(s.firm.sectors ?? []).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select>
-              </Field>
-              <Field label="Details" name="scopeNote" hint="Required for “Other”. Recorded in the file." />
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="oneOff" className="mt-1" /> <span>For the one-off transaction reason: this is a single occasional transaction, and we have no ongoing relationship with this client.</span></label>
-              <Submit variant="secondary">Record as identification only</Submit>
+            )}
+          </div>
+        </div>
+      )}
+      {dialog === "scope" && (
+        <div role="dialog" aria-modal="true" aria-labelledby="scope-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="scope-dialog">
+          <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="scope-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Scope of due diligence</h2>
+              <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
+            </div>
+            <div className="space-y-3">
+          {cf.file.scope === "identification-only" ? (
+            <p className="text-sm">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Identification only</span>{" "}
+              {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply.
+            </p>
+          ) : (
+            <p className="text-sm text-muted">Full due diligence.</p>
+          )}
+          {cf.file.scope === "identification-only" && can(r, "client.edit") && (
+            <ActionForm action={setScopeAction.bind(null, fileId)}>
+              <input type="hidden" name="scope" value="full" />
+              <Submit variant="secondary">Switch to full due diligence</Submit>
             </ActionForm>
-          </details>
-        )}
-      </Card>
+          )}
+          {cf.file.scope !== "identification-only" && !decided && can(r, "gate.override") && (
+            <ActionForm action={setScopeAction.bind(null, fileId)} className="space-y-3">
+                <input type="hidden" name="scope" value="identification-only" />
+                <Field label="Why the service is outside the scope of the AML rules" name="scopeReason" required>
+                  <select name="scopeReason" defaultValue="" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Reason">
+                    <option value="" disabled>Choose…</option>
+                    {scopeReasonsFor(s.firm.sectors ?? []).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </Field>
+                <Field label="Details" name="scopeNote" hint="Required for “Other”. Recorded in the file." />
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="oneOff" className="mt-1" /> <span>For the one-off transaction reason: this is a single occasional transaction, and we have no ongoing relationship with this client.</span></label>
+                <Submit variant="secondary">Record as identification only</Submit>
+              </ActionForm>
+          )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {canDecide && decide && (
         <div role="dialog" aria-modal="true" aria-labelledby="decide-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="decision">
