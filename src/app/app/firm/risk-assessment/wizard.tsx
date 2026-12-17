@@ -26,7 +26,7 @@ function WhyPanel({ title, text, onClose }: { title: string; text: string; onClo
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/30" onClick={onClose} />
       <aside className="relative h-full w-full max-w-md space-y-3 overflow-y-auto bg-background p-5 text-sm shadow-[var(--shadow)]">
-        <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2><button ref={ref} type="button" onClick={onClose} className="rounded-full border border-border px-3 py-1 text-xs">Close</button></div>
+        <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2><button ref={ref} type="button" onClick={onClose} className="rounded-full px-2 text-2xl leading-none text-muted hover:text-foreground" aria-label="Close">×</button></div>
         <p>{text}</p>
       </aside>
     </div>

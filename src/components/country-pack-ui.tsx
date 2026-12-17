@@ -47,7 +47,7 @@ export function SourceChips({ f, national }: { f: ChipField; national: string })
           <aside className="relative h-full w-full max-w-md space-y-4 overflow-y-auto bg-background p-5 text-sm shadow-[var(--shadow)]">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-lg font-semibold">{f.title}</h2>
-              <button ref={closeRef} type="button" onClick={() => { setOpen(false); opener.current?.focus(); }} className="rounded-full border border-border px-3 py-1 text-xs">Close</button>
+              <button ref={closeRef} type="button" onClick={() => { setOpen(false); opener.current?.focus(); }} className="rounded-full px-2 text-2xl leading-none text-muted hover:text-foreground" aria-label="Close">×</button>
             </div>
             <p className="font-medium">{f.display}</p>
             <p className="text-muted">{f.summary}</p>

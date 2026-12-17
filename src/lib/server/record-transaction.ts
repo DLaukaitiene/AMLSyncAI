@@ -32,6 +32,13 @@ export async function recordTransaction(
   opts: { deal: string },
 ): Promise<ActionState> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date ?? "")) return { error: "Enter the date.", fieldErrors: { date: ["YYYY-MM-DD"] } };
+  // Manual entry [17 Dec 2026]: money in or out and a reference are required; the IBAN gives the country.
+  if (o.direction !== "in" && o.direction !== "out") return { error: "Choose whether the money was received or paid out.", fieldErrors: { direction: ["Required."] } };
+  if (!String(o.description ?? "").trim()) return { error: "Enter the reference or a description.", fieldErrors: { description: ["Required."] } };
+  if (o.thirdPartyPayer === "on" && !String(o.counterpartyName ?? "").trim()) return { error: "Enter who paid or received the money.", fieldErrors: { counterpartyName: ["Required."] } };
+  const iban = String(o.iban ?? "").replace(/\s+/g, "").toUpperCase();
+  if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(iban)) return { error: "Check the IBAN.", fieldErrors: { iban: ["e.g. LT12 1000 0111 0100 1000"] } };
+  if (iban && !o.fromCountry) o.fromCountry = iban.slice(0, 2);
   const currency = String(o.currency ?? "EUR").trim().toUpperCase() || "EUR";
   const v = validateRow({
     date: o.date!, client_code: o.customerId ?? "", amount: String(o.amountEUR ?? o.amount ?? "").trim(), currency, fx_rate: String(o.fxRate ?? ""),
@@ -86,7 +93,7 @@ export async function recordTransaction(
   }));
   const t = await tx.transaction.create({
     data: {
-      firmId: ctx.firmId, dealId, customerId, date: new Date(date), time: time || null, amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
+      firmId: ctx.firmId, dealId, customerId, date: new Date(date), time: time || null, iban: iban || null, amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
       description: v.row.description, thirdPartyPayer: v.row.thirdPartyPayer, fromCountry: v.row.fromCountry,
       originalAmount: v.row.originalAmount, originalCurrency: currency, fxRate: currency === "EUR" ? null : v.row.fxRate,
       direction: v.row.direction, counterpartyName: v.row.counterpartyName, externalId: v.row.externalId,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FilePicker } from "@/components/file-picker";
 import { ArrowLeftRight, Link2, Paperclip } from "lucide-react";
 import { LinkSelectBar } from "@/components/link-select-bar";
-import { LogClientLink, type LinkableTx, type PlannedDeal } from "@/components/log-client-link";
+import { LogTransactionFields, type LinkableTx, type PlannedDeal } from "@/components/log-client-link";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -166,7 +166,6 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   <div className="mt-3">
                     <ActionForm action={reviewTransactionAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-lg border border-border p-3">
                       {flags.length > 0 && <div className="rounded-lg bg-surface p-2 text-xs"><p className="mb-1 font-semibold">Why it was flagged</p>{flagList}</div>}
-                      <p className="text-xs text-muted">Does this transaction make sense for this client? If yes, mark it as reviewed. If something seems wrong, report it to the Compliance Officer. Either way, write down why.</p>
                       <fieldset className="group space-y-1">
                         <legend className="sr-only">Decision</legend>
                         {manage && t.monitorStatus !== "cleared" && <label className="flex items-center gap-2"><input type="radio" name="action" value="clear" /> Nothing suspicious: mark as reviewed</label>}
@@ -180,7 +179,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         )}
                         {!manage && t.monitorStatus !== "flagged" && <label className="flex items-center gap-2"><input type="radio" name="action" value="flag" /> Ask the Compliance Officer to look at it</label>}
                       </fieldset>
-                      <Field label="Reason" name="note" required hint="Kept in the record and the audit trail." />
+                      <Field label="Reason" name="note" required />
                       <div className="space-y-1">
                         <p className="text-sm font-medium">Supporting files <span className="font-normal text-muted">(optional)</span></p>
                         <FilePicker name="files" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" label="Add files" max={REVIEW_MAX_FILES} maxBytes={REVIEW_MAX_BYTES}
@@ -246,6 +245,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <option value="">Any severity</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
         </select>
         {sp.client && <input type="hidden" name="client" value={sp.client} />}
+        {selecting && <input type="hidden" name="select" value="1" />}
         {(q || status !== "all" || sp.client || rule || severity || sp.batch) && <Link href="/app/transactions" className="px-2 text-sm text-accent underline">Clear</Link>}
       </FilterForm>
       {edit && data.all.length > 1 && !selecting && (
@@ -255,7 +255,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       )}
       </div>
       {sp.deleted === "1" && <p role="status" className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">Transaction deleted. The deletion and your reason are kept in the audit trail.</p>}
-      {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Select the transactions of one client that belong to the same deal, then press <span className="font-semibold">Confirm</span> at the bottom.</p>}
+      {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Use the search and filters to find the transactions of one client that belong to the same deal, and tick them. Your ticks are kept while you filter. Then press <span className="font-semibold">Confirm</span> at the bottom.</p>}
       {selecting && <ActionForm id="combine" action={combineAction} className="text-sm"><LinkSelectBar cancelHref={qs(status)} /></ActionForm>}
 
       {data.all.length === 0 ? (
@@ -272,24 +272,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <div id="log" className="mt-12 w-full max-w-2xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <h2 id="log-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Log Transaction</h2>
-              <Link href={qs(status)} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
+              <Link href={qs(status)} scroll={false} className="rounded-full px-2 text-2xl leading-none text-muted hover:text-foreground" aria-label="Close">×</Link>
             </div>
               <ActionForm action={logTransactionAction} className="grid gap-4 sm:grid-cols-2">
-                <LogClientLink clients={data.clients} txs={data.linkable} planned={data.planned} defaultClient={sp.client} />
-                <div className="grid grid-cols-[1fr_8rem] gap-2"><Field label="Date" name="date" type="date" defaultValue={toIsoDate(new Date())} /><Field label="Time (optional)" name="time" type="time" /></div>
-                <Field label="Amount" name="amountEUR" type="number" inputMode="decimal" hint="Dot for decimals, e.g. 12500.00" />
-                <Field label="Currency" name="currency" defaultValue="EUR" hint="3 letters, e.g. EUR, USD" />
-                <Field label="Exchange rate (only if not EUR)" name="fxRate" inputMode="decimal" hint="Euros per 1 unit of the currency, e.g. 0.92" />
-                <SelectWithOther label="Method" name="method" defaultValue="bank-transfer" otherValue="other" options={[["bank-transfer", "Bank transfer"], ["cash", "Cash"], ["card", "Card"], ["crypto", "Crypto-assets"]]} />
-                <CountryField label="Funds come from (country)" name="fromCountry" />
-                <Field label="Description" name="description" hint="E.g. deposit for the flat at 12 Main Street" />
-                <Field label="Direction" name="direction">
-                  <select name="direction" className={sel} aria-label="Direction" defaultValue=""><option value="">—</option><option value="in">Received (in)</option><option value="out">Paid out (out)</option></select>
-                </Field>
-                <Field label="Counterparty name" name="counterpartyName" hint="Who paid or was paid, if not the client" />
-                <Field label="Your reference" name="externalId" hint="Invoice number or bank reference" />
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="thirdPartyPayer" /> Paid by someone other than the client</label>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="occasional" /> Occasional transaction (no ongoing relationship)</label>
+                <LogTransactionFields clients={data.clients} txs={data.linkable} planned={data.planned} defaultClient={sp.client} today={toIsoDate(new Date())} />
                 <div className="sm:col-span-2"><Submit>Record Transaction</Submit></div>
               </ActionForm>
           </div>
@@ -307,7 +293,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   <h2 id="linked-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Linked transactions</h2>
                   <p className="text-sm text-muted">{data.linkedClient} · {eur(received)} in {l.transactions.length} {l.transactions.length === 1 ? "transaction" : "transactions"}{l.priceEUR ? (l.ongoing ? `, usually ${eur(Number(l.priceEUR))}` : ` of ${eur(Number(l.priceEUR))}`) : ""}. {l.ongoing ? "Ongoing: grouped, not added up for the limits." : "They count together for the limits."}</p>
                 </div>
-                <Link href={close} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
+                <Link href={close} scroll={false} className="rounded-full px-2 text-2xl leading-none text-muted hover:text-foreground" aria-label="Close">×</Link>
               </div>
               <ol className="divide-y divide-border rounded-xl border border-border text-sm">
                 {l.transactions.map((t, i) => (

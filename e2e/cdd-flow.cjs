@@ -169,6 +169,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
     const f = q.getByTestId("log-dialog");
     if (!(await f.count())) await q.getByRole("link", { name: "Log Transaction" }).click();
     await f.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
+    await f.getByLabel("Received from the client").check(); await f.getByLabel("Reference or description *").fill("INV-1");
     await f.getByLabel("Date").fill(date);
     await f.getByLabel("Amount", { exact: true }).fill(String(amount));
     await f.locator("select[name=method]").selectOption(method);

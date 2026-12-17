@@ -38,6 +38,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
     const box = q.getByTestId("log-dialog");
     if (!(await box.count())) await q.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=customerId]").selectOption({ label: "Marius Pirkėjas" });
+    await box.getByLabel("Received from the client").check(); await box.getByLabel("Reference or description *").fill("INV-1");
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.getByRole("button", { name: "Record Transaction" }).click();
     return box.locator("[role=alert], [role=status]").first().innerText();
