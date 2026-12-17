@@ -1,0 +1,1 @@
+ALTER TABLE "Transaction" ADD COLUMN IF NOT EXISTS "time" VARCHAR(5);

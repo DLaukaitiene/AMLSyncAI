@@ -488,6 +488,7 @@ model Transaction {
   deal        Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
   customerId  String   @db.Uuid
   date        DateTime @db.Date
+  time        String?  @db.VarChar(5) // optional HH:MM, as entered
   amountEUR   Decimal  @db.Decimal(14, 2)
   originalAmount   Decimal? @db.Decimal(14, 2)
   originalCurrency String?  @db.Char(3)

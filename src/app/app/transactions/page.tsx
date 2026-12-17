@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FilePicker } from "@/components/file-picker";
 import { ArrowLeftRight, Link2, Paperclip } from "lucide-react";
 import { LinkSelectBar } from "@/components/link-select-bar";
+import { LogClientLink, type LinkableTx, type PlannedDeal } from "@/components/log-client-link";
 import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { can } from "@/lib/auth/permissions";
@@ -76,7 +77,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const names = new Map((await tx.party.findMany({ where: { id: { in: [...new Set(all.map((t) => t.customerId))] } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName]));
     const clientIds = [...new Set((await tx.cddFile.findMany({ select: { partyId: true } })).map((f) => f.partyId))];
     const clients = (await tx.party.findMany({ where: { id: { in: clientIds } }, select: { id: true, displayName: true } })).sort((a, b) => a.displayName.localeCompare(b.displayName));
-    const deals = await tx.deal.findMany({ orderBy: { createdAt: "desc" }, take: 200, select: { id: true, clientId: true, details: true } });
+    const linkable: LinkableTx[] = sp.log === "1"
+      ? (await tx.transaction.findMany({ orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 500, select: { id: true, customerId: true, date: true, time: true, amountEUR: true, deal: { select: { details: true } } } }))
+          .map((t) => ({ id: t.id, clientId: t.customerId, date: toIsoDate(t.date), time: t.time, amountEUR: Number(t.amountEUR), dealName: t.deal?.details || null }))
+      : [];
+    const planned: PlannedDeal[] = sp.log === "1"
+      ? (await tx.deal.findMany({ where: { expectedFrom: { not: null }, OR: [{ expectedTo: { gte: new Date(Date.now() - 365 * 86_400_000) } }, { ongoing: true }] }, select: { clientId: true, details: true, expectedFrom: true, expectedTo: true, ongoing: true } }))
+          .map((d) => ({ clientId: d.clientId, name: d.details || "deal", from: toIsoDate(d.expectedFrom!), to: d.ongoing || !d.expectedTo ? null : toIsoDate(d.expectedTo) }))
+      : [];
     const dealIds = [...new Set(all.map((t) => t.dealId).filter((d): d is string => !!d))];
     const inDeals = dealIds.length ? await tx.transaction.findMany({ where: { dealId: { in: dealIds } }, select: { id: true, dealId: true, date: true, caseId: true, monitorStatus: true } }) : [];
     const positions = dealPositions(inDeals);
@@ -90,7 +98,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const firmSectors = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } })).sectors;
     const docIds = all.flatMap((t) => t.attachments);
     const docs = new Map((docIds.length ? await tx.document.findMany({ where: { id: { in: docIds } }, select: { id: true, fileName: true, malwareScan: true } }) : []).map((d) => [d.id, d]));
-    return { reportedDeals, unreported, firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, deals, positions, clientName: new Map((await tx.party.findMany({ where: { id: { in: deals.map((d) => d.clientId) } }, select: { id: true, displayName: true } })).map((p) => [p.id, p.displayName])), files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { reportedDeals, unreported, firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, linkable, planned, positions, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -267,13 +275,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <Link href={qs(status)} scroll={false} className="rounded-full border border-border px-3 py-1 text-sm hover:border-accent" aria-label="Close">Close</Link>
             </div>
               <ActionForm action={logTransactionAction} className="grid gap-4 sm:grid-cols-2">
-                <Field label="Client" name="customerId">
-                  <select name="customerId" className={sel} aria-label="Client" defaultValue={sp.client ?? ""}><option value="" disabled>Choose…</option>{data.clients.map((c) => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select>
-                </Field>
-                <Field label="Link to (optional)" name="deal" hint="Automatic: links it to the client's transactions when it falls in their expected period.">
-                  <select name="deal" className={sel} aria-label="Link to" defaultValue="auto"><option value="auto">Automatic</option><option value="none">Don&apos;t link</option>{data.deals.map((d) => <option key={d.id} value={d.id}>{data.clientName.get(d.clientId) ?? "Client"} — {d.details || "linked transactions"}</option>)}</select>
-                </Field>
-                <Field label="Date" name="date" type="date" defaultValue={toIsoDate(new Date())} />
+                <LogClientLink clients={data.clients} txs={data.linkable} planned={data.planned} defaultClient={sp.client} />
+                <div className="grid grid-cols-[1fr_8rem] gap-2"><Field label="Date" name="date" type="date" defaultValue={toIsoDate(new Date())} /><Field label="Time (optional)" name="time" type="time" /></div>
                 <Field label="Amount" name="amountEUR" type="number" inputMode="decimal" hint="Dot for decimals, e.g. 12500.00" />
                 <Field label="Currency" name="currency" defaultValue="EUR" hint="3 letters, e.g. EUR, USD" />
                 <Field label="Exchange rate (only if not EUR)" name="fxRate" inputMode="decimal" hint="Euros per 1 unit of the currency, e.g. 0.92" />

@@ -47,12 +47,21 @@ export async function recordTransaction(
   const customerId = o.customerId ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) return { error: "Choose the client.", fieldErrors: { customerId: ["Required."] } };
   const date = o.date!;
+  const time = String(o.time ?? "").trim();
+  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "Enter the time as HH:MM.", fieldErrors: { time: ["HH:MM"] } };
 
   if (!(await tx.party.count({ where: { id: customerId } }))) return { error: "Choose the client.", fieldErrors: { customerId: ["Not found."] } };
 
   let dealId: string | null = null;
   if (opts.deal === "auto") dealId = await matchDeal(tx, customerId, date);
-  else if (opts.deal !== "none" && opts.deal) {
+  else if (opts.deal.startsWith("tx:")) {
+    // "Same deal as" another transaction of this client: join its deal, or start one with both.
+    const other = await tx.transaction.findUnique({ where: { id: opts.deal.slice(3) }, select: { id: true, customerId: true, dealId: true } });
+    if (!other) return { error: "Choose the transaction again.", fieldErrors: { deal: ["Not found."] } };
+    if (other.customerId !== customerId) return { error: "Only transactions of the same client can be linked.", fieldErrors: { deal: ["Another client."] } };
+    dealId = other.dealId ?? (await tx.deal.create({ data: { firmId: ctx.firmId, clientId: customerId, createdBy: ctx.userId } })).id;
+    if (!other.dealId) await tx.transaction.update({ where: { id: other.id }, data: { dealId } });
+  } else if (opts.deal !== "none" && opts.deal) {
     const d = await tx.deal.findUnique({ where: { id: opts.deal }, select: { id: true, clientId: true } });
     if (!d) return { error: "Choose the deal again.", fieldErrors: { deal: ["Not found."] } };
     if (d.clientId !== customerId) return { error: "This deal belongs to another client.", fieldErrors: { deal: ["Another client."] } };
@@ -77,7 +86,7 @@ export async function recordTransaction(
   }));
   const t = await tx.transaction.create({
     data: {
-      firmId: ctx.firmId, dealId, customerId, date: new Date(date), amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
+      firmId: ctx.firmId, dealId, customerId, date: new Date(date), time: time || null, amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
       description: v.row.description, thirdPartyPayer: v.row.thirdPartyPayer, fromCountry: v.row.fromCountry,
       originalAmount: v.row.originalAmount, originalCurrency: currency, fxRate: currency === "EUR" ? null : v.row.fxRate,
       direction: v.row.direction, counterpartyName: v.row.counterpartyName, externalId: v.row.externalId,
