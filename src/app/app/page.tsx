@@ -161,14 +161,12 @@ export default async function Dashboard() {
         </section>
       )}
 
-      {seeStaff && (data.sample || (data.total === 0 && !me?.sampleHintHiddenAt)) && (
-        <section className={`relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${data.sample ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950" : "border-dashed border-border pr-10"}`} data-testid="sample-data">
-          {/* Can be closed only while no sample data is loaded; it can be loaded later from Settings → Sample Data. */}
-          {!data.sample && (
-            <form action={setSampleHintAction.bind(null, true)} className="absolute right-2 top-2">
-              <button type="submit" aria-label="Close" title="Close. You can load sample data later in Settings → Sample Data." className="rounded-full p-1 text-muted hover:bg-surface hover:text-foreground" data-testid="sample-data-close"><X aria-hidden className="h-4 w-4" /></button>
-            </form>
-          )}
+      {seeStaff && !me?.sampleHintHiddenAt && (data.sample || data.total === 0) && (
+        <section className={`relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${data.sample ? "border-amber-300 bg-amber-50 pr-10 dark:border-amber-800 dark:bg-amber-950" : "border-dashed border-border pr-10"}`} data-testid="sample-data">
+          {/* Closes for this person; sample data can still be loaded or removed in Settings → Sample Data. */}
+          <form action={setSampleHintAction.bind(null, true)} className="absolute right-2 top-2">
+            <button type="submit" aria-label="Close" title={data.sample ? "Close. You can remove sample data later in Settings → Sample Data." : "Close. You can load sample data later in Settings → Sample Data."} className="rounded-full p-1 text-muted hover:bg-surface hover:text-foreground" data-testid="sample-data-close"><X aria-hidden className="h-4 w-4" /></button>
+          </form>
           <p>{data.sample ? <><strong>Sample data is loaded.</strong> The clients and cases are made up and marked &ldquo;sample&rdquo;. We recommend removing them before adding real clients.</> : <><strong>New here?</strong> Load sample data to see how the app works: made-up clients, a company with owners, and a case with transactions that raise red flags.</>}</p>
           {data.sample ? <ActionButton action={removeSampleAction}>Remove sample data</ActionButton> : <ActionButton action={loadSampleAction} variant="primary">Load sample data</ActionButton>}
         </section>

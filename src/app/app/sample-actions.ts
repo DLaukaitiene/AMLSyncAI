@@ -10,6 +10,7 @@ export async function loadSampleAction(): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
   try {
     await withTenant(s.firm.id, (tx) => loadSampleData(tx, { firmId: s.firm.id, userId: s.user.id }), { timeoutMs: 60_000 });
+    await adminDb.user.update({ where: { id: s.user.id }, data: { sampleHintHiddenAt: null } }); // show the "loaded" notice again
   } catch (e) {
     return { error: (e as Error).message };
   }
