@@ -136,7 +136,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   {t.deal && (
                     <p className="text-xs" data-testid="linked">
                       {t.monitorStatus !== "investigated" && data.reportedDeals.has(t.deal.id)
-                        ? <span className="cursor-help font-semibold text-red-600 underline decoration-dotted dark:text-red-400" title="One of the deal's transactions was reported internally" data-testid="linked-reported">Linked {data.positions.get(t.id)}</span>
+                        ? <span tabIndex={0} className="group relative cursor-default font-semibold text-red-600 underline decoration-dotted outline-none dark:text-red-400" data-testid="linked-reported">Linked {data.positions.get(t.id)}<span role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-20 mb-1 hidden w-56 rounded-lg bg-foreground px-3 py-2 text-left text-xs font-normal text-background no-underline shadow-[var(--shadow)] group-hover:block group-focus:block">One of the deal&apos;s transactions was reported internally.</span></span>
                         : <span className="font-semibold">Linked {data.positions.get(t.id)}</span>}
                       {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{t.deal.details || "Deal"}</Link>
                       {t.deal.priceEUR ? <span className="text-muted"> · {eur(Number(t.deal.priceEUR))}</span> : null}
