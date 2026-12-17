@@ -53,8 +53,8 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByLabel("Legal name *").fill("Šeimos fondas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šeimos fondas" }).waitFor();
-  await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: "Directors / UBOs" }).waitFor();
-  log("Add Client: Client details chooser; a trust gets the Directors / UBOs tab");
+  await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: "Client details" }).waitFor();
+  log("Add Client: Client details chooser; owners and directors sit in Client details");
 
   await p.goto(BASE + "/app/clients");
   if ((await p.getByTestId("client-row").count()) !== 2) throw new Error("✘ expected 2 client rows");

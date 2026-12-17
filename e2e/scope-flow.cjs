@@ -23,7 +23,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("full due diligence: can't accept without verification and purpose");
 
-  await tab(p, "details");
+  await tab(p, "compliance");
   await p.getByText("Record as identification only").click();
   await p.locator("select[name=scopeReason]").selectOption("litigation-only");
   await p.locator("input[name=scopeNote]").fill("Defence in a civil court case");
@@ -33,7 +33,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await submit(p, "Accept client", /Accepted/);
   log("identification only (court proceedings): accepted after identification and screening, no verification needed");
 
-  await tab(p, "details");
+  await tab(p, "compliance");
   await p.getByRole("button", { name: "Switch to full due diligence", exact: true }).click();
   await p.getByText("Full due diligence (AMLR).", { exact: false }).first().waitFor();
   await tab(p, "overview");

@@ -59,10 +59,10 @@ const ROLE_TEXT: Record<string, string> = {
 };
 
 
-function Card({ title, children, id, hide }: { title: string; children: React.ReactNode; id?: string; hide?: boolean }) {
+function Card({ title, children, id, hide, className = "" }: { title: string; children: React.ReactNode; id?: string; hide?: boolean; className?: string }) {
   if (hide) return null;
   return (
-    <section id={id} className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
+    <section id={id} className={`space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)] ${className}`}>
       <h2 className="font-semibold">{title}</h2>
       {children}
     </section>
@@ -76,16 +76,16 @@ const area = "w-full rounded border border-border bg-transparent px-3 py-2 text-
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Client details" },
-  { id: "directors", label: "Directors / UBOs", entityOnly: true },
   { id: "compliance", label: "Compliance" },
   { id: "transactions", label: "Transactions" },
 ] as const;
 /** Old tab links (verification, screening, risk, documents, activity) open Compliance [15 Dec 2026]. */
-const OLD_TAB: Record<string, string> = { verification: "compliance", screening: "compliance", risk: "compliance", documents: "compliance", activity: "compliance", matters: "transactions" };
+const OLD_TAB: Record<string, string> = { directors: "details", verification: "compliance", screening: "compliance", risk: "compliance", documents: "compliance", activity: "compliance", matters: "transactions" };
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
-  "client-data": ["details"], scope: ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["compliance", "directors"], documents: ["compliance"], ownership: ["directors"],
-  checks: ["directors"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
+  // Directors and owners live in Client details; scope of due diligence in Compliance [17 Dec 2026].
+  "client-data": ["details"], scope: ["compliance"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["details"], documents: ["compliance"], ownership: ["details"],
+  checks: ["details"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
 export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string }> }) {
@@ -151,7 +151,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     unscreened: "screening", screening: "screening", sanctions: "screening", edd: "edd", "senior-approval": "edd", "pep-approval": "edd", discrepancy: "identity",
   };
   // Each part of the file lives in a tab: the to-do box and the tiles link straight to it.
-  const TAB_OF: Record<string, string> = { identity: "compliance", "client-data": "details", ownership: "directors", checks: "directors", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "details" };
+  const TAB_OF: Record<string, string> = { identity: cf.party.kind === "NATURAL" ? "compliance" : "details", "client-data": "details", ownership: "details", checks: "details", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "compliance" };
   const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
   const BUTTON: Record<string, string> = {
     identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
@@ -271,7 +271,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const lastScreen = cf.screening[0]?.screenedAt;
         const tile = "flex flex-col gap-1 rounded-2xl border-2 p-4 text-sm transition hover:shadow-[var(--shadow)]";
         const tones = { green: "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100", amber: "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100", red: "border-red-500 bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100", blue: "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-100", grey: "border-border bg-surface" };
-        const idTile = cf.party.kind !== "NATURAL" ? null
+        const idTile = cf.party.kind !== "NATURAL"
+          ? (cf.extracts.length ? { tone: tones.green, head: "Company register checked", sub: String((cf.extracts[0].data as { extractDate?: string }).extractDate ?? "") } : { tone: tones.amber, head: "Company register not checked", sub: "Check it in Client details" })
           : verified ? { tone: tones.green, head: "Identity verified", sub: `${toIsoDate(cf.verifications[0].verifiedAt)}` }
           : linkOut ? { tone: tones.blue, head: "Identity: waiting for the client", sub: `Secure link sent ${toIsoDate(linkOut.createdAt)}` }
           : { tone: tones.amber, head: "Identity not verified", sub: "Send an identity check or record one" };
@@ -281,10 +282,32 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
         const rkTile = { tone: lvl === "HIGH" ? tones.red : lvl === "MEDIUM" ? tones.amber : tones.green, head: `${lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low"} risk`, sub: cf.risk.eddRequired ? "Enhanced checks needed" : "Standard checks" };
         const docTile = { tone: documents.length ? tones.grey : tones.grey, head: `${documents.length} ${documents.length === 1 ? "document" : "documents"}`, sub: documents.length ? `Last added ${toIsoDate(documents[0].uploadedAt)}` : "None yet" };
-        const tiles = [idTile && { ...idTile, href: "#identity" }, { ...scTile, href: "#screening" }, { ...rkTile, href: "#risk" }, { ...docTile, href: "#documents" }].filter(Boolean) as { tone: string; head: string; sub: string; href: string }[];
+        const tiles = [idTile && { ...idTile, href: cf.party.kind === "NATURAL" ? "#identity" : goTo("identity") }, { ...scTile, href: "#screening" }, { ...rkTile, href: "#risk" }, { ...docTile, href: "#documents" }].filter(Boolean) as { tone: string; head: string; sub: string; href: string }[];
         return (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="compliance-summary">
             {tiles.map((t) => <a key={t.href} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
+          </div>
+        );
+      })()}
+
+      {tab === "details" && (() => {
+        // Same look as the Compliance tab: one coloured tile per part, linking to it [17 Dec 2026].
+        const tile = "flex flex-col gap-1 rounded-2xl border-2 p-4 text-sm transition hover:shadow-[var(--shadow)]";
+        const green = "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100";
+        const amber = "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100";
+        const has = (id: string) => items.some((i) => i.id === id);
+        const toCheck = cf.checks.filter((c) => !c.done && c.partyId !== cf.party.id).length;
+        const tiles = [
+          { href: "#client-data", tone: has("identification") ? amber : green, head: has("identification") ? "Details missing" : "Details complete", sub: has("identification") ? "Add what's missing" : cf.party.kind === "NATURAL" ? "Name, address, ID number" : "Company name, number, address" },
+          { href: "#client-data", tone: has("purpose") ? amber : green, head: has("purpose") ? "Purpose not recorded" : "Purpose recorded", sub: "What the client wants from you" },
+          ...(cf.party.kind !== "NATURAL" ? [
+            { href: "#ownership", tone: has("beneficial-owners") ? amber : green, head: has("beneficial-owners") ? "Owners missing" : "Owners recorded", sub: "Who owns or controls it" },
+            { href: "#checks", tone: toCheck ? amber : green, head: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} to check` : "Everyone checked", sub: "Directors and owners" },
+          ] : []),
+        ];
+        return (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="details-summary">
+            {tiles.map((t) => <a key={t.head} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
           </div>
         );
       })()}
@@ -341,7 +364,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Client data" id="client-data" hide={!show("client-data")}>
+        <Card title="Client data" id="client-data" hide={!show("client-data")} className="lg:col-span-2">
           {!!d.declaredSanctions && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50">The client declared a sanctions link: {String(d.declaredSanctionsDetails ?? "no details given")}. Check it before doing anything else.</p>}
           {!!d.clientProposed && Object.keys(d.clientProposed as object).length > 0 && (
             <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50" data-testid="client-proposed">
@@ -441,7 +464,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
           </Card>
         ) : (
-          <Card title="Register extract" id="identity" hide={!show("extract")}>
+          <Card title="Company register" id="identity" hide={!show("extract")} className="lg:col-span-2">
             {cf.extracts.length ? (
               <ul className="space-y-3 text-sm">
                 {cf.extracts.map((x) => {
@@ -562,7 +585,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             
           </Card>
         )}
-        <Card title="Screening: sanctions and PEP" id="screening" hide={!show("screening")}>
+        <Card title="Screening: sanctions and PEP" id="screening" hide={!show("screening")} className={cf.party.kind === "NATURAL" ? "" : "lg:col-span-2"}>
           {(() => {
             const last = cf.screening[0]?.screenedAt;
             const people = cf.tree.parties.size;
@@ -865,10 +888,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </Card>
       )}
 
-      <Card title="Documents and secure link" id="documents" hide={!show("documents")}>
-        <p className="text-sm text-muted">The secure link is the full online form: the client fills in their details, uploads documents and checks their ID, all in one go.</p>
+      <Card title="Secure link and documents" id="documents" hide={!show("documents")}>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3 text-sm">
+            <div>
+              <h3 className="font-semibold">Secure link: an online form for the client</h3>
+              <p className="text-muted">We email the client a private link. There they fill in their details, upload their documents and check their ID themselves. What they send appears in this file.</p>
+            </div>
             {links.length > 0 && (() => {
               const l = links[0];
               const live = (l.status === "SENT" || l.status === "OPENED") && l.expiresAt > new Date();
@@ -892,6 +918,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             )}
           </div>
           <div className="space-y-3 text-sm">
+            <div>
+              <h3 className="font-semibold">Documents</h3>
+              <p className="text-muted">Files kept for this client: sent by the client through the form or uploaded by you.</p>
+            </div>
             {documents.length ? (
               <ul>
                 {documents.map((doc) => (

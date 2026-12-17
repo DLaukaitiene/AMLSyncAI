@@ -168,7 +168,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
               )}
             </fieldset>
             <div className="flex items-center gap-2 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="hold" defaultChecked={txs.length > 0} /> Pause the deal for now</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="hold" /> Pause the deal for now</label>
               <Help>You can&apos;t stop a bank payment, and you don&apos;t need to. Pausing means you don&apos;t go ahead with the client&apos;s deal or service for now: don&apos;t sign, hand over, accept more money or pay anything out until the FIU answers or the waiting time ends. Don&apos;t send money back to the client without the FIU&apos;s agreement: it can alert them and move the money on.</Help>
             </div>
             <Field label="Reasons" name="reasons" required />
