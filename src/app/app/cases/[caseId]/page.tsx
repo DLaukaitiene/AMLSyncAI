@@ -49,14 +49,29 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
       </div>
 
       {(c.decidedAt || c.suspicionFormedAt) && (
-        <section data-testid="case-times" className="rounded-xl border border-border bg-surface p-4 text-sm">
-          <h2 className="font-semibold">Recorded times <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
-          <dl className="mt-2 grid gap-1 sm:grid-cols-[14rem_1fr]">
-            <dt className="text-muted">Internal report raised</dt><dd>{fmtTime(c.createdAt)}</dd>
-            {c.suspicionFormedAt && (<><dt className="text-muted">Suspicion formed (decision to report)</dt><dd>{fmtTime(c.suspicionFormedAt)}</dd></>)}
-            {c.decidedAt && (<><dt className="text-muted">Decision recorded</dt><dd>{fmtTime(c.decidedAt)}</dd></>)}
-          </dl>
-          <p className="mt-2 text-xs text-muted">Set automatically and cannot be edited.</p>
+        <section data-testid="case-times" className="grid gap-6 rounded-xl border border-border bg-surface p-4 text-sm md:grid-cols-2">
+          <div>
+            <h2 className="font-semibold">Recorded times <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
+            <dl className="mt-2 grid gap-1 sm:grid-cols-[12rem_1fr]">
+              <dt className="text-muted">Internal report raised</dt><dd>{fmtTime(c.createdAt)}</dd>
+              {c.suspicionFormedAt && (<><dt className="text-muted">Suspicion formed (decision to report)</dt><dd>{fmtTime(c.suspicionFormedAt)}</dd></>)}
+              {c.decidedAt && (<><dt className="text-muted">Decision recorded</dt><dd>{fmtTime(c.decidedAt)}</dd></>)}
+            </dl>
+            <p className="mt-2 text-xs text-muted">Set automatically and cannot be edited.</p>
+          </div>
+          {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
+            const entry = [...(content.log ?? [])].reverse().find((l) => l.action.startsWith("decision:"));
+            const label = c.decision === "report" ? "Report to the FIU" : c.decision === "privilege" ? "Don't report: professional confidentiality applies" : "Don't report (no grounds for suspicion)";
+            return (
+              <div className="space-y-2" data-testid="decision-made">
+                <h2 className="font-semibold">Decision <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
+                <p className="font-semibold">{label}</p>
+                {entry?.text && <p><span className="text-muted">Reasons:</span> {entry.text}</p>}
+                <p className="text-xs text-muted">{c.decidedAt ? fmtTime(c.decidedAt) : ""}{entry ? ` · ${users.get(entry.by) ?? "—"}` : ""}</p>
+                {c.decision !== "report" && <p className="text-muted">Nothing to send. The decision and reasons are kept in the record.</p>}
+              </div>
+            );
+          })()}
         </section>
       )}
 
@@ -123,20 +138,6 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
           </ActionForm>
         </section>
       )}
-
-      {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
-        const entry = [...(content.log ?? [])].reverse().find((l) => l.action.startsWith("decision:"));
-        const label = c.decision === "report" ? "Report to the FIU" : c.decision === "privilege" ? "Don't report: professional confidentiality applies" : "Don't report (no grounds for suspicion)";
-        return (
-          <section className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm" data-testid="decision-made">
-            <h2 className="font-semibold">Decision <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
-            <p className="font-semibold">{label}</p>
-            {entry?.text && <p><span className="text-muted">Reasons:</span> {entry.text}</p>}
-            <p className="text-xs text-muted">{c.decidedAt ? fmtTime(c.decidedAt) : ""}{entry ? ` · ${users.get(entry.by) ?? "—"}` : ""}</p>
-            {c.decision !== "report" && <p className="text-muted">Nothing to send. The decision and reasons are kept in the record.</p>}
-          </section>
-        );
-      })()}
 
       {c.type === "INTERNAL_SUSPICION" && c.decision === "report" && strReport && (
         <section className="space-y-3 rounded-xl border-2 border-accent p-4 text-sm" data-testid="fiu-steps">
