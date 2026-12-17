@@ -36,6 +36,7 @@ const FILTERS = ["all", "review", "cleared", "investigated", "clear"] as const;
 const FILTER_LABEL: Record<string, string> = { all: "All statuses", review: "Needs review", cleared: "Reviewed", investigated: "Reported internally", clear: "No flags" };
 const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300", medium: "text-amber-800 dark:text-amber-300", low: "text-muted" };
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const METHOD_LABEL: Record<string, string> = { "bank-transfer": "Bank transfer", cash: "Cash", card: "Card", crypto: "Crypto-assets" };
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string; select?: string; deleted?: string }> }) {
@@ -113,32 +114,34 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
             return (
               <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "investigated" ? "border-2 border-red-500 dark:border-red-500" : t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-0.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
                     <p>
                       {edit && selecting && <input type="checkbox" name="ids" value={t.id} form="combine" data-client={t.customerId} aria-label={`Select to link: ${eur(amount)} on ${toIsoDate(t.date)}`} className="mr-2 h-5 w-5 align-middle accent-[var(--color-accent)] disabled:opacity-30" />}
                       <span className="font-semibold">{eur(amount)}</span>{" "}
-                      <span className="text-muted">· {t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
+                      <span className="text-muted">· {METHOD_LABEL[t.method] ?? t.method}{t.fromCountry ? ` · from ${t.fromCountry}` : ""}{t.thirdPartyPayer ? " · third-party payer" : ""} · {toIsoDate(t.date)}</span>
                     </p>
                     <p>
                       {fileId ? <Link href={`/app/clients/${fileId}?tab=transactions`} className="font-medium text-accent hover:underline">{data.names.get(t.customerId) ?? "Client"}</Link> : <span className="font-medium">{data.names.get(t.customerId) ?? "Client"}</span>}
                     </p>
                     {t.description && <p className="text-muted">{t.description}</p>}
-                    {t.deal && (
-                      <p className="text-xs" data-testid="linked">
-                        <span className="font-semibold">Linked {data.positions.get(t.id)}</span>
-                        <span className="text-muted">{t.deal.details ? ` · ${t.deal.details}` : ""}{t.deal.priceEUR ? ` · ${t.deal.ongoing ? "usually" : "price"} ${eur(Number(t.deal.priceEUR))}` : ""}{t.deal.ongoing ? " · ongoing" : t.deal.expectedFrom && t.deal.expectedTo ? ` · expected ${toIsoDate(t.deal.expectedFrom)} to ${toIsoDate(t.deal.expectedTo)}` : ""}</span>
-                        {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{edit ? "Deal details" : "See linked"}</Link>
-                        {t.monitorStatus !== "investigated" && data.reportedDeals.has(t.deal.id) && <span className="ml-2 font-semibold text-red-600 dark:text-red-400" data-testid="linked-reported">· A linked transaction was reported internally</span>}
-                      </p>
-                    )}
                   </div>
-                  {flags.length > 0 ? (
+                  <div className="flex max-w-[50%] shrink-0 flex-col items-end gap-1.5 text-right">
+                  {flags.length > 0 && focus !== t.id ? (
                     <span tabIndex={0} className="group relative cursor-help outline-none" aria-label={`${label}: ${flags.length} rule(s) triggered`}>
                       <Chip tone={tone}>{label}</Chip> <span className="text-xs text-muted underline decoration-dotted">{flags.length} {flags.length === 1 ? "rule" : "rules"}</span>
-                      <span role="tooltip" className="absolute right-0 top-full z-20 mt-1 hidden w-80 max-w-[80vw] rounded-xl border border-border bg-background p-3 text-xs shadow-lg group-hover:block group-focus:block">{flagList}</span>
+                      <span role="tooltip" className="absolute right-0 top-full z-20 mt-1 hidden w-80 max-w-[80vw] rounded-xl border border-border bg-background p-3 text-left text-xs shadow-lg group-hover:block group-focus:block">{flagList}</span>
                     </span>
                   ) : <Chip tone={tone}>{label}</Chip>}
+                  {t.deal && (
+                    <p className="text-xs" data-testid="linked">
+                      <span className="font-semibold">Linked {data.positions.get(t.id)}</span>
+                      {" · "}<Link href={`/app/transactions?linked=${t.deal.id}`} scroll={false} className="text-accent underline">{t.deal.details || "Deal"}</Link>
+                      {t.deal.priceEUR ? <span className="text-muted"> · {eur(Number(t.deal.priceEUR))}</span> : null}
+                      {t.monitorStatus !== "investigated" && data.reportedDeals.has(t.deal.id) && <span className="block font-semibold text-red-600 dark:text-red-400" data-testid="linked-reported">A linked transaction was reported internally</span>}
+                    </p>
+                  )}
+                  </div>
                 </div>
                 {t.attachments.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-2 text-xs" data-testid="attachments" aria-label="Attached files">
