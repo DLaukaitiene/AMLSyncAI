@@ -104,7 +104,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByLabel("Document type").fill("ID card");
   await p.getByLabel("Document number").fill("LT1234567");
   await p.getByLabel("Why national eID wasn't used").fill("Client came to the office in person");
-  await submit(p, "Record verification", "Identity verification recorded.");
+  await submit(p, "Record verification", "ID check recorded.");
   await tab(p, "risk");
   for (const box of await p.locator("input[name^='edd.']").all()) await box.check();
   await submit(p, "Save checklist", "EDD checklist saved (8/8).");

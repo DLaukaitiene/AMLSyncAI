@@ -142,7 +142,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           {total === 0 ? (
             <>
               <p className="font-semibold">No clients yet</p>
-              <p className="max-w-md text-sm text-muted">Add a client with just a name and email, then send them a verification link: they fill in their details, upload documents and verify their identity.</p>
+              <p className="max-w-md text-sm text-muted">Add a client with just a name and email, then send them a verification link: they fill in their details, upload documents and check their ID.</p>
               {can(s.user.roles, "client.edit") && <Link href="/app/clients/new" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">Add your first client</Link>}
             </>
           ) : (

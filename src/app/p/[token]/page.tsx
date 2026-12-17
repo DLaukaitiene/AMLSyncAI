@@ -95,7 +95,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           It takes about 10 minutes. Fields marked * are required. You can save and come back later. Only you can see this page; it shows only your own information.
         </p>
         <ol className="flex flex-wrap gap-2 pt-2 text-xs" aria-label="Steps">
-          {[...(natural && diditEnabled() ? [ctx.verified ? "✓ Identity" : "Identity"] : []), "Documents", natural ? "About you" : "The company", ...(natural ? [] : ["People"]), "Service and money", "Sign"].map((x, i) => (
+          {[...(natural && diditEnabled() ? [ctx.verified ? "✓ ID check" : "ID check"] : []), "Documents", natural ? "About you" : "The company", ...(natural ? [] : ["People"]), "Service and money", "Sign"].map((x, i) => (
             <li key={x} className="rounded-full border border-border bg-background px-2.5 py-1"><span className="font-semibold">{i + 1}.</span> {x}</li>
           ))}
         </ol>
@@ -115,9 +115,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
 
       {natural && diditEnabled() && (
         <section className="space-y-2 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="idv">
-          <h2 className="font-semibold">Verify your identity</h2>
+          <h2 className="font-semibold">ID check</h2>
           {ctx.verified ? (
-            <p className="text-sm">Done. Your identity has been verified.</p>
+            <p className="text-sm">Done. Your ID has been checked.</p>
           ) : (
             <>
               <p className="text-sm text-muted">
@@ -125,7 +125,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
                 selfie video. It&apos;s run by our verification partner in the EU.
                 {ctx.idv ? ` Last attempt: ${ctx.idv.status}.` : ""}
               </p>
-              <ActionButton action={startIdvAction.bind(null, token)} variant="primary">{ctx.idv ? "Try again" : "Start identity check"}</ActionButton>
+              <ActionButton action={startIdvAction.bind(null, token)} variant="primary">{ctx.idv ? "Try again" : "Start ID check"}</ActionButton>
             </>
           )}
         </section>
@@ -208,7 +208,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
                   <Field label="% of shares held directly" name={`p${i}_pct`} inputMode="decimal" defaultValue={v(`p${i}_pct`)} />
                   <Field label="Date of birth (people)" name={`p${i}_birthDate`} type="date" defaultValue={v(`p${i}_birthDate`)} />
                   <Field label="Nationality / country of registration" name={`p${i}_nationality`} defaultValue={v(`p${i}_nationality`)} />
-                  <Field label="Email (for the identity check)" name={`p${i}_email`} type="email" defaultValue={v(`p${i}_email`)} />
+                  <Field label="Email (for the ID check)" name={`p${i}_email`} type="email" defaultValue={v(`p${i}_email`)} />
                   <Field label="Registration number (companies)" name={`p${i}_regNo`} defaultValue={v(`p${i}_regNo`)} />
                   <Field label="Control other than through shares, if any" name={`p${i}_control`} defaultValue={v(`p${i}_control`)} hint="e.g. right to appoint the board" />
                 </div>

@@ -88,7 +88,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   log("Risk Ratings now opens All Clients with the risk filter");
 
   await p.goto(BASE + "/app/identity-verification");
-  await p.getByRole("heading", { name: "Identity Checks" }).waitFor();
+  await p.getByRole("heading", { name: "ID Checks" }).waitFor();
   await p.getByText("No verified identities yet").waitFor();
   log("Identity Verification page (empty state)");
 

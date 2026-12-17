@@ -42,7 +42,7 @@ import { LOOK_THROUGH_REASONS } from "@/lib/rules/ownership-branches";
 import { Help } from "@/components/help";
 import { clientDeleteBlocker } from "@/lib/server/mistake-delete";
 
-const STATUS: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted (SDD)", EDD: "Accepted (EDD)", REFUSED: "Refused", TERMINATED: "Terminated" };
+const STATUS: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted · simplified checks", EDD: "Accepted · enhanced checks", REFUSED: "Refused", TERMINATED: "Terminated" };
 const LABELS: Record<string, string> = {
   firstNames: "First names", lastName: "Surname", birthDate: "Date of birth", placeOfBirth: "Place of birth", otherNames: "Other names", nationalities: "Nationalities",
   residenceCountry: "Residence", address: "Address", occupation: "Occupation", email: "Email", phone: "Phone", pepFunction: "Public function",
@@ -171,7 +171,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const TAB_OF: Record<string, string> = { identity: cf.party.kind === "NATURAL" ? "compliance" : "details", "client-data": "details", ownership: "details", checks: "details", screening: "compliance", risk: "compliance", edd: "compliance", files: "details" };
   const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
   const BUTTON: Record<string, string> = {
-    identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
+    identity: "Check their ID", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
     unscreened: "Open screening", screening: "Decide the matches", edd: "Do the enhanced checks", "senior-approval": "Get approval", "pep-approval": "Get approval",
     discrepancy: "Resolve it", identification: "Add the details",
   };
@@ -231,7 +231,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <summary className="cursor-pointer list-none rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">More ▾</summary>
                   <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-border bg-background p-1 shadow-xl">
                     {canShare && <Link href={`${here}dialog=share`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">Share with another firm</Link>}
-                    {canScope && <Link href={`${here}dialog=scope`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">{cf.file.scope === "identification-only" ? "Switch to full due diligence" : "Record as identification only"}</Link>}
+                    {canScope && <Link href={`${here}dialog=scope`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">{cf.file.scope === "identification-only" ? "Stop identification only" : "Record as identification only"}</Link>}
                   </div>
                 </details>
               )}
@@ -258,7 +258,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <div role="status" data-testid="decision-banner" className={`flex max-w-3xl items-start gap-3 rounded-2xl border-2 px-4 py-3 ${tone}`}>
             <Icon className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
             <div className="text-sm">
-              <p className="text-base font-semibold">{what}{st === "SDD" ? " (simplified due diligence)" : st === "EDD" ? " (enhanced due diligence)" : ""}</p>
+              <p className="text-base font-semibold">{what}{st === "SDD" ? " · simplified checks" : st === "EDD" ? " · enhanced checks" : ""}</p>
               <p>Recorded{when ? ` on ${when}` : ""}{who}. The decision is locked and kept in the audit trail.</p>
               {ov && <p className="mt-1">Accepted with open items. Reason: {ov}</p>}
               {!ok && cf.file.decisionReason && <p className="mt-1">Reason: {cf.file.decisionReason}</p>}
@@ -317,9 +317,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
       {riskRaised && (
         <section role="status" className="space-y-2 rounded-2xl border-2 border-red-500 bg-red-50 p-5 text-sm text-red-950 dark:bg-red-950 dark:text-red-100" data-testid="risk-raised">
-          <h2 className="text-base font-semibold">The risk went up to high: extra checks needed</h2>
+          <h2 className="text-base font-semibold">The risk went up to high: enhanced checks needed</h2>
           <p>{cf.risk.factors.length ? `Why: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}. ` : ""}This isn&apos;t a new onboarding: answer the extra questions and get a manager&apos;s approval.</p>
-          <Link href={`/app/clients/${fileId}?tab=compliance#edd`} className="inline-block rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Do the extra checks</Link>
+          <Link href={`/app/clients/${fileId}?tab=compliance#edd`} className="inline-block rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Do the enhanced checks</Link>
         </section>
       )}
 
@@ -411,13 +411,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const fullOffer = needFullScreen && !fullScreenDone && can(r, "client.edit")
           ? <span className="mt-1 flex flex-wrap items-center gap-2"><span className="text-muted">Recommended: {lvlName.toLowerCase()} risk. Full screening also finds politically exposed persons and negative news the client may not tell you about. You may also ask the client and check yourself.</span><ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)}>{`Run full screening (${priceOf(pr?.screen)})`}</ActionButton></span>
           : undefined;
-        steps.push(pending.length ? { id: "screening", title: "Sanctions and PEP check", state: "todo", note: `${pending.length} possible ${pending.length === 1 ? "match" : "matches"}: decide if it's the same person.`, action: <a href="#screening" className={btn}>Decide</a> }
-          : cf.screening.length || fullScreenDone ? { id: "screening", title: "Sanctions and PEP check", state: "done", note: fullScreenDone ? "Full screening done. Sanctions lists are re-checked every day." : "No matches. Re-checked every day for free.", extra: fullOffer }
-          : { id: "screening", title: "Sanctions and PEP check", state: "todo", note: "Check the official sanctions lists. It's free.", action: can(r, "client.edit") ? <ActionButton action={rescreenAction.bind(null, fileId)} variant="primary">Screen for free</ActionButton> : undefined, extra: fullOffer });
+        steps.push(pending.length ? { id: "screening", title: "Screening", state: "todo", note: `${pending.length} possible ${pending.length === 1 ? "match" : "matches"}: decide if it's the same person.`, action: <a href="#screening" className={btn}>Decide</a> }
+          : cf.screening.length || fullScreenDone ? { id: "screening", title: "Screening", state: "done", note: fullScreenDone ? "Full screening done. Sanctions lists are re-checked every day." : "No matches. Re-checked every day for free.", extra: fullOffer }
+          : { id: "screening", title: "Screening", state: "todo", note: "Run the sanctions check. It's free.", action: can(r, "client.edit") ? <ActionButton action={rescreenAction.bind(null, fileId)} variant="primary">Screen for free</ActionButton> : undefined, extra: fullOffer });
         steps.push({ id: "risk", title: "Risk level", state: has("risk") ? "todo" : "done", note: has("risk") ? "Worked out once the details above are in." : `${lvlName}: worked out by the app from the client's data.`, ...(has("risk") ? {} : { action: undefined }) });
         if (cf.risk.eddRequired || cf.state.isPep) {
           const open = has("edd") || has("senior-approval") || has("pep-approval");
-          steps.push({ id: "edd", title: "Extra checks and approval", state: open ? "todo" : "done", note: open ? (cf.state.isPep && !cf.risk.eddRequired ? "A politically exposed person needs a manager's approval." : "High risk: answer the extra questions and get a manager's approval.") : "Done.", action: open ? <a href="#edd" className={btn}>Do the extra checks</a> : undefined });
+          steps.push({ id: "edd", title: "Enhanced checks and approval", state: open ? "todo" : "done", note: open ? (cf.state.isPep && !cf.risk.eddRequired ? "A politically exposed person needs a manager's approval." : "High risk: answer the extra questions and get a manager's approval.") : "Done.", action: open ? <a href="#edd" className={btn}>Do the extra checks</a> : undefined });
         }
         const allDone = steps.every((x) => x.state === "done");
         if (!decided) steps.push({ id: "accept", title: "Accept the client", state: "todo", note: allDone ? "Everything is done." : "Once the steps above are done.", action: allDone && canDecide ? <Link href={`${here}decide=accept`} scroll={false} className={btn}>Accept the client</Link> : undefined });
@@ -562,7 +562,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </Card>
 
         {cf.party.kind === "NATURAL" ? (
-          <Card title="Identity verification" id="identity" hide={!show("identity")}>
+          <Card title="ID check" id="identity" hide={!show("identity")}>
             {cf.verifications.length ? (
               <ul className="space-y-2 text-sm">
                 {cf.verifications.map((v) => (
@@ -574,11 +574,11 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </ul>
             ) : linkOut ? (
               <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100" data-testid="identity-waiting">
-                <span className="font-semibold">Waiting for the client.</span> The verification link sent on {toIsoDate(linkOut.createdAt)} includes the identity check.
+                <span className="font-semibold">Waiting for the client.</span> The verification link sent on {toIsoDate(linkOut.createdAt)} includes the ID check.
               </p>
             ) : (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="identity-missing">
-                <span className="font-semibold">Not verified yet.</span> {diditEnabled() ? "Send the client an identity check, or record one you did yourself." : "Record how you checked their identity."}
+                <span className="font-semibold">ID not checked yet.</span> {diditEnabled() ? "Send the client an ID check, or record one you did yourself." : "Record how you checked their identity."}
               </p>
             )}
             {mismatches?.length ? <p className="text-sm text-red-700 dark:text-red-300">The ID check differs from the file: {mismatches.join("; ")}. Correct the file or ask the client.</p> : null}
@@ -965,7 +965,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <span className="flex items-center gap-2">
                 {c.done ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Done</span> : <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Needed</span>}
                 {edit && diditEnabled() && c.kind === "NATURAL" && c.partyId !== cf.party.id && !c.evidence.identityVerified && (c.required.level === "full" ? !c.done : matchedParties.has(c.partyId)) && (
-                  <ActionButton action={diditIdvAction.bind(null, fileId, c.partyId)}>{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>
+                  <ActionButton action={diditIdvAction.bind(null, fileId, c.partyId)}>{`Send ID check (${priceOf(pr?.idv)})`}</ActionButton>
                 )}
               </span>
             </li>
@@ -1018,7 +1018,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       </Card>
 
       {(cf.risk.eddRequired || cf.state.isPep) && (
-        <Card title="Enhanced due diligence" id="edd" hide={!show("edd")}>
+        <Card title="Enhanced checks" id="edd" hide={!show("edd")}>
           {cf.risk.eddRequired && (
             <ActionForm action={eddChecklistAction.bind(null, fileId)} className="space-y-2">
               {EDD_CHECKLIST.map((i) => (
@@ -1032,7 +1032,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <div className="grid gap-4 sm:grid-cols-2">
             {cf.risk.eddRequired && (
               <div className="space-y-2 text-sm">
-                <h3 className="font-semibold">Senior management approval (EDD)</h3>
+                <h3 className="font-semibold">Manager&apos;s approval</h3>
                 {cf.approvals.edd ? <p>Approved.</p> : can(r, "approve.management") ? (
                   <ActionForm action={seniorApprovalAction.bind(null, fileId, "edd")}>
                     <Field label="Reasons" name="reason" required />
@@ -1148,7 +1148,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         <div role="dialog" aria-modal="true" aria-labelledby="scope-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="scope-dialog">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
             <div className="flex items-start justify-between gap-3">
-              <h2 id="scope-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Scope of due diligence</h2>
+              <h2 id="scope-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Identification only</h2>
               <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
             </div>
             <div className="space-y-3">
@@ -1158,12 +1158,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               {SCOPE_REASONS[cf.file.scopeReason ?? ""]?.label ?? "Outside the scope of the AML rules"}{cf.file.scopeNote ? `: ${cf.file.scopeNote}` : ""}. Identification and sanctions screening still apply.
             </p>
           ) : (
-            <p className="text-sm text-muted">Full due diligence.</p>
+            <p className="text-sm text-muted">This client gets the normal checks: standard or enhanced, set by the risk level.</p>
           )}
           {cf.file.scope === "identification-only" && can(r, "client.edit") && (
             <ActionForm action={setScopeAction.bind(null, fileId)}>
               <input type="hidden" name="scope" value="full" />
-              <Submit variant="secondary">Switch to full due diligence</Submit>
+              <Submit variant="secondary">Stop identification only</Submit>
             </ActionForm>
           )}
           {cf.file.scope !== "identification-only" && !decided && can(r, "gate.override") && (
@@ -1224,9 +1224,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
-        <Card title="Periodic refresh" hide={!show("refresh")}>
+        <Card title="Client review" hide={!show("refresh")}>
           <div className="flex items-start gap-2 text-sm text-muted"><p>Due {cf.file.nextRefreshOn?.toISOString().slice(0, 10) ?? "—"}.</p><Help>30 days before, the client automatically gets a link to confirm nothing changed, and screening re-runs in the background. You can also mark it refreshed now after updating the file.</Help></div>
-          <ActionButton action={markRefreshedAction.bind(null, fileId)}>Mark CDD refreshed</ActionButton>
+          <ActionButton action={markRefreshedAction.bind(null, fileId)}>Mark as reviewed</ActionButton>
         </Card>
       )}
 
@@ -1234,7 +1234,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         <Card title="End the relationship" hide={!show("end")}>
           <ActionForm action={endAction.bind(null, fileId)} className="max-w-xl space-y-3">
             <input type="hidden" name="kind" value="TERMINATED" />
-            <Field label="Reason" name="reason" required hint="e.g. engagement ended, or CDD could no longer be kept up to date." />
+            <Field label="Reason" name="reason" required hint="e.g. engagement ended, or the client checks could no longer be kept up to date." />
             <fieldset className="space-y-1 text-sm">
               <legend className="font-medium">Is there a suspicion?</legend>
               <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No</label>

@@ -60,7 +60,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await row(0).getByLabel("% of shares held directly").fill("60");
   await row(0).getByLabel("Date of birth (people)").fill("1975-04-02");
   await row(0).getByLabel("Nationality / country of registration").fill("Lithuania");
-  await row(0).getByLabel("Email (for the identity check)").fill("jonas@prasymo.lt");
+  await row(0).getByLabel("Email (for the ID check)").fill("jonas@prasymo.lt");
   await row(0).getByLabel("Director / board member").check();
   await row(0).locator("input[name=p0_pep][value=no]").check();
   await row(1).getByLabel("Full name").fill("Petras Vadovas");

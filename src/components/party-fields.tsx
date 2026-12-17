@@ -210,7 +210,7 @@ function ManualRiskRating({ allowed }: { allowed: boolean }) {
       </div>
       {!allowed && <p className="text-xs text-muted">Calculated automatically from the data. Only a Compliance Officer can set it by hand.</p>}
       {allowed && level && (
-        <Field label="Reason for the manual rating" name="manualRiskReason" required hint="Kept with the calculated level. A client with a factor that legally requires EDD can't be rated below High." />
+        <Field label="Reason for the manual rating" name="manualRiskReason" required hint="Kept with the calculated level. A client with a factor that legally requires enhanced checks can't be rated below High." />
       )}
     </fieldset>
   );
@@ -230,7 +230,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
         {kind === "NATURAL" && (
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-semibold">Politically exposed persons</legend>
-            <CheckWithHelp name={n("isPep")} label="Politically exposed person (now or in the last 12 months)" badge="Requires EDD" onChange={setIsPep}>
+            <CheckWithHelp name={n("isPep")} label="Politically exposed person (now or in the last 12 months)" badge="Needs enhanced checks" onChange={setIsPep}>
               Someone who holds, or held in the last 12 months, a prominent public function. Senior management approval and enhanced due diligence are required. <span className="whitespace-nowrap"></span>
             </CheckWithHelp>
             {isPep && (
@@ -239,7 +239,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
                 <Field label="Left office on" name={n("pepLeftOfficeOn")} type="date" hint="Former PEPs stay in scope at least 12 months." />
               </div>
             )}
-            <CheckWithHelp name={n("isPepFamilyOrAssociate")} label="Family member or close associate of a PEP" badge="Requires EDD">
+            <CheckWithHelp name={n("isPepFamilyOrAssociate")} label="Family member or close associate of a PEP" badge="Needs enhanced checks">
               A politically exposed person&apos;s spouse, children and their spouses, parents, or a person known to have close business relations with a PEP.
             </CheckWithHelp>
           </fieldset>
@@ -253,7 +253,7 @@ function RiskFlagsSection({ kind, n, groups }: { kind: "NATURAL" | "LEGAL"; n: (
                 name={f.legacyKey ? n(f.legacyKey) : n("riskFlags")}
                 value={f.legacyKey ? undefined : f.id}
                 label={f.label}
-                badge={f.block ? "Blocks acceptance" : f.forcesHigh ? "Requires EDD" : undefined}
+                badge={f.block ? "Blocks acceptance" : f.forcesHigh ? "Needs enhanced checks" : undefined}
               >
                 {f.help}
               </CheckWithHelp>

@@ -6,7 +6,7 @@ import { fold } from "@/lib/search";
  */
 export interface HelpArticle { slug: string; topic: string; title: string; summary: string; body: string }
 
-export const HELP_TOPICS = ["Getting started", "Clients and due diligence", "Screening and monitoring", "Reporting", "Firm compliance and team", "Billing and account"] as const;
+export const HELP_TOPICS = ["Getting started", "Clients and checks", "Screening and monitoring", "Reporting", "Firm compliance and team", "Billing and account"] as const;
 
 export const HELP_ARTICLES: HelpArticle[] = [
   {
@@ -53,7 +53,7 @@ A score for each part of your AML program: Governance, Risk, People, Monitoring 
 The Review Queue lists clients whose periodic review is overdue. The Upcoming Timeline shows deadlines in the next 30 days; the full list is in the Compliance Calendar.`,
   },
   {
-    slug: "add-client", topic: "Clients and due diligence", title: "Adding a client",
+    slug: "add-client", topic: "Clients and checks", title: "Adding a client",
     summary: "Individuals, companies, trusts, partnerships and other organisations.",
     body: `1. Go to All Clients → Add Client.
 2. Answer the first question: how do you get the client's details?
@@ -71,36 +71,54 @@ On the client list, tick the clients and use the actions bar: export to CSV, sen
 > Client records can't be deleted before the 5-year retention period ends. To stop working with a client, end the relationship on the client's file.`,
   },
   {
-    slug: "client-profile", topic: "Clients and due diligence", title: "The client profile",
+    slug: "client-profile", topic: "Clients and checks", title: "The client profile",
     summary: "The completion checklist, the tabs and the actions on a client's file.",
-    body: `## Completion checklist
-The coloured steps at the top show what is done (green) and what is still open (amber): identity, ownership, people checks, screening, purpose, risk and decision. Click a step to go to it.
+    body: `## Tabs
+- Overview: what to do next.
+- Client details: details and purpose; for companies, the company register, owners and directors, and the checks per person. Uploaded files are listed here too.
+- Compliance: "Steps for this client" (the level of checks and the next step), the ID check, screening, risk level and enhanced checks.
+- Transactions: the client's transactions.
 
-## Actions
-- Run Screening: screen the client and everyone in the structure again.
-- Verify identity / Company check: start the identity check or the company register check.
-- Send verification link: let the client complete their own details.
-- Download client file: PDF summary and all documents, in one ZIP.
-
-## Tabs
-Overview shows the whole file. The other tabs show one part: Directors / UBOs, Verification, Screening results, Risk reports (with a PDF of each assessment), Documents, Transactions, Cases and Activity.
+## Buttons next to the name
+- Send verification link: the client fills in their details and does their ID check online.
+- Accept client / Refuse client: possible once every step is done.
+- More: share with another firm, or record the client as identification only.
 
 ## Accepting the client
-When nothing is left in "What to do next", review the file and accept the client in the Decision section.`,
+Follow "Steps for this client" on the Compliance tab. When every step is done, press Accept client.`,
   },
   {
-    slug: "identity-verification", topic: "Clients and due diligence", title: "Verifying identity",
-    summary: "Remote identity checks, in-person checks and eID.",
-    body: `1. Open the client and click Verify identity (or Verification tab).
-2. Click Send ID check only. The person scans their ID document (with the chip where possible), takes a selfie and is matched to the document. The result, images and report are saved to the file.
-3. For a check done another way (in person, national eID), use "Or record a check you did yourself (free)" and give the details.
+    slug: "words-we-use", topic: "Clients and checks", title: "Words we use",
+    summary: "Identification, ID check, verification link, screening, and the levels of checks.",
+    body: `## Parts of the checks
+- Identification: recording who the client is: name, date of birth and nationality, or company name and registration number.
+- ID check: confirming that identity from an ID document, national eID or, for a company, the company register. Every client gets one.
+- Verification link: an online form the client fills in. It includes their ID check, details, documents and a signed declaration.
+- Screening: the free sanctions check (when the client is added, then every day) and, if you choose, the paid full screening (also politically exposed persons and negative news).
+- Risk level: Low, Medium or High, worked out by the app from the client's data.
+- Client review: checking the client's information again, every 5 years, or every year with enhanced checks.
 
-People behind a company (owners, directors, trustees) are listed under "Checks per person" with the check each one needs. Send each their own identity check from there.
+## Levels of checks
+- Identification only: your service is outside the money-laundering rules. Identification and the sanctions check only.
+- Simplified checks: low risk. Like standard checks, but the ID check may be finished up to 60 days after accepting.
+- Standard checks: low and medium risk. Identification, ID check, purpose, owners, screening, risk level and watching transactions.
+- Enhanced checks: high risk or a politically exposed person. Standard checks, plus extra questions (such as source of wealth and funds) and a manager's approval.
 
-> All identity checks are on the Identity Verification page, with those still waiting for the client.`,
+The app chooses the level and shows it at the top of "Steps for this client".`,
   },
   {
-    slug: "company-check", topic: "Clients and due diligence", title: "Company register checks",
+    slug: "identity-verification", topic: "Clients and checks", title: "ID checks",
+    summary: "Remote ID checks, in-person checks and eID.",
+    body: `1. Open the client: Compliance tab → Steps for this client → Check their ID.
+2. Did you meet the client and see their ID document (or did they use national eID with you)? Press "Yes, I saw it" and record it. It's free.
+3. If not, the app offers the verification link (when details are missing) or the ID check only: a photo of the ID document and a selfie, checked online.
+
+People behind a company (owners, directors) are listed under "Checks per person" with the check each one needs. Owners usually only need a register extract or a declaration, not an ID check.
+
+> All ID checks are on the ID Checks page, with those still waiting for the client.`,
+  },
+  {
+    slug: "company-check", topic: "Clients and checks", title: "Company register checks",
     summary: "Company and status, or full ownership, from the official register.",
     body: `1. Open a company client and go to the Verification tab.
 2. Choose what you need: Company and status (registration details, status, legal form, address and officers) or Full ownership (also the shareholders and beneficial owners).
@@ -112,7 +130,7 @@ People behind a company (owners, directors, trustees) are listed under "Checks p
   },
   {
     slug: "screening", topic: "Screening and monitoring", title: "Screening Matches",
-    summary: "Sanctions and PEP screening, and how to resolve possible matches.",
+    summary: "The free sanctions check, full screening, and how to resolve possible matches.",
     body: `Every client and everyone in their structure is screened when added, when their details change, and again whenever a sanctions list is updated.
 
 ## Resolving a possible match
@@ -185,7 +203,7 @@ Each client's file is on the client profile (Download client file). Everything f
   {
     slug: "billing", topic: "Billing and account", title: "Plans, checks and invoices",
     summary: "How you are billed.",
-    body: `Your plan is billed monthly by invoice; pay by bank transfer. Identity checks, screenings and company checks are charged per check and appear on the same invoice.
+    body: `Your plan is billed monthly by invoice; pay by bank transfer. ID checks, full screenings and company register checks are charged per check and appear on the same invoice.
 
 - Settings → Billing: your plan, invoice details, past invoices and every charge.
 - For your security there are limits on screenings and register searches per day. If you need more, contact us and we'll adjust them within 1 business day.

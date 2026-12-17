@@ -33,10 +33,11 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await submit(p, "Accept client", /Accepted/);
   log("identification only (court proceedings): accepted after identification and screening, no verification needed");
 
-  await tab(p, "compliance");
-  await p.getByRole("button", { name: "Switch to full due diligence", exact: true }).click();
-  await p.getByText("Full due diligence (AMLR).", { exact: false }).first().waitFor();
-  await tab(p, "overview");
+  await p.getByTestId("more-actions").locator("summary").click();
+  await p.getByRole("link", { name: "Stop identification only" }).click();
+  await p.getByRole("button", { name: "Stop identification only", exact: true }).click();
+  await p.getByText("the normal checks apply", { exact: false }).first().waitFor();
+  await p.getByRole("link", { name: "Close" }).click();
   await p.getByRole("link", { name: "Accept client", exact: true }).waitFor();
   log("switched to full due diligence: the file reopens until full CDD is done");
 

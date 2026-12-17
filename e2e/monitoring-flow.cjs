@@ -26,7 +26,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.locator("select[name=method]").selectOption("IN_PERSON");
   await p.getByLabel("Document type").fill("ID card"); await p.getByLabel("Document number").fill("AB1234567");
   await p.getByLabel("Why national eID wasn't used").fill("Met the client in the office");
-  await submit(p, "Record verification", "Identity verification recorded.");
+  await submit(p, "Record verification", "ID check recorded.");
   await tab(p, "overview");
   await submit(p, "Accept client", /Accepted · Risk/);
 

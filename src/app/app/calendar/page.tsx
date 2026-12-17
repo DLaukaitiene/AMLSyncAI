@@ -53,7 +53,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <Submit>Add event</Submit>
         </ActionForm>
       </details>
-      {tasks.length === 0 && <EmptyState icon={CalendarCheck} title="Nothing due" text="Refresh dates, report deadlines, reviews and reminders appear here as soon as they are due. You're all caught up." />}
+      {tasks.length === 0 && <EmptyState icon={CalendarCheck} title="Nothing due" text="Client review dates, report deadlines, reviews and reminders appear here as soon as they are due. You're all caught up." />}
       {(["overdue", "due-30-days", "later", "done"] as CalendarBucket[]).filter((b) => groups.has(b)).map((b) => (
         <section key={b}>
           <h2 className={`mb-2 font-semibold ${b === "overdue" ? "text-red-700 dark:text-red-300" : ""}`}>{TITLES[b]}</h2>

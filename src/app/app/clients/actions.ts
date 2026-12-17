@@ -155,7 +155,7 @@ class ManualRiskError extends Error {}
 async function recordRiskOverride(tx: Parameters<Parameters<typeof withTenant>[1]>[0], s: Awaited<ReturnType<typeof requireUser>>, fileId: string, level: RiskLevelDb, reason: string) {
   const cf = await loadClientFile(tx, s.firm.id, fileId);
   if (cf.risk.factors.some((f) => f.forcesHigh) && level !== "HIGH") {
-    throw new ManualRiskError("This client has a factor that legally requires EDD; the level can't be lowered below High.");
+    throw new ManualRiskError("This client has a factor that legally requires enhanced checks; the level can't be lowered below High.");
   }
   const last = await persistRiskIfChanged(tx, s.firm.id, cf);
   await tx.clientRiskAssessment.create({
@@ -238,7 +238,7 @@ export async function recordVerificationAction(fileId: string, _: ActionState, f
     await refresh(tx, s.firm.id, fileId);
   });
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: "Identity verification recorded." };
+  return { message: "ID check recorded." };
 }
 
 export async function recordExtractAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
@@ -383,7 +383,7 @@ export async function eddChecklistAction(fileId: string, _: ActionState, fd: For
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CddFile", objectId: fileId, fields: ["eddChecklist"] });
   });
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: `EDD checklist saved (${done.length}/${EDD_CHECKLIST.length}).` };
+  return { message: `Enhanced checks saved (${done.length}/${EDD_CHECKLIST.length}).` };
 }
 
 /** Senior management approval (Owner = member of the management body) for EDD or a PEP relationship. */
@@ -400,7 +400,7 @@ export async function seniorApprovalAction(fileId: string, kind: "edd" | "pep", 
     if (kind === "edd") await tx.task.updateMany({ where: { kind: "risk-raised", objectId: fileId, status: "OPEN" }, data: { status: "DONE" } });
   });
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: kind === "pep" ? "PEP relationship approved." : "EDD approved by senior management." };
+  return { message: kind === "pep" ? "PEP relationship approved." : "Approved by a manager." };
 }
 
 export async function riskOverrideAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
@@ -536,7 +536,7 @@ export async function markRefreshedAction(fileId: string): Promise<ActionState> 
     return res;
   });
   revalidatePath(`/app/clients/${fileId}`);
-  return r.renewed ? { message: "CDD refreshed. Next refresh date updated." } : { error: `Not yet: ${r.reasons.join(" ")} If the risk level changed, review it and accept the client again.` };
+  return r.renewed ? { message: "Reviewed. Next review date updated." } : { error: `Not yet: ${r.reasons.join(" ")} If the risk level changed, review it and accept the client again.` };
 }
 
 // ---------------------------------------------------------------------------
@@ -559,10 +559,10 @@ export async function diditIdvAction(fileId: string, personId?: string): Promise
     revalidatePath(`/app/clients/${fileId}`);
     const idv = (await currentPricesOrNull())?.idv;
     const cost = idv ? ` (${formatEur(idv)})` : "";
-    return { message: r.email ? `Identity check sent to ${r.email}${cost}.` : `Identity check created${cost}. Send the client this link: ${r.url}` };
+    return { message: r.email ? `ID check sent to ${r.email}${cost}.` : `ID check created${cost}. Send the client this link: ${r.url}` };
   } catch (e) {
     if (!(e instanceof DiditError)) console.error("didit idv create failed:", e instanceof Error ? e.message : e);
-    return { error: e instanceof DiditError ? e.userMessage : "The identity check couldn't be created." };
+    return { error: e instanceof DiditError ? e.userMessage : "The ID check couldn't be created." };
   }
 }
 
@@ -742,7 +742,7 @@ export async function setScopeAction(fileId: string, _: ActionState, fd: FormDat
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CddFile", objectId: fileId, fields: reopened ? ["scope", "status"] : ["scope"] });
   });
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: scope === "full" ? (reopened ? "Full due diligence applies: the file is open again until it is complete." : "Full due diligence applies to this client.") : "Recorded as identification only. Identification and sanctions screening still apply." };
+  return { message: scope === "full" ? (reopened ? "Identification only stopped: the normal checks apply, and the file is open again until they are done." : "Identification only stopped: the normal checks apply to this client.") : "Recorded as identification only. Identification and sanctions screening still apply." };
 }
 
 

@@ -12,7 +12,7 @@ export function Chip({ tone, children, title }: { tone: Tone; children: React.Re
   return <span title={title} className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[tone]}`}>{children}</span>;
 }
 
-export const STATUS_LABEL: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted (SDD)", EDD: "Accepted (EDD)", REFUSED: "Refused", TERMINATED: "Ended" };
+export const STATUS_LABEL: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted · simplified checks", EDD: "Accepted · enhanced checks", REFUSED: "Refused", TERMINATED: "Ended" };
 const STATUS_TONE: Record<string, Tone> = { OPEN: "amber", COMPLETE: "green", SDD: "green", EDD: "green", REFUSED: "red", TERMINATED: "grey" };
 
 export function StatusChip({ status, ready }: { status: string; ready?: boolean }) {

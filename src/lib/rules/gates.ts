@@ -78,11 +78,11 @@ export function openCddItems(f: CddFileState): GateItem[] {
   for (const b of f.blockingFlags ?? []) items.push({ id: `flag:${b.id}`, message: b.message, article: b.article, absolute: true });
   for (const b of f.sectoralBans ?? []) items.push({ id: `sectoral:${b.regulation}`, message: b.explanation, article: b.regulation, absolute: true });
   if (f.trueSanctionsMatch) items.push({ id: "sanctions", message: "True sanctions match: freeze and notify the sanctions authority.", article: "Art. 20(1)(d); Reg. 269/2014", absolute: true });
-  if (!f.identityVerified && !f.sddDelayedVerification) items.push({ id: "identity", message: "Verify the identity of this party.", article: "Art. 22–23" });
+  if (!f.identityVerified && !f.sddDelayedVerification) items.push({ id: "identity", message: "Check their ID.", article: "Art. 22–23" });
   if (f.missingChecks?.length) {
     // One line per person, saying what to do for each [17 Dec 2026].
     const todo: Record<string, string> = {
-      full: "verify their identity (eID, ID document or in person)",
+      full: "check their ID (eID, ID document or in person)",
       register: "add a company register extract",
       reasonable: "confirm who they are with a register extract, a document or an ID check",
       identify: "record their name, date of birth and nationality",
@@ -95,7 +95,7 @@ export function openCddItems(f: CddFileState): GateItem[] {
   if (!f.riskAssessed) items.push({ id: "risk", message: "Complete the client risk assessment.", article: "Art. 20(2)" });
   if (f.unscreenedParties) items.push({ id: "unscreened", message: `${f.unscreenedParties} person(s) or companies in the structure haven't been screened yet. Use "Screen again now". If your screening limit was reached, buy 30 more screenings (€10.00) on the Dashboard, or press \"Request more screenings\" for a higher limit.`, article: "Art. 20(1)(d)" });
   if (f.openScreeningMatches > 0) items.push({ id: "screening", message: `Resolve ${f.openScreeningMatches} possible screening match(es) as true match or false positive.`, article: "Art. 20(1)(d)" });
-  if (f.eddRequired && !f.eddChecklistComplete) items.push({ id: "edd", message: "Complete the EDD checklist.", article: "Art. 34(4)" });
+  if (f.eddRequired && !f.eddChecklistComplete) items.push({ id: "edd", message: "Complete the enhanced checks.", article: "Art. 34(4)" });
   if (f.eddRequired && !f.seniorApprovalRecorded) items.push({ id: "senior-approval", message: "Senior management approval is required.", article: "Art. 34(4)" });
   if (f.isPep && !f.pepApprovalRecorded) items.push({ id: "pep-approval", message: "Senior management approval is required to establish or continue a PEP relationship.", article: "Art. 42(1)" });
   if (f.openDiscrepancy) items.push({ id: "discrepancy", message: "Resolve the register discrepancy or file the report.", article: "Art. 24" });
@@ -152,12 +152,12 @@ export function openMatterItems(m: MatterState): GateItem[] {
   const items: GateItem[] = [];
   for (const role of requiredRoles(m.sector, m.type)) {
     if (!m.files.some((f) => f.role === role)) {
-      items.push({ id: `missing-${role}`, message: `Add the ${role} and complete their CDD.`, article: "Art. 19(6)" });
+      items.push({ id: `missing-${role}`, message: `Add the ${role} and complete their checks.`, article: "Art. 19(6)" });
     }
   }
   for (const f of m.files) {
     if (f.scope === "identification-only" && AMLR_MATTER_TYPES.includes(m.type)) {
-      items.push({ id: `${f.partyId}:out-of-scope-matter`, message: `${f.role}: the client is recorded as identification only, but this case needs full checks. Switch the client to full due diligence.`, article: "Art. 3, 19" });
+      items.push({ id: `${f.partyId}:out-of-scope-matter`, message: `${f.role}: the client is recorded as identification only, but this case needs the normal checks. Stop identification only for this client.`, article: "Art. 3, 19" });
     }
     for (const i of openCddItems(f)) items.push({ ...i, id: `${f.partyId}:${i.id}`, message: `${f.role}: ${i.message}` });
   }
