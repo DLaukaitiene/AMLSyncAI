@@ -13,7 +13,7 @@ import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
 import { PartyFields } from "@/components/party-fields";
 import {
-  acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction,
+  acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction, representativeCheckAction,
   deleteClientByMistakeAction, removeLinkAction, reopenAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
   revokePortalLinkAction, sendPortalLinkAction, staffUploadAction, openDiscrepancyAction, markRefreshedAction,
   diditIdvAction, diditRefreshAction, diditScreenAction,
@@ -356,6 +356,25 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           steps.push(!has("beneficial-owners") && !has("people-checks") ? { id: "owners", title: "Owners and directors", state: "done", note: "Recorded and checked." }
             : linkOut && has("beneficial-owners") ? { id: "owners", title: "Owners and directors", state: "waiting", note: "Waiting for the client to list them in the verification link." }
             : { id: "owners", title: "Owners and directors", state: "todo", note: has("beneficial-owners") ? "Record who owns or controls the company." : "Some people still need a check.", action: <Link href={goTo(has("beneficial-owners") ? "ownership" : "checks")} className={btn}>{has("beneficial-owners") ? "Add the owners" : "Check the people"}</Link> });
+        }
+        if (!natural) {
+          // The person acting for the company (signs or pays): their ID and that they may act for it [17 Dec 2026].
+          const rep = d.representativeCheck as { name: string; how: string; at: string } | undefined;
+          const repForm = edit && (
+            <ActionForm action={representativeCheckAction.bind(null, fileId)} className="mt-2 space-y-3 rounded-xl border border-border bg-background p-3" data-testid="rep-form">
+              <Field label="Their name" name="repName" required hint="The person who signs or pays for the company." />
+              <fieldset className="space-y-1">
+                <legend className="text-sm font-medium">How did you check their ID? *</legend>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="IN_PERSON" defaultChecked /> I saw their ID document in person</label>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="EID" /> They signed with national eID</label>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="VERIFIED_OWNER" /> They are an owner whose ID was already checked</label>
+              </fieldset>
+              <label className="flex items-start gap-2"><input type="checkbox" name="repAuthority" className="mt-1" /> <span>They may act for the company (e.g. a director in the register, or a power of attorney). *</span></label>
+              <Submit>Record it</Submit>
+            </ActionForm>
+          );
+          steps.push(rep ? { id: "representative", title: "The person acting for the company", state: "done", note: `${rep.name}: ID checked ${rep.at.slice(0, 10)}.` }
+            : { id: "representative", title: "The person acting for the company", state: "todo", note: "Check the ID of the person who signs or pays for the company, and that they may act for it. Usually you see them in person anyway.", below: repForm || undefined });
         }
         steps.push(!detailsMissing ? { id: "details", title: "Details and purpose", state: "done", note: "Recorded." }
           : linkOut ? { id: "details", title: "Details and purpose", state: "waiting", note: "Waiting for the client: it's part of the verification link." }

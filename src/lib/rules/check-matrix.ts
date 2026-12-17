@@ -47,9 +47,9 @@ function forRole(kind: "natural" | "legal" | "arrangement", role: StructureRole,
       return person ? { level: "full", article: "Art. 22(1)(a), 22(6)", why: "The client must be identified and verified." } : { level: "register", article: "Art. 22(1)(b), 22(7)", why: "Verify the entity from the company register." };
     case "beneficial-owner":
     case "controller":
-      return edd && person
-        ? { level: "full", article: "Art. 20(1)(b), 34", why: "High-risk client: verify the beneficial owner's identity." }
-        : { level: person ? "reasonable" : "register", article: "Art. 20(1)(b), 22(1)(c)", why: "Identify the beneficial owner and take reasonable measures to verify." };
+      // Reasonable measures (register extract, document or declaration) also for high-risk clients: the law asks for
+      // extra checks on high-risk clients, not the owners' ID documents. A firm may still check IDs [17 Dec 2026].
+      return { level: person ? "reasonable" : "register", article: edd ? "Art. 20(1)(b), 22(1)(c), 34" : "Art. 20(1)(b), 22(1)(c)", why: "Identify the beneficial owner and take reasonable measures to verify." };
     case "senior-managing-official":
       return { level: "reasonable", article: "Art. 63(4)", why: "No beneficial owner found: identify the senior managing officials." };
     case "trustee":

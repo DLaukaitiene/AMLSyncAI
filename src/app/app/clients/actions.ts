@@ -177,6 +177,24 @@ export async function updatePurposeAction(fileId: string, _: ActionState, fd: Fo
   return { message: "Saved." };
 }
 
+/** Companies: the person acting for the company (signs or pays) has their ID and authority checked [17 Dec 2026]. */
+export async function representativeCheckAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  const name = String(fd.get("repName") ?? "").trim();
+  const how = String(fd.get("repHow") ?? "");
+  if (!name) return { error: "Enter the person's name.", fieldErrors: { repName: ["Required."] } };
+  if (!["IN_PERSON", "EID", "VERIFIED_OWNER"].includes(how)) return { error: "Choose how you checked their ID." };
+  if (!fd.get("repAuthority")) return { error: "Confirm they may act for the company.", fieldErrors: { repAuthority: ["Required."] } };
+  await withTenant(s.firm.id, async (tx) => {
+    const file = await tx.cddFile.findUniqueOrThrow({ where: { id: fileId }, include: { party: true } });
+    const details = { ...((file.party.details as Record<string, unknown>) ?? {}), representativeCheck: { name, how, at: new Date().toISOString(), byUserId: s.user.id } };
+    await tx.party.update({ where: { id: file.partyId }, data: { details } });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Party", objectId: file.partyId, fields: ["details.representativeCheck"] });
+  });
+  revalidatePath(`/app/clients/${fileId}`);
+  return { message: "Recorded." };
+}
+
 export async function recordVerificationAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const method = String(fd.get("method"));

@@ -10,7 +10,7 @@ describe("who needs which check", () => {
   });
   it("beneficial owners: reasonable measures, full check when high risk", () => {
     expect(requiredCheck("natural", ["beneficial-owner"], { edd: false }).level).toBe("reasonable");
-    expect(requiredCheck("natural", ["beneficial-owner"], { edd: true }).level).toBe("full");
+    expect(requiredCheck("natural", ["beneficial-owner"], { edd: true }).level).toBe("reasonable");
   });
   it("minority owners are screened only; trustees and nominees are verified", () => {
     expect(requiredCheck("natural", ["minority-owner"], { edd: false }).level).toBe("screen-only");
