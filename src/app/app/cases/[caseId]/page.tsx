@@ -1,3 +1,5 @@
+import { nationalSuggestions } from "@/lib/rules/national-suggestions";
+import { emailOf } from "@/lib/firm/regulator-notice";
 import { Help } from "@/components/help";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -191,11 +193,18 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
                 <li>Check the report text below and correct anything wrong.</li>
                 <li>Download the report file.</li>
                 <li>
-                  {profile.fiu ? (
-                    <>Send it to {profile.fiu.name}{profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` through the ${profile.sroReportingRoute.body}` : ""}: {/^https?:\/\//.test(profile.fiu.channel) ? <a href={profile.fiu.channel} target="_blank" rel="noreferrer" className="text-accent underline">{profile.fiu.channel}</a> : profile.fiu.channel}.</>
-                  ) : (
-                    <>Send it to your FIU. Add its reporting channel in <Link href="/app/settings/country-profile" className="text-accent underline">Country Profile</Link> so it shows here.</>
-                  )}
+                  {(() => {
+                    // Short name and the email to send to [17 Dec 2026]: "Send it to FNTT: dokumentas@fntt.lt".
+                    const sugg = nationalSuggestions(profile.memberState, []).fiu;
+                    const fiu = profile.fiu ?? sugg;
+                    if (!fiu) return <>Send it to your FIU. Add its email in <Link href="/app/settings/country-profile" className="text-accent underline">Country Profile</Link> so it shows here.</>;
+                    const short = fiu.name.match(/\(([A-Z][A-Za-z]{1,10})[,)]/)?.[1] ?? fiu.name;
+                    const email = emailOf(fiu.channel) ?? (sugg ? emailOf(sugg.channel) : null);
+                    const via = profile.sroReportingRoute.enabled && profile.sroReportingRoute.body ? ` through the ${profile.sroReportingRoute.body}` : "";
+                    return email
+                      ? <>Send it to {short}{via}: <a href={`mailto:${email}`} className="font-semibold text-accent underline">{email}</a></>
+                      : <>Send it to {short}{via}: {/^https?:\/\//.test(fiu.channel) ? <a href={fiu.channel} target="_blank" rel="noreferrer" className="text-accent underline">{fiu.channel}</a> : fiu.channel}</>;
+                  })()}
                 </li>
                 <li>Press <span className="font-semibold">Mark as sent</span>. Add the receipt confirmation when you get it.</li>
               </ol>

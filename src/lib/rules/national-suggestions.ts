@@ -85,7 +85,7 @@ export function nationalSuggestions(memberState: string, sectors: string[]): Nat
   if (memberState !== "LT") return { ...(EU_AUTHORITIES[memberState] ?? {}), holidays: EU_HOLIDAYS[memberState], cashCapEUR: CASH_CAPS[memberState] };
   return {
     supervisor: ltSupervisor(sectors),
-    fiu: { name: FNTT.name, channel: "https://www.fntt.lt (online reporting for obliged entities)" },
+    fiu: { name: FNTT.name, channel: "dokumentas@fntt.lt" },
     sanctionsAuthority: { name: FNTT.name, channel: "https://www.fntt.lt" },
     boRegister: { name: "JANGIS, Centre of Registers (Registrų centras)", channel: "https://www.registrucentras.lt" },
     dataProtectionAuthority: { name: "State Data Protection Inspectorate", channel: "https://vdai.lrv.lt" },
