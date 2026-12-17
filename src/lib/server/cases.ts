@@ -281,6 +281,13 @@ export async function markReportSubmitted(tx: Tx, ctx: Ctx, reportId: string, re
   await tx.report.update({ where: { id: reportId }, data: { status: "SUBMITTED", submittedAt: new Date(), submissionRef: reference.trim() || null } });
   if (r.caseId) {
     const c = await tx.case.findUniqueOrThrow({ where: { id: r.caseId } });
+    // The FIU's waiting time runs from when the report is sent, so a pause restarts then [17 Dec 2026].
+    if (r.type === "STR" && c.holdStartedOn && !c.fiuInstruction) {
+      const today = toIsoDate(new Date());
+      const due = transactionHoldEnds(today, profile).due;
+      await tx.case.update({ where: { id: c.id }, data: { holdStartedOn: new Date(today), holdEndsOn: new Date(due) } });
+      await upsertTask(tx, { firmId: ctx.firmId, kind: "transaction-hold", objectType: "Case", objectId: c.id, dueOn: due, article: "Art. 71" });
+    }
     const closes = r.type === "DISCREPANCY" || r.type === "SANCTIONS_NOTICE" || (r.type === "STR" && c.status === "decided");
     if (closes) {
       await tx.case.update({ where: { id: c.id }, data: { status: r.type === "STR" ? c.status : "closed", contentEnc: writeContent(ctx.firmId, withLog(readContent(ctx.firmId, c), { by: ctx.userId, action: `${REPORT_LABELS[r.type]} sent`, text: reference || undefined })) } });

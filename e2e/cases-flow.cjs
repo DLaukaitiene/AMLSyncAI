@@ -69,8 +69,8 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.getByRole("radio", { name: "Report to the FIU" }).check();
   await p.getByLabel("Pause the deal for now").check();
   await p.getByLabel("Reasons *").fill("Cash via an unrelated third person with no explanation of source; buyer evasive. Grounds for suspicion.");
-  await submit(p, "Record decision", /Paused until \d{4}-\d{2}-\d{2}/);
-  log("CO decision recorded:", await p.getByText(/Paused until/).first().innerText());
+  await submit(p, "Record decision", "Deal paused: send the report first");
+  log("CO decision recorded:", await p.getByText("Deal paused: send the report first").first().innerText());
   const caseUrl = p.url();
   const times = await p.getByTestId("case-times").innerText();
   if (!/Suspicion formed \(decision to report\)\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/.test(times)) throw new Error("locked suspicion time missing: " + times);
@@ -106,8 +106,8 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   log("STR marked submitted with receipt reference");
 
   // FIU says proceed → hold lifted
-  await p.getByLabel("How and when the FIU instructed you *").fill("Phone call from FNTT analyst, 14:10");
-  await submit(p, "Record FIU instruction", "The FIU allowed the transaction to proceed.");
+  await p.getByLabel("How and when the FIU told you *").fill("Phone call from FNTT analyst, 14:10");
+  await submit(p, "Record the FIU's answer", "The FIU allowed you to go ahead.");
   if (/on hold/.test(await logTx(5000))) throw new Error("hold not lifted");
   log("FIU 'proceed' lifts the hold");
 

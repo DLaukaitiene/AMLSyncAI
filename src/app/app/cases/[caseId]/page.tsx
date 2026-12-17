@@ -48,6 +48,43 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         <p className="text-sm">Opened {c.createdAt.toISOString().slice(0, 10)}{c.dueOn ? ` · due ${toIsoDate(c.dueOn)}` : ""}</p>
       </div>
 
+      {c.holdEndsOn && (() => {
+        const sent = strReport?.status === "SUBMITTED";
+        const deals = [...new Map(txs.filter((t) => t.deal).map((t) => [t.deal!.id, t.deal!])).values()];
+        const stopped = c.fiuInstruction === "stop";
+        const tone = c.fiuInstruction === "proceed" || (!holdActive && sent) ? "bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100" : stopped ? "bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100" : "bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100";
+        return (
+          <section className={`space-y-3 rounded-xl p-4 text-sm ${tone}`} data-testid="deal-paused">
+            <h2 className="text-base font-semibold">
+              {c.fiuInstruction === "proceed" ? "You may go ahead" : stopped ? "Deal stopped by the FIU" : !sent ? "Deal paused: send the report first" : holdActive ? `Deal paused until ${toIsoDate(c.holdEndsOn!)}` : "Pause over: you may go ahead"}
+            </h2>
+            <p>
+              {c.fiuInstruction === "proceed" ? "The FIU allowed you to go ahead." :
+                stopped ? "The FIU told you not to go ahead. Keep everything paused until it says otherwise." :
+                !sent ? "Don't go ahead with anything for this client until you have sent the report to the FIU." :
+                holdActive ? "The FIU can tell you to stop. If it says nothing by then, you may go ahead." :
+                `The waiting time ended on ${toIsoDate(c.holdEndsOn!)} without an answer from the FIU.`}
+            </p>
+            <div className="flex flex-wrap gap-2" aria-label="What is paused">
+              {parties.map((p) => <span key={p.id} className="rounded-full bg-background/70 px-3 py-1">Client: {p.cddFiles[0] ? <Link className="underline" href={`/app/clients/${p.cddFiles[0].id}`}>{p.displayName}</Link> : p.displayName}</span>)}
+              {deals.map((d) => <span key={d.id} className="rounded-full bg-background/70 px-3 py-1">Deal: <a className="underline" href={`/app/transactions?linked=${d.id}`} target="_blank" rel="noopener">{d.details || "Deal"}</a></span>)}
+              {txs.map((t) => <span key={t.id} className="rounded-full bg-background/70 px-3 py-1">Transaction: €{Number(t.amountEUR).toLocaleString("en-IE")} on {toIsoDate(t.date)}</span>)}
+            </div>
+            {holdActive && sent && !c.fiuInstruction && (
+              <ActionForm action={fiuInstructionAction.bind(null, caseId)} className="space-y-2 rounded-lg bg-background/70 p-3">
+                <p className="font-medium">Did the FIU answer?</p>
+                <fieldset className="flex flex-wrap gap-6">
+                  <label className="flex items-center gap-2"><input type="radio" name="instruction" value="proceed" defaultChecked /> You may go ahead</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="instruction" value="stop" /> Don&apos;t go ahead</label>
+                </fieldset>
+                <Field label="How and when the FIU told you" name="note" required />
+                <Submit variant="secondary">Record the FIU&apos;s answer</Submit>
+              </ActionForm>
+            )}
+          </section>
+        );
+      })()}
+
       {(c.decidedAt || c.suspicionFormedAt) && (
         <section data-testid="case-times" className="grid gap-6 rounded-xl border border-border bg-surface p-4 text-sm md:grid-cols-2">
           {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
@@ -168,27 +205,6 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         </section>
       )}
 
-      {c.holdEndsOn && (
-        <section className="space-y-2 rounded-xl border border-border p-4 text-sm">
-          <h2 className="font-semibold">Deal paused</h2>
-          <p>
-            {c.fiuInstruction === "stop" ? "The FIU told you not to go ahead. Keep the deal paused." :
-              c.fiuInstruction === "proceed" ? "The FIU allowed you to go ahead." :
-              holdActive ? `Paused until ${toIsoDate(c.holdEndsOn)}. If the FIU says nothing by then, you may go ahead.` :
-              `The pause ended on ${toIsoDate(c.holdEndsOn)} without an answer from the FIU.`}
-          </p>
-          {holdActive && (
-            <ActionForm action={fiuInstructionAction.bind(null, caseId)} className="space-y-2">
-              <fieldset className="flex gap-6">
-                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="proceed" defaultChecked /> FIU: you may go ahead</label>
-                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="stop" /> FIU: don&apos;t go ahead</label>
-              </fieldset>
-              <Field label="How and when the FIU instructed you" name="note" required />
-              <Submit variant="secondary">Record FIU instruction</Submit>
-            </ActionForm>
-          )}
-        </section>
-      )}
 
       {c.type === "FIU_REQUEST" && c.status === "open" && (
         <ActionForm action={answerFiuAction.bind(null, caseId)} className="space-y-2 rounded-xl border border-border p-4">
