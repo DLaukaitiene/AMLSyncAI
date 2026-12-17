@@ -67,17 +67,17 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.waitForURL(/\/app\/cases\/[0-9a-f-]{36}$/);
   await p.getByText("Buyer wants to pay €200,000").first().waitFor();
   await p.getByRole("radio", { name: "Report to the FIU" }).check();
-  await p.getByLabel("Hold the client's transactions for now").check();
+  await p.getByLabel("Pause the deal for now").check();
   await p.getByLabel("Reasons *").fill("Cash via an unrelated third person with no explanation of source; buyer evasive. Grounds for suspicion.");
-  await submit(p, "Record decision", /Held until \d{4}-\d{2}-\d{2}/);
-  log("CO decision recorded:", await p.getByText(/Held until/).first().innerText());
+  await submit(p, "Record decision", /Paused until \d{4}-\d{2}-\d{2}/);
+  log("CO decision recorded:", await p.getByText(/Paused until/).first().innerText());
   const caseUrl = p.url();
   const times = await p.getByTestId("case-times").innerText();
   if (!/Suspicion formed \(decision to report\)\s*\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/.test(times)) throw new Error("locked suspicion time missing: " + times);
   log("suspicion-formed time recorded and shown as locked");
 
   const held = await logTx(5000);
-  if (!/transactions are on hold after a report to the FIU/.test(held)) throw new Error("no hold warning: " + held);
+  if (!/deal is paused after a report to the FIU/.test(held)) throw new Error("no hold warning: " + held);
   log("logging a transaction for the client shows the hold");
 
   // STR: export; submitted blocked until FIU channel set

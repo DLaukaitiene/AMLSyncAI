@@ -1,3 +1,4 @@
+import { Help } from "@/components/help";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { aiForFirm } from "@/lib/server/ai";
@@ -22,7 +23,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
     if (!c) return null;
     const content = readContent(s.firm.id, c);
     const parties = await tx.party.findMany({ where: { id: { in: c.partyIds } }, include: { cddFiles: { select: { id: true, role: true } } } });
-    const txs = await tx.transaction.findMany({ where: { caseId }, select: { id: true, date: true, amountEUR: true, customerId: true }, orderBy: { date: "asc" } });
+    const txs = await tx.transaction.findMany({ where: { caseId }, select: { id: true, date: true, amountEUR: true, customerId: true, deal: { select: { id: true, details: true } } }, orderBy: { date: "asc" } });
     const reports = (await tx.report.findMany({ where: { caseId }, orderBy: { createdAt: "asc" } })).map((r) => ({
       ...r, ...(({ narrative, aiDrafted }) => ({ narrative, aiDrafted }))(JSON.parse(decryptField(s.firm.id, r.contentEnc)) as { narrative?: string; aiDrafted?: boolean }),
     }));
@@ -67,7 +68,13 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
           ))}</p>
         )}
         {txs.length > 0 && <p>Transactions: {txs.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link className="text-accent underline" href={`/app/transactions?client=${t.customerId}`}>€{Number(t.amountEUR).toLocaleString("en")} on {toIsoDate(t.date)}</Link></span>)}</p>}
-        {content.summary && <p><strong>What happened:</strong> {content.summary}</p>}
+        {content.summary && (() => {
+          // The deal named in the summary opens in a new tab [17 Dec 2026].
+          const deal = txs.find((t) => t.deal?.details && content.summary!.includes(t.deal.details))?.deal;
+          if (!deal?.details) return <p><strong>What happened:</strong> {content.summary}</p>;
+          const [before, ...rest] = content.summary!.split(deal.details);
+          return <p><strong>What happened:</strong> {before}<a href={`/app/transactions?linked=${deal.id}`} target="_blank" rel="noopener" className="text-accent underline" data-testid="case-deal-link">{deal.details}</a>{rest.join(deal.details)}</p>;
+        })()}
         {content.details && <WhySuspicious text={content.details} />}
         {content.amountEUR ? <p><strong>Amount:</strong> €{content.amountEUR.toLocaleString("en")}</p> : null}
         {content.attempted && <p>Attempted transaction (not carried out).</p>}
@@ -106,8 +113,11 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
                 </p>
               )}
             </fieldset>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hold" defaultChecked={txs.length > 0} /> Hold the client&apos;s transactions for now</label>
-            <Field label="Reasons" name="reasons" required hint="Why you decided this. Kept in the record." />
+            <div className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" name="hold" defaultChecked={txs.length > 0} /> Pause the deal for now</label>
+              <Help>You can&apos;t stop a bank payment, and you don&apos;t need to. Pausing means you don&apos;t go ahead with the client&apos;s deal or service for now: don&apos;t sign, hand over, accept more money or pay anything out until the FIU answers or the waiting time ends. Don&apos;t send money back to the client without the FIU&apos;s agreement: it can alert them and move the money on.</Help>
+            </div>
+            <Field label="Reasons" name="reasons" required />
             <p className="text-xs text-muted">Once recorded, the decision and its time are locked and can&apos;t be edited.</p>
             <Submit>Record decision</Submit>
           </ActionForm>
@@ -159,18 +169,18 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
       {c.holdEndsOn && (
         <section className="space-y-2 rounded-xl border border-border p-4 text-sm">
-          <h2 className="font-semibold">Transaction hold</h2>
+          <h2 className="font-semibold">Deal paused</h2>
           <p>
-            {c.fiuInstruction === "stop" ? "The FIU instructed you not to proceed. The case stays blocked." :
-              c.fiuInstruction === "proceed" ? "The FIU allowed the transaction to proceed." :
-              holdActive ? `Held until ${toIsoDate(c.holdEndsOn)} (end of the 3rd working day). It may go ahead after that if the FIU gives no instruction.` :
-              `The hold ended on ${toIsoDate(c.holdEndsOn)} without an FIU instruction.`}
+            {c.fiuInstruction === "stop" ? "The FIU told you not to go ahead. Keep the deal paused." :
+              c.fiuInstruction === "proceed" ? "The FIU allowed you to go ahead." :
+              holdActive ? `Paused until ${toIsoDate(c.holdEndsOn)}. If the FIU says nothing by then, you may go ahead.` :
+              `The pause ended on ${toIsoDate(c.holdEndsOn)} without an answer from the FIU.`}
           </p>
           {holdActive && (
             <ActionForm action={fiuInstructionAction.bind(null, caseId)} className="space-y-2">
               <fieldset className="flex gap-6">
-                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="proceed" defaultChecked /> FIU: may proceed</label>
-                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="stop" /> FIU: suspend</label>
+                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="proceed" defaultChecked /> FIU: you may go ahead</label>
+                <label className="flex items-center gap-2"><input type="radio" name="instruction" value="stop" /> FIU: don&apos;t go ahead</label>
               </fieldset>
               <Field label="How and when the FIU instructed you" name="note" required />
               <Submit variant="secondary">Record FIU instruction</Submit>

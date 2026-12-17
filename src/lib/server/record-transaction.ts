@@ -92,7 +92,7 @@ export async function recordTransaction(
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { sectors: true } });
   const messages: string[] = [];
   if (await clientSanctioned(tx, customerId)) messages.push("Warning: this client is a confirmed sanctions match. Their assets are frozen: don't carry out transactions for them.");
-  if (await clientHeld(tx, customerId)) messages.push("Warning: this client's transactions are on hold after a report to the FIU. Don't carry them out until the hold ends or the FIU allows it.");
+  if (await clientHeld(tx, customerId)) messages.push("Warning: this client's deal is paused after a report to the FIU. Don't go ahead with it until the pause ends or the FIU allows it.");
 
   if (method === "cash") {
     const c = checkCashPayment(amount, profile);
