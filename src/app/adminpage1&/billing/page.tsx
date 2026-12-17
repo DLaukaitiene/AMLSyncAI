@@ -10,7 +10,7 @@ import { StepUpLink } from "@/components/step-up";
 import { securityEvent } from "@/lib/server/audit";
 import { issueMonthlyInvoices } from "@/lib/server/invoicing";
 import { formatEur } from "@/lib/didit/map";
-import { PLANS, planOf } from "@/lib/billing/plans";
+import { PLANS, planOf, spendLimitFor } from "@/lib/billing/plans";
 
 const guard = (p: AdminPermission = "billing.manage") => adminAction(p, "/adminpage1&/billing");
 const isErr = isActionError;
@@ -142,7 +142,7 @@ export default async function BillingAdmin() {
       </section>
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Firm terms</h2>
-        <ul className="text-sm">{firms.map((f) => <li key={f.id}>{f.name} ({f.emailDomain}){f.status === "cancelled" ? ` · CANCELLED, archive until ${f.archiveUntil}` : ""} · {planOf(f.plan).name}{f.trialEndsOn ? ` (trial until ${f.trialEndsOn})` : ""} · fee {f.customFeeCents !== null ? `${formatEur(f.customFeeCents)} (custom)` : planOf(f.plan).monthlyCents !== null ? formatEur(planOf(f.plan).monthlyCents!) : "not set"}/month · paid checks up to {formatEur(f.spendLimitCents)}/month · screenings {f.screenLimitMinute}/min, {f.screenLimitDay}/day, {f.screenLimitMonth}/month</li>)}</ul>
+        <ul className="text-sm">{firms.map((f) => <li key={f.id}>{f.name} ({f.emailDomain}){f.status === "cancelled" ? ` · CANCELLED, archive until ${f.archiveUntil}` : ""} · {planOf(f.plan).name}{f.trialEndsOn ? ` (trial until ${f.trialEndsOn})` : ""} · fee {f.customFeeCents !== null ? `${formatEur(f.customFeeCents)} (custom)` : planOf(f.plan).monthlyCents !== null ? formatEur(planOf(f.plan).monthlyCents!) : "not set"}/month · paid checks up to {formatEur(spendLimitFor(f.plan, f.spendLimitCents))}/month{f.plan === "solo" ? " (Solo cap)" : ""} · screenings {f.screenLimitMinute}/min, {f.screenLimitDay}/day, {f.screenLimitMonth}/month</li>)}</ul>
         <p className="text-sm text-muted">Leave a field empty to keep it. Raise screening limits within 1 business day of a request.</p>
         <ActionForm action={setTerms} className="grid gap-3 sm:grid-cols-4">
           <Field label="Firm email domain" name="domain" required />

@@ -7,8 +7,7 @@ import { storeDocument } from "./storage";
 import { closeIdentityTasks, loadClientFile, persistRiskIfChanged, upsertTask } from "./cdd";
 import { appUrl } from "./email";
 import { autoClear, formatEur, iso2, mapDecision, type MappedDecision } from "@/lib/didit/map";
-import { clientPriceCents, walletIdvUsd } from "@/lib/didit/pricing";
-import { currentPrices, PriceUnavailable } from "./prices";
+import { currentPrices } from "./prices";
 import { toIsoDate } from "@/lib/rules/dates";
 import { assertCanSpend, SpendError } from "./invoicing";
 import { takeScreeningSlots } from "./screening-limits";
@@ -84,14 +83,9 @@ export async function charge(tx: Tx, firmId: string, userId: string | null, desc
   return e.id;
 }
 
-/** Current client prices; without an exchange rate, paid checks can't start. */
+/** Current client prices (fixed in euro). */
 export async function pricesOrError() {
-  try {
-    return await currentPrices();
-  } catch (e) {
-    if (e instanceof PriceUnavailable) throw new DiditError(e.message);
-    throw e;
-  }
+  return currentPrices();
 }
 
 /**
@@ -102,9 +96,7 @@ async function refundWalletDifference(tx: Tx, firmId: string, chargeId: string, 
   if (await tx.creditEntry.count({ where: { kind: "refund", reference: chargeId } })) return;
   const c = await tx.creditEntry.findUnique({ where: { id: chargeId } });
   if (!c) return;
-  const prices = await currentPrices().catch(() => null);
-  if (!prices) return; // no rate: nothing is refunded rather than a guessed amount; staff can correct it later
-  const walletPrice = clientPriceCents(walletIdvUsd(provider), prices.rate.usdPerEur);
+  const walletPrice = (await currentPrices()).idvWallet;
   const diff = -c.amountCents - walletPrice;
   if (diff <= 0) return;
   await tx.creditEntry.create({ data: { firmId, amountCents: diff, kind: "refund", reference: chargeId, clientRef: c.clientRef, description: `Refund: verified with ${provider ?? "an eID wallet"}, which costs less (you pay ${formatEur(walletPrice)} instead of ${formatEur(-c.amountCents)})` } });

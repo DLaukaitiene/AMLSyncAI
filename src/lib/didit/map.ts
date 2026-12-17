@@ -153,8 +153,7 @@ export function autoClear(hit: AmlHitMapped, firmThreshold: number | null): { cl
   return { cleared: false };
 }
 
-// Client prices for Didit services are computed from Didit's list price, the ECB rate and the margin rule:
-// src/lib/didit/pricing.ts (pure) and src/lib/server/prices.ts (current rate).
+// Client prices for Didit services are fixed in euro: src/lib/didit/pricing.ts (FIXED_PRICES_CENTS).
 export const TRIAL_CREDIT_CENTS = 1500; // 5 checks for new firms
 export const formatEur = (cents: number) => `€${(cents / 100).toFixed(2)}`;
 

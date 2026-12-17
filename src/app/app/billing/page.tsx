@@ -6,7 +6,7 @@ import { formatEur } from "@/lib/didit/map";
 import { currentPricesOrNull } from "@/lib/server/prices";
 import { buildInvoice, missingInvoiceDetails, vatTreatment } from "@/lib/billing/invoice";
 import { customerOf } from "@/lib/server/invoicing";
-import { CONTACT_EMAIL, monthlyFeeFor, planOf } from "@/lib/billing/plans";
+import { CONTACT_EMAIL, monthlyFeeFor, planOf, spendLimitFor, spendLimitRaisable } from "@/lib/billing/plans";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { cancelSubscriptionAction, saveBillingDetails } from "./actions";
 import { can } from "@/lib/auth/permissions";
@@ -44,8 +44,8 @@ export default async function BillingPage() {
       <ScreeningUsage limits={usage.limits} used={usage.used} />
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Next invoice so far (excl. VAT)</span><span className="text-2xl font-semibold" data-testid="next-invoice">{formatEur(draft.netCents)}</span><span className="block text-xs text-muted">{draft.carryCents > 0 ? `${formatEur(draft.carryCents)} credit left` : "Invoiced on the 1st of each month"}</span></div>
-        <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Price per check</span><span className="text-2xl font-semibold">{pr ? <>{formatEur(pr.idv)} / {formatEur(pr.screen)}</> : "updating"}</span><span className="block text-xs text-muted">ID check / full screening</span>{pr && <span className="block text-xs text-muted">ECB rate USD {pr.rate.usdPerEur.toFixed(4)} per €1 ({pr.rate.date})</span>}<span className="block text-xs text-muted">excl. VAT; not charged if a check expires or fails</span></div>
-        <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Monthly limit for paid checks</span><span className="text-2xl font-semibold">{formatEur(firm.spendLimitCents)}</span><span className="block text-xs text-muted">Contact AMLSync to raise it</span></div>
+        <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Price per check</span><span className="text-2xl font-semibold">{pr ? <>{formatEur(pr.idv)} / {formatEur(pr.screen)}</> : "updating"}</span><span className="block text-xs text-muted">ID check / full screening</span><span className="block text-xs text-muted">excl. VAT; not charged if a check expires or fails</span></div>
+        <div className="rounded-xl border border-border p-4"><span className="block text-sm text-muted">Monthly limit for paid checks</span><span className="text-2xl font-semibold">{formatEur(spendLimitFor(firm.plan, firm.spendLimitCents))}</span><span className="block text-xs text-muted">{spendLimitRaisable(firm.plan) ? "Contact AMLSync to raise it" : "Fixed on Solo. Starter has a higher limit."}</span></div>
       </div>
       <div className="flex items-start gap-2 text-sm text-muted"><p>One invoice a month: your plan plus the paid checks you used.</p><Help>Paid checks are ID checks, full screening and company register checks. Screening against EU and UN sanctions lists is included in your plan. Invoices are payable by bank transfer within 14 days.</Help></div>
 

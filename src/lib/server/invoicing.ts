@@ -6,7 +6,7 @@ import { buildInvoice, invoiceNumber, isEu, OVERDUE_PAUSE_DAYS, PAYMENT_TERMS_DA
 import { checkVies } from "./backoffice/vies";
 import { invoiceCopyName, invoicePdf } from "./invoice-pdf";
 import { formatEur } from "@/lib/didit/map";
-import { monthlyFeeFor, planOf } from "@/lib/billing/plans";
+import { monthlyFeeFor, planOf, spendLimitFor, spendLimitRaisable } from "@/lib/billing/plans";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (isoDate: string, n: number) => iso(new Date(Date.parse(isoDate + "T00:00:00Z") + n * 86_400_000));
@@ -32,11 +32,14 @@ export async function assertCanSpend(tx: Tx, firmId: string, cents: number, toda
   const cutoff = addDays(iso(today), -OVERDUE_PAUSE_DAYS);
   const overdue = await tx.invoice.findFirst({ where: { status: "issued", dueOn: { lt: cutoff } }, orderBy: { dueOn: "asc" } });
   if (overdue) throw new SpendError(`Paid checks are paused: invoice ${overdue.number} was due on ${overdue.dueOn}. Once it is paid, checks resume.`);
-  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { spendLimitCents: true } });
+  const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { spendLimitCents: true, plan: true } });
+  const limit = spendLimitFor(firm.plan, firm.spendLimitCents);
   const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
   const spent = -((await tx.creditEntry.aggregate({ where: { kind: { in: ["charge", "refund"] }, createdAt: { gte: monthStart } }, _sum: { amountCents: true } }))._sum.amountCents ?? 0);
-  if (spent + cents > firm.spendLimitCents) {
-    throw new SpendError(`This month's limit for paid checks (${formatEur(firm.spendLimitCents)}) is reached. Contact AMLSync to raise it.`);
+  if (spent + cents > limit) {
+    throw new SpendError(spendLimitRaisable(firm.plan)
+      ? `This month's limit for paid checks (${formatEur(limit)}) is reached. Contact AMLSync to raise it.`
+      : `This month's limit for paid checks on the Solo plan (${formatEur(limit)}) is reached. Paid checks start again next month, or move to Starter for a higher limit.`);
   }
 }
 

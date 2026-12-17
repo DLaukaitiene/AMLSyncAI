@@ -48,7 +48,7 @@ export default async function RevenuePage() {
     <Page title="Revenue" intro="Subscriptions plus paid checks, invoiced monthly in arrears. Vendor cost per check is not recorded yet, so gross margin needs the monthly Didit invoice.">
       <Tiles>
         <Tile label="MRR" value={eur(cur.mrr)} sub={`ARR ${eur(cur.mrr * 12)}${mrrChange !== null ? ` · ${mrrChange >= 0 ? "+" : ""}${mrrChange}% vs last month` : ""}`} />
-        <Tile label="Usage revenue (month)" value={eur(cur.usage)} sub={`${cur.checks} paid check(s), priced from Didit list price + ECB rate + margin`} />
+        <Tile label="Usage revenue (month)" value={eur(cur.usage)} sub={`${cur.checks} paid check(s), at fixed euro prices`} />
         <Tile label="ARPA (month)" value={eur(activeFirms ? Math.round((cur.mrr + cur.usage) / activeFirms) : 0)} sub={`${activeFirms} active firm(s)`} />
         <Tile label="Receivables" value={eur(open.reduce((s, i) => s + i.totalCents, 0))} sub={`${overdue.length} overdue · ${eur(overdue.reduce((s, i) => s + i.totalCents, 0))}`} tone={overdue.length ? "warn" : "ok"} />
       </Tiles>

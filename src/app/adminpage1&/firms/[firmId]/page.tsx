@@ -6,7 +6,7 @@ import { complianceHealth, firmMetrics, firmUsage, MILESTONES } from "@/lib/serv
 import { Badge, bandTone, eur, fmtDate, fmtDateTime, Page, Section, statusTone, Table, Tabs, Tile, Tiles } from "@/components/admin";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { StepUpLink } from "@/components/step-up";
-import { planOf } from "@/lib/billing/plans";
+import { planOf, spendLimitFor } from "@/lib/billing/plans";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth/permissions";
 import { CREDIT_FOUR_EYES_CENTS } from "@/lib/backoffice/four-eyes";
 import { ActionButton } from "@/components/action-button";
@@ -181,7 +181,7 @@ export default async function Firm360({ params, searchParams }: { params: Promis
         <Tiles>
           <Tile label="Client files" value={m.clients} sub={`${m.clients30d} in 30 days`} />
           <Tile label="Screenings this month" value={m.screeningsMonth} sub={`limits ${firm.screenLimitDay}/day, ${firm.screenLimitMonth}/month`} />
-          <Tile label="Paid checks this month" value={m.paidChecksMonth} sub={`${eur(m.spendMonthCents)} of ${eur(firm.spendLimitCents)} limit`} tone={m.spendMonthCents > 0.9 * firm.spendLimitCents ? "warn" : undefined} />
+          <Tile label="Paid checks this month" value={m.paidChecksMonth} sub={`${eur(m.spendMonthCents)} of ${eur(spendLimitFor(firm.plan, firm.spendLimitCents))} limit`} tone={m.spendMonthCents > 0.9 * spendLimitFor(firm.plan, firm.spendLimitCents) ? "warn" : undefined} />
           <Tile label="Active users (30 d)" value={`${m.activeUsers30d} / ${m.users}`} />
         </Tiles>
         <Section title="Per month" note="Metadata only: counts of records, never their content.">
@@ -219,7 +219,7 @@ export default async function Firm360({ params, searchParams }: { params: Promis
             a.can("billing.view") ? <a key="n" className="text-accent underline" href={`/api/invoices/${i.id}`}>{i.number}</a> : i.number, i.period, i.dueOn, eur(i.totalCents),
             i.status === "paid" ? `paid ${i.paidOn}` : i.dueOn < today ? <Badge key="o" tone="bad">overdue</Badge> : i.status, i.vatNote ? "reverse charge" : "21% LT",
           ])} />
-          <p className="text-sm text-muted">Terms: {planOf(firm.plan).name}{firm.customFeeCents !== null ? `, custom fee ${eur(firm.customFeeCents)}` : ""} · paid-check limit {eur(firm.spendLimitCents)}/month. Change terms in <Link href="/adminpage1&/billing" className="underline">Billing ops</Link>.</p>
+          <p className="text-sm text-muted">Terms: {planOf(firm.plan).name}{firm.customFeeCents !== null ? `, custom fee ${eur(firm.customFeeCents)}` : ""} · paid-check limit {eur(spendLimitFor(firm.plan, firm.spendLimitCents))}/month{firm.plan === "solo" ? " (Solo cap, not raised)" : ""}. Change terms in <Link href="/adminpage1&/billing" className="underline">Billing ops</Link>.</p>
         </Section>
         <Section title="Ledger" note="Charges, refunds and credits. Client references on receipts are not shown.">
           <Table head={["Date", "Kind", "Amount", "Reference", "Invoiced"]} rows={entries.map((e) => [fmtDate(e.createdAt), e.kind, eur(e.amountCents), e.kind === "charge" ? "—" : e.reference ?? "—", e.invoiceId ? "yes" : "no"])} />

@@ -151,7 +151,7 @@ export default async function Pricing() {
           <div className="flex gap-4 rounded-2xl border border-dashed border-border p-5"><Search aria-hidden className="mt-1 h-6 w-6 shrink-0 text-accent" /><div><p className="font-semibold">5 more register searches · {eur(pr?.searchPack)}</p><p className="text-sm text-muted">Searches that find nothing don&apos;t count, and ordering a check resets your free searches.</p></div></div>
           <div className="flex gap-4 rounded-2xl border border-dashed border-border p-5"><CreditCard aria-hidden className="mt-1 h-6 w-6 shrink-0 text-accent" /><div><p className="font-semibold">{SCREEN_PACK.screenings} more screenings · {formatEur(SCREEN_PACK.cents)}</p><p className="text-sm text-muted">Bought in the app when you reach your limit, usable at once.</p></div></div>
         </div>
-        <p className="text-xs text-muted">Check prices follow our provider&apos;s US-dollar price at the European Central Bank&apos;s daily rate{pr ? ` (USD ${pr.rate.usdPerEur.toFixed(4)} per €1, ${pr.rate.date})` : ""}, so they can move by a few cents.</p>
+        <p className="text-xs text-muted">Check prices are fixed in euro and exclude VAT.</p>
       </section>
 
       {/* FAQ */}

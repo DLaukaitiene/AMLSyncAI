@@ -1,9 +1,8 @@
 /**
- * Client prices for services delivered with Didit [pricing rule, 20 Nov 2026]:
- *   client price (EUR) = Didit list price (USD) × EUR per USD (ECB reference rate) + margin,
- * margin by the Didit cost of one billable unit: under $0.50 → €1; $0.50–$2.00 → €2; over $2.00 → €3.
- * A package sold as one item gets one margin, chosen from the package total.
- * The result is rounded up to the next €0.05. Free tiers and plan discounts are ignored.
+ * Client prices are FIXED in euro [decided 17 Dec 2026]: they do not follow the exchange rate, and
+ * AMLSync App carries any exchange-rate loss. The fixed list (FIXED_PRICES_CENTS) was set from the old rule
+ * (Didit USD list price at the ECB rate + €1/€2/€3 margin, rounded up) with a buffer, then rounded.
+ * The USD costs below stay as the record of what each service costs us (margin reporting, price reviews).
  * List prices from didit.me/pricing, checked 20 Nov 2026; KYB prices are Didit staging rates (subject to change).
  */
 
@@ -65,24 +64,39 @@ export function clientPriceCents(usd: number, usdPerEur: number): number {
 
 export interface ClientPrices {
   idv: number;
+  /** ID check done with an eID wallet (Smart-ID, Mobile-ID…): the lower price, the difference is refunded. */
+  idvWallet: number;
   screen: number;
   kybLite: number;
   searchPack: number;
   kybShareholders: (country: string) => number;
   kybFull: (country: string) => number;
-  rate: { usdPerEur: number; date: string };
 }
 
-export function pricesAt(usdPerEur: number, date: string): ClientPrices {
-  const p = (usd: number) => clientPriceCents(usd, usdPerEur);
+/** Fixed client prices in euro cents, excl. VAT [decided 17 Dec 2026]. */
+export const FIXED_PRICES_CENTS = {
+  idv: 290,
+  idvWallet: 150,
+  screen: 120,
+  kybLite: 390,
+  searchPack: 550,
+  kybShareholdersEurope: 690,
+  kybShareholdersRest: 790,
+  kybFullEurope: 790,
+  kybFullRest: 1190,
+} as const;
+
+export function fixedPrices(): ClientPrices {
+  const f = FIXED_PRICES_CENTS;
+  const europe = (c: string) => KYB_EUROPE_RATE.has(c.toUpperCase());
   return {
-    idv: p(SERVICE_USD.idv),
-    screen: p(SERVICE_USD.screen),
-    kybLite: p(SERVICE_USD.kybLite),
-    searchPack: p(SERVICE_USD.searchPack),
-    kybShareholders: (c) => p(SERVICE_USD.kybShareholders(c)),
-    kybFull: (c) => p(SERVICE_USD.kybFull(c)),
-    rate: { usdPerEur, date },
+    idv: f.idv,
+    idvWallet: f.idvWallet,
+    screen: f.screen,
+    kybLite: f.kybLite,
+    searchPack: f.searchPack,
+    kybShareholders: (c) => (europe(c) ? f.kybShareholdersEurope : f.kybShareholdersRest),
+    kybFull: (c) => (europe(c) ? f.kybFullEurope : f.kybFullRest),
   };
 }
 

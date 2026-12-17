@@ -1,3 +1,5 @@
+> **Superseded 17 Dec 2026:** client prices are now fixed in euro (`FIXED_PRICES_CENTS` in `src/lib/didit/pricing.ts`). The rule below is kept as the record of how the fixed list was derived.
+
 # Rule: AMLSync client pricing on top of Didit costs
 
 Use this rule whenever you calculate, quote or display a client price for any service that AMLSync delivers using Didit (identity verification, AML screening, KYB, non-document lookups, digital ID wallets, phone checks, etc.).

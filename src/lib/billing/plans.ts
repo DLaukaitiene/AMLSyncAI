@@ -23,6 +23,13 @@ export const PLANS: Record<PlanId, Plan> = {
   custom: { id: "custom", name: "Professional / Enterprise", monthlyCents: null, users: null, blurb: `More users, offices or an API: contact ${CONTACT_EMAIL}.` },
 };
 
+/** Solo: fixed cap on paid checks per month (net), not raised [decided 17 Dec 2026]. Other plans use the firm's own limit (default €300, raised on request). */
+export const SOLO_SPEND_CAP_CENTS = 15000;
+export function spendLimitFor(plan: string, firmLimitCents: number): number {
+  return plan === "solo" ? SOLO_SPEND_CAP_CENTS : firmLimitCents;
+}
+export const spendLimitRaisable = (plan: string) => plan !== "solo";
+
 export const SELF_SERVE_PLANS: PlanId[] = ["solo", "starter"];
 export const TRIAL_DAYS = 14;
 
