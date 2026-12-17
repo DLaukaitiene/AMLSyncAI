@@ -73,7 +73,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 
   // Risk report PDF
   await p.goto(fileUrl + "?tab=risk");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByTestId("risk-history").getByRole("link", { name: /Download PDF/ }).first().click()]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), (async () => { await p.getByTestId("risk-history").locator("summary").click(); await p.getByTestId("risk-history").getByRole("link", { name: /Download PDF/ }).first().click(); })()]);
   const head = require("fs").readFileSync(await dl.path()).subarray(0, 5).toString();
   if (head !== "%PDF-") throw new Error("✘ risk report is not a PDF: " + head);
   log("risk report downloads as PDF");

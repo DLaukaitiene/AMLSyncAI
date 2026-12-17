@@ -85,7 +85,7 @@ const OLD_TAB: Record<string, string> = { verification: "compliance", screening:
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
   "client-data": ["details"], scope: ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["compliance", "directors"], documents: ["compliance"], ownership: ["directors"],
-  checks: ["directors", "compliance"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
+  checks: ["directors"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
 export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string }> }) {
@@ -137,8 +137,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   // People with a possible or confirmed screening match: their identity check is worth sending even when the register is enough.
   const matchedParties = new Set(cf.screening.filter((x) => x.decision === "PENDING" || x.decision === "TRUE_MATCH").map((x) => x.partyId));
   const decidedHits = cf.screening.filter((x) => x.decision === "TRUE_MATCH" || x.decision === "FALSE_POSITIVE");
-  const latestChecks = new Map<string, (typeof cf.screening)[number]>();
-  for (const x of cf.screening) if (!latestChecks.has(`${x.partyId}:${x.listName}`)) latestChecks.set(`${x.partyId}:${x.listName}`, x);
   const checklist = new Set((cf.file.eddChecklist as string[] | null) ?? []);
   const smo = cf.file.smoFallback as { officials: { name: string; position: string }[]; stepsTaken: string } | null;
   // Directors from the latest register extract, so senior managing officials needn't be typed again.
@@ -149,11 +147,11 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       .map((p) => `${p.name}, ${p.designation || "Director"}`).join("\n");
   })();
   const ANCHOR_FOR: Record<string, string> = {
-    identity: "identity", identification: "client-data", "beneficial-owners": "ownership", "people-checks": "checks", purpose: "client-data", risk: "risk",
+    identity: "identity", identification: "client-data", "beneficial-owners": "ownership", "people-checks": cf.party.kind === "NATURAL" ? "identity" : "checks", purpose: "client-data", risk: "risk",
     unscreened: "screening", screening: "screening", sanctions: "screening", edd: "edd", "senior-approval": "edd", "pep-approval": "edd", discrepancy: "identity",
   };
   // Each part of the file lives in a tab: the to-do box and the tiles link straight to it.
-  const TAB_OF: Record<string, string> = { identity: "compliance", "client-data": "details", ownership: "directors", checks: cf.party.kind === "NATURAL" ? "compliance" : "directors", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "details" };
+  const TAB_OF: Record<string, string> = { identity: "compliance", "client-data": "details", ownership: "directors", checks: "directors", screening: "compliance", risk: "compliance", edd: "compliance", documents: "compliance", scope: "details" };
   const goTo = (anchor: string) => `/app/clients/${fileId}?tab=${TAB_OF[anchor] ?? "details"}#${anchor}`;
   const BUTTON: Record<string, string> = {
     identity: "Verify identity", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
@@ -266,21 +264,28 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </ul>
       </nav>
 
-      {tab === "compliance" && (
-        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="risk-history">
-          <h2 className="font-semibold">Risk assessment history</h2>
-          {riskHistory.length === 0 ? <p className="text-sm text-muted">No assessments yet.</p> : (
-            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-              {riskHistory.map((ra) => (
-                <li key={ra.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span className="flex items-center gap-2"><RiskChip level={ra.final} /><span className="text-muted">score {ra.score}{ra.overrideReason ? ` · changed from ${ra.calculated.toLowerCase()}: ${ra.overrideReason}` : ""}</span></span>
-                  <span className="flex items-center gap-3 text-muted">{ra.createdAt.toISOString().slice(0, 16).replace("T", " ")}<a href={`/api/risk-report/${ra.id}`} className="text-accent underline">Download PDF<span className="sr-only"> of the risk assessment of {ra.createdAt.toISOString().slice(0, 10)}</span></a></span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      {tab === "compliance" && (() => {
+        const verified = cf.verifications.length > 0;
+        const lastScreen = cf.screening[0]?.screenedAt;
+        const tile = "flex flex-col gap-1 rounded-2xl border-2 p-4 text-sm transition hover:shadow-[var(--shadow)]";
+        const tones = { green: "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100", amber: "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100", red: "border-red-500 bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100", blue: "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-100", grey: "border-border bg-surface" };
+        const idTile = cf.party.kind !== "NATURAL" ? null
+          : verified ? { tone: tones.green, head: "Identity verified", sub: `${toIsoDate(cf.verifications[0].verifiedAt)}` }
+          : linkOut ? { tone: tones.blue, head: "Identity: waiting for the client", sub: `Secure link sent ${toIsoDate(linkOut.createdAt)}` }
+          : { tone: tones.amber, head: "Identity not verified", sub: "Send an identity check or record one" };
+        const scTile = pending.length ? { tone: tones.red, head: `Screening: ${pending.length} possible ${pending.length === 1 ? "match" : "matches"}`, sub: "Decide each one" }
+          : lastScreen ? { tone: tones.green, head: "Screening: no matches", sub: `Checked ${toIsoDate(lastScreen)}` }
+          : { tone: tones.grey, head: "Not screened yet", sub: "Screen now" };
+        const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
+        const rkTile = { tone: lvl === "HIGH" ? tones.red : lvl === "MEDIUM" ? tones.amber : tones.green, head: `${lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low"} risk`, sub: cf.risk.eddRequired ? "Enhanced checks needed" : "Standard checks" };
+        const docTile = { tone: documents.length ? tones.grey : tones.grey, head: `${documents.length} ${documents.length === 1 ? "document" : "documents"}`, sub: documents.length ? `Last added ${toIsoDate(documents[0].uploadedAt)}` : "None yet" };
+        const tiles = [idTile && { ...idTile, href: "#identity" }, { ...scTile, href: "#screening" }, { ...rkTile, href: "#risk" }, { ...docTile, href: "#documents" }].filter(Boolean) as { tone: string; head: string; sub: string; href: string }[];
+        return (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="compliance-summary">
+            {tiles.map((t) => <a key={t.href} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
+          </div>
+        );
+      })()}
 
       {tab === "transactions" && (
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="client-transactions">
@@ -370,34 +375,44 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         {cf.party.kind === "NATURAL" ? (
           <Card title="Identity verification" id="identity" hide={!show("identity")}>
             {cf.verifications.length ? (
-              <ul className="text-sm">
+              <ul className="space-y-2 text-sm">
                 {cf.verifications.map((v) => (
-                  <li key={v.id}>
-                    {v.method === "EID" ? "National eID" : v.method === "IN_PERSON" ? "In person with ID document" : "ID document + NFC chip + liveness"}
-                    {v.assuranceLevel ? ` (${v.assuranceLevel})` : ""} · {v.verifiedAt.toISOString().slice(0, 10)}
-                    {v.fallbackReason && <span className="block text-muted">Why not eID: {v.fallbackReason}</span>}
+                  <li key={v.id} className="flex items-start gap-2 rounded-xl border-2 border-green-500 bg-green-50 px-3 py-2 text-green-950 dark:bg-green-950 dark:text-green-100">
+                    <CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
+                    <span><span className="font-semibold">Verified</span> · {v.method === "EID" ? "national eID" : v.method === "IN_PERSON" ? "in person, ID document seen" : "remote ID check (document and selfie)"}{v.providerRef ? ` · ${v.providerRef}` : ""} · {toIsoDate(v.verifiedAt)}</span>
                   </li>
                 ))}
               </ul>
+            ) : linkOut ? (
+              <p className="rounded-xl border-2 border-sky-400 bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100" data-testid="identity-waiting">
+                <span className="font-semibold">Waiting for the client.</span> The secure link sent on {toIsoDate(linkOut.createdAt)} includes the identity check.
+              </p>
             ) : (
-              <p className="text-sm text-muted">Not verified yet.</p>
+              <p className="rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="identity-missing">
+                <span className="font-semibold">Not verified yet.</span> {diditEnabled() ? "Send the client an identity check, or record one you did yourself." : "Record how you checked their identity."}
+              </p>
             )}
-            {diditEnabled() ? (
-              <div className="space-y-2 rounded border border-border p-3" data-testid="didit-idv">
-                <p className="text-sm font-medium">Remote identity check (Didit, EU)</p>
-                                {idvSessions.map((x) => (
-                  <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span>{x.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {x.status}{x.sandbox ? " · sandbox" : ""}{x.importedAt ? " · imported" : ""}</span>
-                    {!x.importedAt && <ActionButton action={diditRefreshAction.bind(null, fileId, x.diditSessionId)}>Refresh result</ActionButton>}
-                  </div>
-                ))}
-                {mismatches?.length ? <p className="text-sm text-red-700 dark:text-red-300">ID check differs from the file: {mismatches.join("; ")}. Correct the file or ask the client.</p> : null}
-                {edit && <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send identity check (${priceOf(pr?.idv)})`}</ActionButton>}
-              </div>
-            ) : (
-              <p className="text-xs text-muted">Record the result of the identity check here.</p>
-            )}
-            {edit && (
+            {mismatches?.length ? <p className="text-sm text-red-700 dark:text-red-300">The ID check differs from the file: {mismatches.join("; ")}. Correct the file or ask the client.</p> : null}
+            {diditEnabled() && !cf.verifications.length && !linkOut && (() => {
+              const lastIdv = idvSessions[0];
+              return (
+                <div className="space-y-2 text-sm" data-testid="didit-idv">
+                  {lastIdv && !lastIdv.importedAt && (
+                    <p className="flex flex-wrap items-center gap-2 text-muted">
+                      Identity check sent {toIsoDate(lastIdv.createdAt)}: {/approved/i.test(lastIdv.status) ? "passed, importing the result" : /declined/i.test(lastIdv.status) ? "not passed" : /review/i.test(lastIdv.status) ? "being reviewed" : "waiting for the client"}.
+                      <ActionButton action={diditRefreshAction.bind(null, fileId, lastIdv.diditSessionId)}>Check for the result</ActionButton>
+                    </p>
+                  )}
+                  {edit && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{lastIdv ? `Send a new identity check (${priceOf(pr?.idv)})` : `Send identity check (${priceOf(pr?.idv)})`}</ActionButton>
+                      <Help>The client gets an email with a link to photograph their ID document and take a selfie on their phone. The result is added here automatically.</Help>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            {edit && !cf.verifications.length && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
                 <summary className="cursor-pointer text-sm font-medium">Record a check done another way (in person, eID)</summary>
                 <div className="mt-3">
@@ -546,87 +561,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </Card>
         )}
       </div>
-
-      <Card title="Client portal and documents" id="documents" hide={!show("documents")}>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-3 text-sm">
-            {links.length > 0 && (
-              <ul>
-                {links.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      {l.sentTo} · {l.status.toLowerCase()}
-                      {l.submittedAt ? ` ${l.submittedAt.toISOString().slice(0, 10)}` : ` · expires ${l.expiresAt.toISOString().slice(0, 10)}`}
-                      {l.remindersSent ? ` · ${l.remindersSent} reminder(s)` : ""}
-                    </span>
-                    {edit && (l.status === "SENT" || l.status === "OPENED") && <ActionButton action={revokePortalLinkAction.bind(null, fileId, l.id)}>Revoke</ActionButton>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!!(d.portalDeclaration as { signedName?: string } | undefined)?.signedName && (
-              <p>Declaration signed by {(d.portalDeclaration as { signedName: string; signedAt: string }).signedName} on {(d.portalDeclaration as { signedAt: string }).signedAt.slice(0, 10)}.</p>
-            )}
-            {edit && (
-              <ActionForm action={sendPortalLinkAction.bind(null, fileId)}>
-                <Field label={activeLink ? "Send a new link (the current one stops working)" : cf.party.kind === "NATURAL" ? "Send the client a secure link to fill in their details" : "Send the company's representative a request"} name="email" type="email" defaultValue={String(d.email ?? activeLink?.sentTo ?? "")} hint={cf.party.kind === "NATURAL" ? "The client answers the questions, uploads documents and signs. Links expire after 14 days." : "One link for the whole company: the representative lists the directors and owners (with PEP and sanctions answers), uploads the company documents and everyone's ID, and signs. You review each person before adding them. Links expire after 14 days."} />
-                <Submit variant="secondary">Send link</Submit>
-              </ActionForm>
-            )}
-          </div>
-          <div className="space-y-3 text-sm">
-            {documents.length ? (
-              <ul>
-                {documents.map((doc) => (
-                  <li key={doc.id}>
-                    {DOCUMENT_KINDS[doc.kind] ?? doc.kind}:{" "}
-                    {doc.malwareScan === "clean" ? (
-                      <a className="text-accent underline" href={`/api/files/${doc.id}`}>{doc.fileName}</a>
-                    ) : (
-                      <span>{doc.fileName} <span className="text-muted">({doc.malwareScan === "quarantined" ? "blocked by malware scan" : "waiting for malware scan"})</span></span>
-                    )}
-                    <span className="text-muted"> · {doc.uploadedBy.startsWith("portal") ? "from client" : "staff"} · {doc.uploadedAt.toISOString().slice(0, 10)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted">No documents yet.</p>
-            )}
-            {edit && (
-              <ActionForm action={staffUploadAction.bind(null, fileId)}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Kind of document" name="kind">
-                    <select name="kind" className={sel} aria-label="Kind of document">{Object.entries(DOCUMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                  </Field>
-                  <Field label="File" name="file">
-                    <input type="file" name="file" aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" className="text-sm" />
-                  </Field>
-                </div>
-                <Submit variant="secondary">Upload</Submit>
-              </ActionForm>
-            )}
-          </div>
-        </div>
-        {can(r, "approve.compliance") && (
-          <details className="mt-4 rounded border border-border p-3" data-testid="share-file">
-            <summary className="cursor-pointer text-sm font-medium">Share with another firm</summary>
-            <div className="mt-3 space-y-2 text-sm">
-              <div className="flex items-start gap-2 text-muted"><p>Ask the other firm for its firm code (Clients → Shared Files).</p><Help>Sends a copy of this client&apos;s data, ownership structure, check summary and documents to another firm that uses AMLSync App. Nothing is shared until they import it, and you can withdraw it until then. Never share a file when the client is under an internal suspicion report: that could tip them off.</Help></div>
-              <ActionForm action={shareClientAction.bind(null, fileId)}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Their firm code" name="code" required hint="e.g. ABCD-EFGH" autoComplete="off" />
-                  <Field label="Why you are sharing it" name="legalBasis" required>
-                    <select name="legalBasis" className={sel} aria-label="Why you are sharing it">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                  </Field>
-                </div>
-                <Field label="Note to the other firm" name="note" hint="Optional, e.g. why you are sending it." />
-                <label className="flex items-start gap-2"><input type="checkbox" name="confirm" className="mt-1" /> <span>I confirm we may share this file on the basis above (for reliance: we have a written reliance agreement with this firm), and the client is not the subject of a suspicion report.</span></label>
-                <Submit variant="secondary">Send the file</Submit>
-              </ActionForm>
-            </div>
-          </details>
-        )}
-      </Card>
 
       {cf.bo && (
         <Card title="Ownership and beneficial owners" id="ownership" hide={!show("ownership")}>
@@ -777,61 +711,74 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </ul>
       </Card>
 
-      <Card title="Screening (sanctions, PEP)" id="screening" hide={!show("screening")}>
-        <div className="flex items-start gap-2 text-xs text-muted"><p>Everyone in the structure is screened.</p><Help>Screening can&apos;t be reduced for low-risk clients. Record a known PEP status on the client data.</Help></div>
-        {pending.map((x) => {
-          const m = x.matchData as { matchedName: string; score: number; reasons: string[]; reference?: string };
+      <Card title="Screening: sanctions and PEP" id="screening" hide={!show("screening")}>
+        {(() => {
+          const last = cf.screening[0]?.screenedAt;
+          const people = cf.tree.parties.size;
+          const fullDone = didit.filter((x) => x.kind === "aml");
+          const recommended = (lastRisk?.final ?? cf.risk.level).toUpperCase() !== "LOW" || cf.party.kind !== "NATURAL";
           return (
-            <div key={x.id} className="space-y-2 rounded border border-amber-400 p-3 text-sm">
-              <p>
-                <strong>Possible match</strong> for {cf.tree.parties.get(x.partyId)?.displayName}: &quot;{m.matchedName}&quot; on {x.listName} (version {x.listVersion}){m.reference ? `, ref. ${m.reference}` : ""}
-              </p>
-              <ul className="list-disc pl-5 text-muted">{m.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-              {can(r, "client.edit") && (
-                <ActionForm action={decideMatchAction.bind(null, fileId, x.id)} className="space-y-2">
-                  <div className="flex gap-4">
-                    <label className="flex items-center gap-1"><input type="radio" name="decision" value="FALSE_POSITIVE" defaultChecked /> False positive</label>
-                    <label className="flex items-center gap-1"><input type="radio" name="decision" value="TRUE_MATCH" /> True match</label>
-                  </div>
-                  <Field label="Reason for your decision" name="comment" required />
-                  <Submit variant="secondary">Record decision</Submit>
-                </ActionForm>
+            <>
+              {pending.length ? (
+                <p className="rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-950 dark:bg-red-950 dark:text-red-100"><span className="font-semibold">{pending.length} possible {pending.length === 1 ? "match" : "matches"} to check.</span> Decide each one below.</p>
+              ) : last ? (
+                <p className="flex items-start gap-2 rounded-xl border-2 border-green-500 bg-green-50 px-3 py-2 text-sm text-green-950 dark:bg-green-950 dark:text-green-100"><CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" /><span><span className="font-semibold">No matches.</span> {people > 1 ? `All ${people} people and companies were` : "Checked"} {people > 1 ? "checked" : ""} on {toIsoDate(last)}.{fullDone.length ? ` Full screening done ${toIsoDate(fullDone[0].createdAt)}.` : ""}</span></p>
+              ) : (
+                <p className="rounded-xl border-2 border-border bg-surface px-3 py-2 text-sm">Not screened yet.</p>
               )}
-            </div>
-          );
-        })}
-        <ul className="text-sm">
-          {[...latestChecks.values()].map((x) => (
-            <li key={x.id} className="text-muted">
-              {cf.tree.parties.get(x.partyId)?.displayName}: {x.listName} v{x.listVersion} · {x.screenedAt.toISOString().slice(0, 16).replace("T", " ")} ·{" "}
-              {x.decision === "NO_MATCH" ? "no match" : x.decision.toLowerCase().replace("_", " ")}
-            </li>
-          ))}
-          {latestChecks.size === 0 && <li className="text-muted">No screening lists are loaded. Contact AMLSync.</li>}
-        </ul>
-        {decidedHits.length > 0 && (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted">Decided matches ({decidedHits.length})</summary>
-            <ul>{decidedHits.map((x) => <li key={x.id}>{(x.matchData as { matchedName: string }).matchedName} — {x.decision === "TRUE_MATCH" ? "true match" : "false positive"}: {x.comment}</li>)}</ul>
-          </details>
-        )}
-        {can(r, "client.edit") && <ActionButton action={rescreenAction.bind(null, fileId)}>Screen again now (EU/UN lists, free)</ActionButton>}
-        {can(r, "client.edit") && diditEnabled() && (
-          <details className="rounded border border-border p-3" data-testid="didit-screen">
-            <summary className="cursor-pointer text-sm font-medium">PEP, sanctions and adverse-media screening with Didit ({priceOf(pr?.screen)} per person or company)</summary>
-            <ul className="mt-2 space-y-1 text-sm">
-              {[...cf.tree.parties.values()].map((p) => {
-                const last = didit.find((x) => x.kind === "aml" && x.partyId === p.id);
+              {pending.map((x) => {
+                const m = x.matchData as { matchedName: string; score: number; reasons: string[]; reference?: string };
                 return (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{p.displayName}{last ? <span className="text-muted"> · screened {last.createdAt.toISOString().slice(0, 10)}</span> : null}</span>
-                    <ActionButton action={diditScreenAction.bind(null, fileId, p.id)}>{`Screen (${priceOf(pr?.screen)})`}</ActionButton>
-                  </li>
+                  <div key={x.id} className="space-y-2 rounded-xl border border-red-300 p-3 text-sm">
+                    <p><strong>{cf.tree.parties.get(x.partyId)?.displayName}</strong> may be <strong>&quot;{m.matchedName}&quot;</strong> on a sanctions list.</p>
+                    <ul className="list-disc pl-5 text-muted">{m.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                    {can(r, "client.edit") && (
+                      <ActionForm action={decideMatchAction.bind(null, fileId, x.id)} className="space-y-2">
+                        <div className="flex gap-4">
+                          <label className="flex items-center gap-1"><input type="radio" name="decision" value="FALSE_POSITIVE" defaultChecked /> Not the same person</label>
+                          <label className="flex items-center gap-1"><input type="radio" name="decision" value="TRUE_MATCH" /> Same person</label>
+                        </div>
+                        <Field label="Reason for your decision" name="comment" required />
+                        <Submit variant="secondary">Record decision</Submit>
+                      </ActionForm>
+                    )}
+                  </div>
                 );
               })}
-            </ul>
-          </details>
-        )}
+              {decidedHits.length > 0 && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted">Decided matches ({decidedHits.length})</summary>
+                  <ul>{decidedHits.map((x) => <li key={x.id}>{(x.matchData as { matchedName: string }).matchedName}: {x.decision === "TRUE_MATCH" ? "same person" : "not the same person"}. {x.comment}</li>)}</ul>
+                </details>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {can(r, "client.edit") && <ActionButton action={rescreenAction.bind(null, fileId)}>Screen again (free)</ActionButton>}
+                {can(r, "client.edit") && diditEnabled() && (
+                  <ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)} variant={recommended ? "primary" : undefined}>{`Full screening: PEP, sanctions and negative news (${priceOf(pr?.screen)})`}</ActionButton>
+                )}
+                {last && <a href={`/api/screening-report/${fileId}`} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-accent">Download report (PDF)</a>}
+                <Help>The free check compares everyone against the official EU and UN sanctions lists, every day. Full screening also finds politically exposed persons (PEPs) and their family, other countries&apos; sanctions lists and negative news. There is no official PEP list, so without it you rely on what the client tells you. Recommended for medium and high-risk clients, companies, clients from abroad, and whenever you are unsure.</Help>
+              </div>
+              {recommended && diditEnabled() && !fullDone.length && <p className="text-xs text-muted">Full screening is recommended for this client.</p>}
+              {can(r, "client.edit") && diditEnabled() && people > 1 && (
+                <details className="text-sm" data-testid="didit-screen">
+                  <summary className="cursor-pointer text-muted">Full screening for someone else in the structure</summary>
+                  <ul className="mt-2 space-y-1">
+                    {[...cf.tree.parties.values()].filter((p) => p.id !== cf.party.id).map((p) => {
+                      const done = didit.find((x) => x.kind === "aml" && x.partyId === p.id);
+                      return (
+                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                          <span>{p.displayName}{done ? <span className="text-muted"> · done {toIsoDate(done.createdAt)}</span> : null}</span>
+                          <ActionButton action={diditScreenAction.bind(null, fileId, p.id)}>{`Screen (${priceOf(pr?.screen)})`}</ActionButton>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
+            </>
+          );
+        })()}
       </Card>
 
       <Card title={`Risk: ${cf.risk.level} (score ${cf.risk.score})`} id="risk" hide={!show("risk")}>
@@ -907,6 +854,86 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
         </Card>
       )}
+
+      <Card title="Documents and secure link" id="documents" hide={!show("documents")}>
+        <p className="text-sm text-muted">The secure link lets the client fill in their details, check their ID and upload documents themselves.</p>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-3 text-sm">
+            {links.length > 0 && (() => {
+              const l = links[0];
+              const live = (l.status === "SENT" || l.status === "OPENED") && l.expiresAt > new Date();
+              const tone = l.status === "SUBMITTED" ? "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100" : live ? "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface";
+              const what = l.status === "SUBMITTED" ? `Completed by the client${l.submittedAt ? ` on ${toIsoDate(l.submittedAt)}` : ""}` : live ? `Sent to ${l.sentTo} on ${toIsoDate(l.createdAt)}${l.status === "OPENED" ? ", opened" : ""}. Expires ${toIsoDate(l.expiresAt)}.` : l.status === "REVOKED" ? "The last link was withdrawn." : "The last link expired.";
+              return (
+                <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 ${tone}`} data-testid="link-status">
+                  <span>{what}</span>
+                  {edit && live && <ActionButton action={revokePortalLinkAction.bind(null, fileId, l.id)}>Withdraw</ActionButton>}
+                </div>
+              );
+            })()}
+            {!!(d.portalDeclaration as { signedName?: string } | undefined)?.signedName && (
+              <p>Declaration signed by {(d.portalDeclaration as { signedName: string; signedAt: string }).signedName} on {(d.portalDeclaration as { signedAt: string }).signedAt.slice(0, 10)}.</p>
+            )}
+            {edit && (
+              <ActionForm action={sendPortalLinkAction.bind(null, fileId)}>
+                <Field label={activeLink ? "Send a new link (the current one stops working)" : "Client's email"} name="email" type="email" defaultValue={String(d.email ?? activeLink?.sentTo ?? "")} hint={cf.party.kind === "NATURAL" ? "The link works for 14 days." : "Send it to the company's representative. The link works for 14 days."} />
+                <Submit variant="secondary">Send link</Submit>
+              </ActionForm>
+            )}
+          </div>
+          <div className="space-y-3 text-sm">
+            {documents.length ? (
+              <ul>
+                {documents.map((doc) => (
+                  <li key={doc.id}>
+                    {DOCUMENT_KINDS[doc.kind] ?? doc.kind}:{" "}
+                    {doc.malwareScan === "clean" ? (
+                      <a className="text-accent underline" href={`/api/files/${doc.id}`}>{doc.fileName}</a>
+                    ) : (
+                      <span>{doc.fileName} <span className="text-muted">({doc.malwareScan === "quarantined" ? "blocked by malware scan" : "waiting for malware scan"})</span></span>
+                    )}
+                    <span className="text-muted"> · {doc.uploadedBy.startsWith("portal") ? "from client" : "staff"} · {doc.uploadedAt.toISOString().slice(0, 10)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted">No documents yet.</p>
+            )}
+            {edit && (
+              <ActionForm action={staffUploadAction.bind(null, fileId)}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Kind of document" name="kind">
+                    <select name="kind" className={sel} aria-label="Kind of document">{Object.entries(DOCUMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  </Field>
+                  <Field label="File" name="file">
+                    <input type="file" name="file" aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" className="text-sm" />
+                  </Field>
+                </div>
+                <Submit variant="secondary">Upload</Submit>
+              </ActionForm>
+            )}
+          </div>
+        </div>
+        {can(r, "approve.compliance") && (
+          <details className="mt-4 rounded border border-border p-3" data-testid="share-file">
+            <summary className="cursor-pointer text-sm font-medium">Share with another firm</summary>
+            <div className="mt-3 space-y-2 text-sm">
+              <div className="flex items-start gap-2 text-muted"><p>Ask the other firm for its firm code (Clients → Shared Files).</p><Help>Sends a copy of this client&apos;s data, ownership structure, check summary and documents to another firm that uses AMLSync App. Nothing is shared until they import it, and you can withdraw it until then. Never share a file when the client is under an internal suspicion report: that could tip them off.</Help></div>
+              <ActionForm action={shareClientAction.bind(null, fileId)}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Their firm code" name="code" required hint="e.g. ABCD-EFGH" autoComplete="off" />
+                  <Field label="Why you are sharing it" name="legalBasis" required>
+                    <select name="legalBasis" className={sel} aria-label="Why you are sharing it">{Object.entries(SHARE_BASES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  </Field>
+                </div>
+                <Field label="Note to the other firm" name="note" hint="Optional, e.g. why you are sending it." />
+                <label className="flex items-start gap-2"><input type="checkbox" name="confirm" className="mt-1" /> <span>I confirm we may share this file on the basis above (for reliance: we have a written reliance agreement with this firm), and the client is not the subject of a suspicion report.</span></label>
+                <Submit variant="secondary">Send the file</Submit>
+              </ActionForm>
+            </div>
+          </details>
+        )}
+      </Card>
 
       <Card title="Scope of due diligence" id="scope" hide={!show("scope")}>
         {cf.file.scope === "identification-only" ? (
@@ -1012,6 +1039,24 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </ActionForm>
         </details>
       )}
+
+      {tab === "compliance" && (
+        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="risk-history">
+          <details><summary className="cursor-pointer font-semibold">Risk assessment history ({riskHistory.length})</summary><div className="mt-3">
+          {riskHistory.length === 0 ? <p className="text-sm text-muted">No assessments yet.</p> : (
+            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+              {riskHistory.map((ra) => (
+                <li key={ra.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span className="flex items-center gap-2"><RiskChip level={ra.final} /><span className="text-muted">score {ra.score}{ra.overrideReason ? ` · changed from ${ra.calculated.toLowerCase()}: ${ra.overrideReason}` : ""}</span></span>
+                  <span className="flex items-center gap-3 text-muted">{ra.createdAt.toISOString().slice(0, 16).replace("T", " ")}<a href={`/api/risk-report/${ra.id}`} className="text-accent underline">Download PDF<span className="sr-only"> of the risk assessment of {ra.createdAt.toISOString().slice(0, 10)}</span></a></span>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div></details>
+        </section>
+      )}
+
 
       {can(r, "case.raise") && <RaiseSuspicion action={raiseSuspicionAction.bind(null, { partyIds: [cf.party.id], matterIds: [] })} />}
 

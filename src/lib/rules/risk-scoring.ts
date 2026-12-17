@@ -89,16 +89,16 @@ export function scoreClientRisk(input: RiskInput, profile?: CountryProfile, coun
 
   const channelPoints: Record<DeliveryChannel, number> = { "face-to-face": 0, "remote-eid": 0, "remote-document": 1, intermediary: 2 };
   if (channelPoints[input.deliveryChannel]) {
-    f.push({ id: "channel", label: `Delivery channel: ${input.deliveryChannel}`, points: channelPoints[input.deliveryChannel] });
+    f.push({ id: "channel", label: input.deliveryChannel === "intermediary" ? "Introduced by someone else (not met by you)" : "Not met in person: ID checked from a document online", points: channelPoints[input.deliveryChannel] });
   }
 
-  if (input.usesCash) f.push({ id: "cash", label: "Cash use", points: 2 });
+  if (input.usesCash) f.push({ id: "cash", label: "Uses cash", points: 2 });
   if (input.ownershipLayers >= 3) f.push({ id: "complex-structure", label: `Complex ownership (${input.ownershipLayers} layers)`, points: 3 });
   else if (input.ownershipLayers === 2) f.push({ id: "layered-structure", label: "Two ownership layers", points: 1 });
   if (input.nomineeArrangements) f.push({ id: "nominee", label: "Nominee shareholders or directors", points: 3 });
 
   const productPoints = { low: 0, medium: 1, high: 3 } as const;
-  if (productPoints[input.productRisk]) f.push({ id: "product", label: `Product/service risk: ${input.productRisk}`, points: productPoints[input.productRisk] });
+  if (productPoints[input.productRisk]) f.push({ id: "product", label: input.productRisk === "high" ? "The service you provide is high risk" : "The service you provide is medium risk", points: productPoints[input.productRisk] });
 
   if (input.unusualTransaction) f.push({ id: "unusual-transaction", label: "Complex, unusually large or no apparent purpose transaction", points: 5, forcesHigh: true, article: "Art. 34(2)" });
   if (input.adverseMediaConfirmed) f.push({ id: "adverse-media", label: "Confirmed adverse media", points: 4 });

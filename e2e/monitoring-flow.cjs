@@ -104,7 +104,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByText(/haven't been screened yet/).first().waitFor();
   await p.getByText(/Request more screenings/).first().waitFor();
   await p.goto(overLimitUrl);
-  await submit(p, "Screen again now (EU/UN lists, free)", "You've reached your screening limit (30 per day)");
+  await submit(p, "Screen again (free)", "You've reached your screening limit (30 per day)");
   if (!sql(`SELECT count(*) FROM "SecurityEvent" WHERE "firmId" = '${firmId}' AND kind = 'screening-limit-day'`).match(/^[1-9]/)) throw new Error("no security event");
   await p.goto(BASE + "/app");
   await p.getByTestId("screening-usage").getByText(/30 of 30 today/).waitFor();
@@ -116,14 +116,14 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByTestId("screening-usage").getByText(/30 of 60 today/).waitFor();
   if (sql(`SELECT "amountCents" || '|' || "clientRef" FROM "CreditEntry" WHERE "firmId" = '${firmId}' AND "clientRef" = 'Extra screenings'`) !== "-1000|Extra screenings") throw new Error("✘ pack not charged");
   await p.goto(overLimitUrl);
-  await submit(p, "Screen again now (EU/UN lists, free)", /screened against|No possible matches|possible match/);
+  await submit(p, "Screen again (free)", /screened against|No possible matches|possible match/);
   log("bought 30 more screenings for €10: today's limit 60, charged on the invoice, screening runs again at once");
   const alerts = sql(`SELECT count(*) FROM "DevEmail" WHERE "to" = 'deimena@amlsync.com' AND subject LIKE '%daily screening limit%'`);
   if (alerts !== "1") throw new Error("expected one alert email to AMLSync App, got " + alerts);
   log("30-per-day limit: party left unscreened, acceptance blocked, client told to contact us, one alert to AMLSync App");
   sql(`DELETE FROM "ScreeningEvent" WHERE "firmId" = '${firmId}'`);
   await p.goto(overLimitUrl);
-  await p.getByRole("button", { name: "Screen again now (EU/UN lists, free)", exact: true }).click();
+  await p.getByRole("button", { name: "Screen again (free)", exact: true }).click();
   await p.getByText(/Screened against/).first().waitFor();
   log("after the limit is raised / window passes, screening runs");
 

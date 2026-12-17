@@ -26,7 +26,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
     const box = p.getByTestId("log-dialog");
     if (!(await box.count())) await p.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
-    await box.getByLabel("Received from the client").check(); await box.getByLabel("Reference or description *").fill("INV-1");
+    await box.getByLabel("Funds received from the client").check(); await box.getByLabel("Reference or description").fill("INV-1");
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.locator("select[name=method]").selectOption(method);
     await extra(box);
@@ -36,18 +36,18 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByText(/Transaction for a client whose KYC isn't complete/).first().waitFor();
   log("R9: a transaction for a client whose due diligence isn't complete is flagged");
   // 2) Cash above the €3,000 default threshold → R1
-  await logTx(4000, "cash", async (box) => { await box.getByLabel("Reference or description *").fill("Reservation fee paid in cash"); });
+  await logTx(4000, "cash", async (box) => { await box.getByLabel("Reference or description").fill("Reservation fee paid in cash"); });
   await p.getByText(/Cash of €4,000: identify and verify the customer/).first().waitFor();
   // Validation shared with the import: another currency needs an exchange rate
   {
     const box = p.getByTestId("log-dialog");
     if (!(await box.count())) await p.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=currency]").selectOption("USD");
-    await box.getByLabel("Exchange rate: euros for 1 USD *").waitFor();
+    await box.getByLabel("Exchange rate: euros for 1 USD").waitFor();
     await box.locator("select[name=currency]").selectOption("EUR");
   }
   // 3) Crypto from a third party in a high-risk country → three flags
-  await logTx(20000, "crypto", async (box) => { await box.getByLabel("Paid by someone other than the client").check(); await box.getByLabel("Who paid *").fill("Third Party Ltd"); await box.getByLabel("IBAN").fill("KP12 3456 7890 1234"); });
+  await logTx(20000, "crypto", async (box) => { await box.getByLabel("Paid by someone other than the client").check(); await box.getByLabel("Who paid").fill("Third Party Ltd"); await box.getByLabel("IBAN").fill("KP12 3456 7890 1234"); });
   await p.getByTestId("transaction").filter({ hasText: "€20,000" }).first().waitFor();
   await p.reload();
   const rows = p.getByTestId("transaction");
