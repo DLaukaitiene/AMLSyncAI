@@ -50,6 +50,19 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
 
       {(c.decidedAt || c.suspicionFormedAt) && (
         <section data-testid="case-times" className="grid gap-6 rounded-xl border border-border bg-surface p-4 text-sm md:grid-cols-2">
+          {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
+            const entry = [...(content.log ?? [])].reverse().find((l) => l.action.startsWith("decision:"));
+            const label = c.decision === "report" ? "Report to the FIU" : c.decision === "privilege" ? "Don't report: professional confidentiality applies" : "Don't report (no grounds for suspicion)";
+            return (
+              <div className="space-y-2" data-testid="decision-made">
+                <h2 className="font-semibold">Decision <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
+                <p><span className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${c.decision === "report" ? "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-100" : "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-100"}`}>{label}</span></p>
+                {entry?.text && <p><span className="text-muted">Reasons:</span> {entry.text}</p>}
+                <p className="text-xs text-muted">{c.decidedAt ? fmtTime(c.decidedAt) : ""}{entry ? ` · ${users.get(entry.by) ?? "—"}` : ""}</p>
+                {c.decision !== "report" && <p className="text-muted">Nothing to send. The decision and reasons are kept in the record.</p>}
+              </div>
+            );
+          })()}
           <div>
             <h2 className="font-semibold">Recorded times <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
             <dl className="mt-2 grid gap-1 sm:grid-cols-[12rem_1fr]">
@@ -59,24 +72,11 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
             </dl>
             <p className="mt-2 text-xs text-muted">Set automatically and cannot be edited.</p>
           </div>
-          {c.type === "INTERNAL_SUSPICION" && c.decision && (() => {
-            const entry = [...(content.log ?? [])].reverse().find((l) => l.action.startsWith("decision:"));
-            const label = c.decision === "report" ? "Report to the FIU" : c.decision === "privilege" ? "Don't report: professional confidentiality applies" : "Don't report (no grounds for suspicion)";
-            return (
-              <div className="space-y-2" data-testid="decision-made">
-                <h2 className="font-semibold">Decision <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted">locked</span></h2>
-                <p className="font-semibold">{label}</p>
-                {entry?.text && <p><span className="text-muted">Reasons:</span> {entry.text}</p>}
-                <p className="text-xs text-muted">{c.decidedAt ? fmtTime(c.decidedAt) : ""}{entry ? ` · ${users.get(entry.by) ?? "—"}` : ""}</p>
-                {c.decision !== "report" && <p className="text-muted">Nothing to send. The decision and reasons are kept in the record.</p>}
-              </div>
-            );
-          })()}
         </section>
       )}
 
-      <section className="space-y-2 rounded-xl border border-border p-4 text-sm">
-        <h2 className="font-semibold">Details</h2>
+      <details className="group space-y-2 rounded-xl border border-border p-4 text-sm [&>*+*]:mt-2" open={!c.decision} data-testid="case-details">
+        <summary className="cursor-pointer font-semibold">Details</summary>
         {parties.length > 0 && (
           <p>Concerns: {parties.map((p, i) => (
             <span key={p.id}>{i > 0 && ", "}{p.cddFiles[0] ? <Link className="text-accent underline" href={`/app/clients/${p.cddFiles[0].id}`}>{p.displayName}</Link> : p.displayName}</span>
@@ -107,7 +107,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
             <Submit variant="secondary">Add</Submit>
           </ActionForm>
         )}
-      </section>
+      </details>
 
       {c.type === "INTERNAL_SUSPICION" && c.status === "open" && (
         <section className="space-y-3 rounded-xl border border-border p-4">
