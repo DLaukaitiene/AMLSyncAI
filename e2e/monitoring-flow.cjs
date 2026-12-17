@@ -90,11 +90,11 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   if (!/Review needed: price €250,000 is more than twice/.test(msg)) throw new Error("no review: " + msg);
   log("new deal far above the client's earlier deals → review:", msg);
 
-  // Screening limits (Solo plan: 5 per minute, 30 per day, 100 per month)
+  // Screening limits (Solo plan: 30 per minute, 100 per day, 500 per month)
   const firmId = sql(`SELECT id FROM "Firm" WHERE name = 'Stebėsena UAB'`);
-  sql(`UPDATE "Firm" SET plan = 'solo', "screenLimitMinute" = 5, "screenLimitDay" = 30, "screenLimitMonth" = 100 WHERE id = '${firmId}'`);
+  sql(`UPDATE "Firm" SET plan = 'solo', "screenLimitMinute" = 30, "screenLimitDay" = 100, "screenLimitMonth" = 500 WHERE id = '${firmId}'`);
   sql(`DELETE FROM "ScreeningEvent" WHERE "firmId" = '${firmId}'`);
-  sql(`INSERT INTO "ScreeningEvent" (id, "firmId", "partyId", source, "createdAt") SELECT gen_random_uuid(), '${firmId}', gen_random_uuid(), 'lists', now() - interval '5 minutes' FROM generate_series(1, 30)`);
+  sql(`INSERT INTO "ScreeningEvent" (id, "firmId", "partyId", source, "createdAt") SELECT gen_random_uuid(), '${firmId}', gen_random_uuid(), 'lists', now() - interval '5 minutes' FROM generate_series(1, 100)`);
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Over"); await p.getByLabel("Surname *").fill("Limit");
@@ -104,20 +104,20 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByText(/haven't been screened yet/).first().waitFor();
   await p.getByText(/Request more screenings/).first().waitFor();
   await p.goto(overLimitUrl);
-  await submit(p, "Screen now (free)", "You've reached your screening limit (30 per day)");
+  await submit(p, "Screen now (free)", "You've reached your screening limit (100 per day)");
   if (!sql(`SELECT count(*) FROM "SecurityEvent" WHERE "firmId" = '${firmId}' AND kind = 'screening-limit-day'`).match(/^[1-9]/)) throw new Error("no security event");
   await p.goto(BASE + "/app");
-  await p.getByTestId("screening-usage").getByText(/30 of 30 today/).waitFor();
+  await p.getByTestId("screening-usage").getByText(/100 of 100 today/).waitFor();
   await submit(p, "Request more screenings", "We'll raise your limit within 1 business day");
   if (!sql(`SELECT count(*) FROM "DevEmail" WHERE "to" = 'deimena@amlsync.com' AND subject LIKE '%asks for more screenings%'`).match(/^[1-9]/)) throw new Error("✘ no request email to operations");
   log("limit reached: dashboard shows usage; 'Request more screenings' emails operations");
   await submit(p, "Buy 30 more screenings (€10.00)", "30 more screenings added for this month (€10.00 on your next invoice)");
   await p.goto(BASE + "/app/billing");
-  await p.getByTestId("screening-usage").getByText(/30 of 60 today/).waitFor();
+  await p.getByTestId("screening-usage").getByText(/100 of 130 today/).waitFor();
   if (sql(`SELECT "amountCents" || '|' || "clientRef" FROM "CreditEntry" WHERE "firmId" = '${firmId}' AND "clientRef" = 'Extra screenings'`) !== "-1000|Extra screenings") throw new Error("✘ pack not charged");
   await p.goto(overLimitUrl);
   await submit(p, "Screen now (free)", /screened against|No possible matches|possible match/);
-  log("bought 30 more screenings for €10: today's limit 60, charged on the invoice, screening runs again at once");
+  log("bought 30 more screenings for €10: today's limit 130, charged on the invoice, screening runs again at once");
   const alerts = sql(`SELECT count(*) FROM "DevEmail" WHERE "to" = 'deimena@amlsync.com' AND subject LIKE '%daily screening limit%'`);
   if (alerts !== "1") throw new Error("expected one alert email to AMLSync App, got " + alerts);
   log("30-per-day limit: party left unscreened, acceptance blocked, client told to contact us, one alert to AMLSync App");

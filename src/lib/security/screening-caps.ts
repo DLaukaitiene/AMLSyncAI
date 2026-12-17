@@ -11,9 +11,9 @@ export interface Limits { perMinute: number; perDay: number; perMonth: number }
 
 /** Limits that come with each plan [decided 20 Nov 2026]. A firm's own limits, raised by AMLSync App, apply when higher. */
 export const PLAN_LIMITS: Record<string, Limits> = {
-  solo: { perMinute: 5, perDay: 30, perMonth: 100 },
-  starter: { perMinute: 10, perDay: 200, perMonth: 500 },
-  custom: { perMinute: 10, perDay: 200, perMonth: 500 },
+  solo: { perMinute: 30, perDay: 100, perMonth: 500 }, // raised 17 Dec 2026: list screenings cost AMLSync nothing
+  starter: { perMinute: 30, perDay: 200, perMonth: 500 },
+  custom: { perMinute: 30, perDay: 200, perMonth: 500 },
 };
 /** Extra screenings a firm can buy itself [decided 23 Nov 2026]: 30 for €10, added to this month (and to today's limit). */
 export const SCREEN_PACK = { screenings: 30, cents: 1000 } as const;
