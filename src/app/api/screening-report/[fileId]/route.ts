@@ -36,7 +36,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ fileId: st
     meta: [`Exported ${day(new Date())} UTC`],
     sections: [
       { id: "latest", heading: "1. Latest result per person and list", blocks: [
-        latest.size ? { table: { head: ["Person or company", "List", "Checked (UTC)", "Result"], rows: [...latest.values()].map((x) => [r.parties.get(x.partyId) ?? "—", `${x.listName} v${x.listVersion}`, day(x.screenedAt), RESULT[x.decision] ?? x.decision]) } } : { p: "Not screened yet." },
+        latest.size ? { table: { head: ["Person or company", "List", "Checked (UTC)", "Result"], rows: [...latest.values()].map((x) => [r.parties.get(x.partyId) ?? "—", `${x.listName.replace(/^Didit AML/, "Full screening")} v${x.listVersion}`, day(x.screenedAt), RESULT[x.decision] ?? x.decision]) } } : { p: "Not screened yet." },
       ] },
       { id: "decisions", heading: "2. Decisions on possible matches", blocks: [
         r.results.some((x) => x.decision === "TRUE_MATCH" || x.decision === "FALSE_POSITIVE")

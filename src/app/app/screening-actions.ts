@@ -36,7 +36,7 @@ export async function buyScreeningPackAction(): Promise<ActionState> {
       await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "CreditEntry", objectId: id, fields: ["screening-pack"] });
     });
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message : "Couldn't add the screenings." };
+    return { error: e instanceof DiditError ? e.userMessage : "Couldn't add the screenings." };
   }
   // No revalidation: it would re-render the dashboard, where the box (with this confirmation) hides once you're below the limit.
   // Pages read usage fresh on the next visit.

@@ -28,8 +28,11 @@ export const diditEnabled = () => !!process.env.DIDIT_API_KEY;
 const isSandboxKey = () => (process.env.DIDIT_API_KEY ?? "").startsWith("sk_test_") || process.env.DIDIT_SANDBOX === "1";
 
 export class DiditError extends Error {
+  /** What a person may see: never the provider's name or raw answer [17 Dec 2026]. */
+  userMessage: string;
   constructor(message: string, public status?: number) {
     super(message);
+    this.userMessage = status !== undefined ? "The check service didn't answer properly. Please try again in a few minutes." : message;
   }
 }
 
@@ -289,7 +292,7 @@ async function importAml(tx: Tx, firmId: string, partyId: string, m: MappedDecis
   const now = new Date();
   const listVersion = m.aml.datasetsUpdatedAt ?? toIsoDate(now);
   if (m.aml.hits.length === 0) {
-    await tx.screeningResult.create({ data: { firmId, partyId, listKind: "PEP", listName: "Didit AML (PEP, sanctions, adverse media)", listVersion, matchData: { clear: true, ref }, decision: "NO_MATCH", screenedAt: now } });
+    await tx.screeningResult.create({ data: { firmId, partyId, listKind: "PEP", listName: "Full screening (PEP, sanctions, adverse media)", listVersion, matchData: { clear: true, ref }, decision: "NO_MATCH", screenedAt: now } });
     return;
   }
   for (const h of m.aml.hits) {
@@ -297,7 +300,7 @@ async function importAml(tx: Tx, firmId: string, partyId: string, m: MappedDecis
     const kind = h.sanctions ? "SANCTIONS" : h.datasets.some((x) => /adverse|media/i.test(x)) ? "ADVERSE_MEDIA" : "PEP";
     await tx.screeningResult.create({
       data: {
-        firmId, partyId, listKind: kind, listName: `Didit AML: ${h.datasets.join(", ") || "watchlists"}`, listVersion, screenedAt: now,
+        firmId, partyId, listKind: kind, listName: `Full screening: ${h.datasets.join(", ") || "watchlists"}`, listVersion, screenedAt: now,
         decision: ac.cleared ? "FALSE_POSITIVE" : "PENDING", comment: ac.cleared ? ac.reason : null, decidedAt: ac.cleared ? now : null,
         matchData: {
           matchedName: h.caption, score: h.matchScore !== null ? h.matchScore / 100 : null, riskScore: h.riskScore, datasets: h.datasets, url: h.url,

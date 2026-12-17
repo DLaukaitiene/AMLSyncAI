@@ -22,7 +22,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   const fileUrl = p.url();
   const fileId = fileUrl.split("/").pop();
   await tab(p, "verification");
-  await openSection(p, "Record a check done another way (in person, eID)");
+  await openSection(p, "Or record a check you did yourself (free): in person or eID");
   await p.locator("select[name=method]").selectOption("IN_PERSON");
   await p.getByLabel("Document type").fill("ID card"); await p.getByLabel("Document number").fill("AB1234567");
   await p.getByLabel("Why national eID wasn't used").fill("Met the client in the office");

@@ -93,7 +93,7 @@ When nothing is left in "What to do next", review the file and accept the client
     summary: "Remote identity checks, in-person checks and eID.",
     body: `1. Open the client and click Verify identity (or Verification tab).
 2. Click Send identity check. The person scans their ID document (with the chip where possible), takes a selfie and is matched to the document. The result, images and report are saved to the file.
-3. For a check done another way (in person, national eID), use "Record a check done another way" and give the details.
+3. For a check done another way (in person, national eID), use "Or record a check you did yourself (free)" and give the details.
 
 People behind a company (owners, directors, trustees) are listed under "Checks per person" with the check each one needs. Send each their own identity check from there.
 

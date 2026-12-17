@@ -526,7 +526,7 @@ export async function diditIdvAction(fileId: string, personId?: string): Promise
     return { message: r.email ? `Identity check sent to ${r.email}${cost}.` : `Identity check created${cost}. Send the client this link: ${r.url}` };
   } catch (e) {
     if (!(e instanceof DiditError)) console.error("didit idv create failed:", e instanceof Error ? e.message : e);
-    return { error: e instanceof DiditError ? e.message.replace(/^Didit [A-Z]+ \S+: /, "Didit: ") : "The identity check couldn't be created." };
+    return { error: e instanceof DiditError ? e.userMessage : "The identity check couldn't be created." };
   }
 }
 
@@ -537,7 +537,7 @@ export async function diditRefreshAction(fileId: string, diditSessionId: string)
     revalidatePath(`/app/clients/${fileId}`);
     return { message: r.imported ? `Result imported (${r.status}): verification, extracted data, images and video saved.` : `Status: ${r.status}.` };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message : "Couldn't fetch the result." };
+    return { error: e instanceof DiditError ? e.userMessage : "Couldn't fetch the result." };
   }
 }
 
@@ -551,9 +551,9 @@ export async function diditScreenAction(fileId: string, partyId: string): Promis
     }, { timeoutMs: 90_000 });
     revalidatePath(`/app/clients/${fileId}`);
     const sc = (await currentPricesOrNull())?.screen;
-    return { message: `Screened with Didit${sc ? ` (${formatEur(sc)})` : ""}: ${r.hits} possible match(es).` };
+    return { message: `Full screening done${sc ? ` (${formatEur(sc)})` : ""}: ${r.hits} possible match(es).` };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message : "Screening failed." };
+    return { error: e instanceof DiditError ? e.userMessage : "Screening failed." };
   }
 }
 
@@ -571,7 +571,7 @@ export async function kybSearchAction(fileId: string, _: ActionState, fd: FormDa
     if (!candidates.length) return { error: "No company found. Check the name, number and country, or record the register extract by hand below." };
     return { message: `${candidates.length} compan${candidates.length === 1 ? "y" : "ies"} found. Choose the right one.`, data: { candidates, fileId, level } };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message.replace(/^Didit [A-Z]+ \S+: \d+ /, "Register search failed: ") : "The register search failed." };
+    return { error: e instanceof DiditError ? e.userMessage : "The register search failed." };
   }
 }
 
@@ -582,7 +582,7 @@ export async function buySearchPackAction(fileId: string): Promise<ActionState> 
     revalidatePath(`/app/clients/${fileId}`);
     return { message: `5 more searches added (${formatEur(cents)}). They appear on your next invoice.` };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message : "Couldn't add the searches." };
+    return { error: e instanceof DiditError ? e.userMessage : "Couldn't add the searches." };
   }
 }
 
@@ -596,7 +596,7 @@ export async function kybRetrieveAction(fileId: string, kybResponseId: string, l
     if (r.refundedCents) return { message: `Register data imported. The register had no full ownership data for this company, so ${formatEur(r.refundedCents)} was refunded.` };
     return { message: level === "full" ? `Register data imported (${price}). Review the owners below and add them to the structure.` : `Company and status imported (${price}).` };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message.replace(/^Didit [A-Z]+ \S+: \d+ /, "Register check failed: ") : "The register check failed." };
+    return { error: e instanceof DiditError ? e.userMessage : "The register check failed." };
   }
 }
 
@@ -607,7 +607,7 @@ export async function kybRefreshAction(fileId: string, requestId: string): Promi
     revalidatePath(`/app/clients/${fileId}`);
     return { message: r.imported ? "Register data imported." : "Still being prepared by the register. Try again in a few minutes." };
   } catch (e) {
-    return { error: e instanceof DiditError ? e.message : "Couldn't refresh the register check." };
+    return { error: e instanceof DiditError ? e.userMessage : "Couldn't refresh the register check." };
   }
 }
 

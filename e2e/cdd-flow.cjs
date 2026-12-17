@@ -69,7 +69,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByLabel("Reason for your decision *").fill("Different date of birth (1990 vs 1965) and nationality LT; not the listed person.");
   await submit(p, "Record decision", "Decided matches (1)");
   await tab(p, "verification");
-  await openSection(p, "Record an extract you obtained yourself");
+  await openSection(p, "Or check the register yourself (free) and record it");
   await p.getByLabel("Register", { exact: true }).fill("JANGIS");
   await p.getByLabel("Extract date").fill("2027-08-01");
   await submit(p, "Record extract", "Register extract recorded");
@@ -99,7 +99,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByRole("heading", { name: "Risk assessment" }).waitFor(); await p.getByTestId("risk-level").getByText("High risk").waitFor();
   log("PEP → risk High, EDD required");
   await tab(p, "verification");
-  await openSection(p, "Record a check done another way (in person, eID)");
+  await openSection(p, "Or record a check you did yourself (free): in person or eID");
   await p.locator("select[name=method]").selectOption("IN_PERSON");
   await p.getByLabel("Document type").fill("ID card");
   await p.getByLabel("Document number").fill("LT1234567");

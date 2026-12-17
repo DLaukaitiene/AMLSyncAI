@@ -281,10 +281,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           : { tone: tones.grey, head: "Not screened yet", sub: "Screen now" };
         const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
         const rkTile = { tone: lvl === "HIGH" ? tones.red : lvl === "MEDIUM" ? tones.amber : tones.green, head: `${lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low"} risk`, sub: cf.risk.eddRequired ? "Enhanced checks needed" : "Standard checks" };
-        const docTile = { tone: documents.length ? tones.grey : tones.grey, head: `${documents.length} ${documents.length === 1 ? "document" : "documents"}`, sub: documents.length ? `Last added ${toIsoDate(documents[0].uploadedAt)}` : "None yet" };
-        const tiles = [idTile && { ...idTile, href: cf.party.kind === "NATURAL" ? "#identity" : goTo("identity") }, { ...scTile, href: "#screening" }, { ...rkTile, href: "#risk" }, { ...docTile, href: "#documents" }].filter(Boolean) as { tone: string; head: string; sub: string; href: string }[];
+        const tiles = [idTile && { ...idTile, href: cf.party.kind === "NATURAL" ? "#identity" : goTo("identity") }, { ...scTile, href: "#screening" }, { ...rkTile, href: "#risk" }].filter(Boolean) as { tone: string; head: string; sub: string; href: string }[];
         return (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="compliance-summary">
+          <div className={`grid gap-3 sm:grid-cols-2 ${tiles.length > 2 ? "lg:grid-cols-3" : ""}`} data-testid="compliance-summary">
             {tiles.map((t) => <a key={t.href} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
           </div>
         );
@@ -404,7 +403,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 {cf.verifications.map((v) => (
                   <li key={v.id} className="flex items-start gap-2 rounded-xl bg-green-50 px-3 py-2 text-green-950 dark:bg-green-950 dark:text-green-100">
                     <CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
-                    <span><span className="font-semibold">Verified</span> · {v.method === "EID" ? "national eID" : v.method === "IN_PERSON" ? "in person, ID document seen" : "remote ID check (document and selfie)"}{v.providerRef ? ` · ${v.providerRef}` : ""} · {toIsoDate(v.verifiedAt)}</span>
+                    <span><span className="font-semibold">Verified</span> · {v.method === "EID" ? "national eID" : v.method === "IN_PERSON" ? "in person, ID document seen" : "remote ID check (document and selfie)"}{v.providerRef && v.provider !== "Didit" ? ` · ${v.providerRef}` : ""} · {toIsoDate(v.verifiedAt)}</span>
                   </li>
                 ))}
               </ul>
@@ -439,7 +438,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             })()}
             {edit && !cf.verifications.length && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
-                <summary className="cursor-pointer text-sm font-medium">Record a check done another way (in person, eID)</summary>
+                <summary className="cursor-pointer text-sm font-medium">Or record a check you did yourself (free): in person or eID</summary>
                 <div className="mt-3">
               <ActionForm action={recordVerificationAction.bind(null, fileId)}>
                 <Field label="Method" name="method" required>
@@ -472,7 +471,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   return (
                     <li key={x.id} className="space-y-2">
                       <p>
-                        <span className="font-medium">{x.register}</span> · {String(xd.extractDate ?? "")}
+                        <span className="font-medium">{x.register.replace(/ via Didit$/, "")}</span> · {String(xd.extractDate ?? "")}
                         {xd.registryStatus && <> · status <span className={/^(active|registered|live)$/i.test(xd.registryStatus) ? "" : "font-semibold text-red-700 dark:text-red-300"}>{xd.registryStatus}</span></>}
                         {xd.sandbox && " · sandbox"}
                         {xd.notes ? ` · ${xd.notes}` : ""}
@@ -560,7 +559,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             )}
             {edit && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
-                <summary className="cursor-pointer text-sm font-medium">Record an extract you obtained yourself</summary>
+                <summary className="cursor-pointer text-sm font-medium">Or check the register yourself (free) and record it</summary>
                 <div className="mt-3">
               <ActionForm action={recordExtractAction.bind(null, fileId)}>
                 <div className="grid gap-4 sm:grid-cols-2">

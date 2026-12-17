@@ -176,7 +176,7 @@ async function importCompany(tx: Tx, firmId: string, s: { id: string; partyId: s
   const d = (party.details ?? {}) as Record<string, unknown>;
   const x = await tx.registryExtract.create({
     data: {
-      firmId, partyId: s.partyId, register: `Company register${k.country ? ` (${k.country})` : ""} via Didit`, source: "REGISTER", retrievedAt: now,
+      firmId, partyId: s.partyId, register: `Company register${k.country ? ` (${k.country})` : ""}`, source: "REGISTER", retrievedAt: now,
       data: { extractDate: toIsoDate(now), provider: "Didit", requestId, level: meta.level ?? "full", kybResponseId: meta.kybResponseId ?? null, ...k, people: k.people.map((p) => ({ ...p, addedPartyId: null })) } as unknown as Prisma.InputJsonValue,
     },
   });

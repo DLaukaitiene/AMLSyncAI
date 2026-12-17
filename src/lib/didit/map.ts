@@ -83,7 +83,7 @@ export function mapDecision(decision: Obj): MappedDecision {
       fallbackReason: viaWallet
         ? null
         : fb
-          ? `Didit: ${str(fb.method) ?? "eID"} not completed (${str(fb.reason) ?? "no reason given"}); document check used`
+          ? `Remote check: ${str(fb.method) ?? "eID"} not completed (${str(fb.reason) ?? "no reason given"}); document check used`
           : chipOk
             ? "Client verified with document, chip read and liveness (no national eID used)"
             : `Client verified with document and liveness; chip ${nfc?.is_nfc_skipped ? `skipped (${str(nfc.skip_reason) ?? "no reason"})` : "not read"}`,

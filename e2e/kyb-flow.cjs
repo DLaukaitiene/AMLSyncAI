@@ -24,7 +24,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   await kyb.getByText(/compan(y|ies) found/).waitFor();
   log("register search returned candidates");
   await submit(p, "Company and status (€3.75)", "Company and status imported (€5.00)");
-  await p.getByText("Company register (GB) via Didit").first().waitFor();
+  await p.getByText("Company register (GB)").first().waitFor();
   await p.getByText("Company and status check — ownership not included.").waitFor();
   log("level 1 — company and status (€3.75): register extract recorded, no ownership");
   await kyb.getByRole("radio", { name: /Full ownership/ }).check();

@@ -122,7 +122,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             <>
               <p className="text-sm text-muted">
                 About 3 minutes on your phone: use your national eID app or your ID document with its chip, and a short
-                selfie video. It&apos;s run by our verification partner Didit in the EU.
+                selfie video. It&apos;s run by our verification partner in the EU.
                 {ctx.idv ? ` Last attempt: ${ctx.idv.status}.` : ""}
               </p>
               <ActionButton action={startIdvAction.bind(null, token)} variant="primary">{ctx.idv ? "Try again" : "Start identity check"}</ActionButton>
