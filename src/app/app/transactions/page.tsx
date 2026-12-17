@@ -238,8 +238,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-      <FilterForm className="flex flex-wrap items-center gap-2" label="Search transactions">
-        <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+      <FilterForm className="flex flex-wrap items-center gap-2 sm:flex-nowrap" label="Search transactions">
+        <input name="q" defaultValue={q} placeholder="Search client or description" aria-label="Search transactions" className="w-full sm:w-64 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select name="status" defaultValue={status} aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
         </select>
