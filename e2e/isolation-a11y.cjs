@@ -15,7 +15,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   // Firm B (victim) with data everywhere
   const { p: v } = await signupFirm(b, { code: process.env.CODE1, company: "Victim Firm UAB", email: "owner@victim.lt", sector: "ESTATE_AGENT" });
   await v.goto(BASE + "/app/clients/new");
-  await v.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await v.getByRole("radio", { name: "Individual or sole trader" }).check(); await v.locator("input[name=purpose]").fill("Tax returns"); await v.locator("input[name=idDocNumber]").fill("AB1234567");
+  await v.getByRole("radio", { name: "I'll fill in the details myself" }).check(); await v.getByRole("radio", { name: "Individual or sole trader" }).check(); await v.locator("input[name=purpose]").fill("Tax returns"); await v.locator("input[name=idDocNumber]").fill("AB1234567");
   await v.getByLabel("First names (all) *").fill("Secret"); await v.getByLabel("Surname *").fill("Victimclient");
   await v.getByRole("button", { name: "Create client" }).click();
   await v.getByRole("heading", { name: "Secret Victimclient" }).waitFor();

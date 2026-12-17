@@ -155,12 +155,12 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 /** Add Client, first question: a big, clear choice between the verification link and filling in by hand. */
 function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
   const opts = [
-    { id: "yes", label: "Yes, send the client a verification link", hint: "You haven't checked their ID yourself. The client will fill in their own details." },
-    { id: "no", label: "No, I'll fill in the details myself", hint: "You verified the client and their identity and can fill in their details yourself." },
+    { id: "yes", label: "Send the client a verification link (recommended)", hint: "The client fills in their details and checks their ID online. The app tells you what else is needed." },
+    { id: "no", label: "I'll fill in the details myself", hint: "Only if you met the client and saw their ID document, or they used national eID with you." },
   ] as const;
   return (
     <fieldset className="space-y-3" data-testid="link-question">
-      <legend className="mb-3 text-xl font-semibold">Is client identity verification needed?</legend>
+      <legend className="mb-3 text-xl font-semibold">How do you get the client&apos;s details?</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {opts.map((o) => (
           <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${value === o.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>

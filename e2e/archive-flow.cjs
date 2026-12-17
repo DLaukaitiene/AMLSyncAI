@@ -13,7 +13,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Archyvas UAB", email: "owner@archyvas.lt", sector: "ACCOUNTANT" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
+  await p.getByRole("radio", { name: "I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Jonas"); await p.getByLabel("Surname *").fill("Archyvinis");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Jonas Archyvinis" }).waitFor();
@@ -38,7 +38,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   await p.getByText(/Subscription ended — read-only archive until/).waitFor();
   log("client files still open, with the archive banner");
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
+  await p.getByRole("radio", { name: "I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Naujas"); await p.getByLabel("Surname *").fill("Klientas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Read-only archive" }).waitFor();

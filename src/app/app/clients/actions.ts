@@ -67,7 +67,7 @@ async function refresh(tx: Parameters<Parameters<typeof withTenant>[1]>[0], firm
 
 export async function createClientAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
-  if (fd.get("viaLink") !== "yes" && fd.get("viaLink") !== "no") return { error: "Answer the first question: is client identity verification needed?" };
+  if (fd.get("viaLink") !== "yes" && fd.get("viaLink") !== "no") return { error: "Answer the first question: how do you get the client's details?" };
   if (fd.get("kind") !== "NATURAL" && fd.get("kind") !== "LEGAL") return { error: "Choose: individual or company." };
   const { kind, parsed } = readParty(fd);
   if (!parsed.success) return zodErrors(parsed.error);
@@ -82,7 +82,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   if (recordId && !idDocNumber) return { error: "Enter the ID document number you checked.", fieldErrors: { idDocNumber: ["Required."] } };
   const taxId = String(fd.get("taxId") ?? "").trim();
   const viaLink = fd.get("viaLink");
-  if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: is client identity verification needed?" };
+  if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: how do you get the client's details?" };
   const linkEmail = String(fd.get("email") ?? "").trim().toLowerCase();
   if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the verification link goes to.", fieldErrors: { email: ["Required for the verification link."] } };
   const manualLevel = String(fd.get("manualRiskLevel") ?? "");

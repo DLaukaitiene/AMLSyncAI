@@ -11,7 +11,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   const { p: t } = await signupFirm(b, { code: process.env.CODE2, company: "AMLSync Team", email: "triage@amlsyncai-team.lt", sector: "OTHER" });
   for (const x of [f, t]) x.on("pageerror", (e) => errors.push(e.message));
   await f.goto(BASE + "/app/clients/new");
-  await f.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await f.getByRole("radio", { name: "Individual or sole trader" }).check(); await f.locator("input[name=purpose]").fill("Tax returns"); await f.locator("input[name=idDocNumber]").fill("AB1234567");
+  await f.getByRole("radio", { name: "I'll fill in the details myself" }).check(); await f.getByRole("radio", { name: "Individual or sole trader" }).check(); await f.locator("input[name=purpose]").fill("Tax returns"); await f.locator("input[name=idDocNumber]").fill("AB1234567");
   await f.getByLabel("First names (all) *").fill("Visible"); await f.getByLabel("Surname *").fill("Summary");
   await f.getByRole("button", { name: "Create client" }).click();
   await f.getByRole("heading", { name: "Visible Summary" }).waitFor();
