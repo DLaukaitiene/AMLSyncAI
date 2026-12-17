@@ -96,7 +96,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Petras Politikas" }).waitFor();
   await tab(p, "risk");
-  await p.getByRole("heading", { name: /Risk: High/ }).waitFor();
+  await p.getByRole("heading", { name: "Risk assessment" }).waitFor(); await p.getByTestId("risk-level").getByText("High risk").waitFor();
   log("PEP → risk High, EDD required");
   await tab(p, "verification");
   await openSection(p, "Record a check done another way (in person, eID)");

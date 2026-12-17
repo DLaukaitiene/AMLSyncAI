@@ -377,18 +377,18 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {cf.verifications.length ? (
               <ul className="space-y-2 text-sm">
                 {cf.verifications.map((v) => (
-                  <li key={v.id} className="flex items-start gap-2 rounded-xl border-2 border-green-500 bg-green-50 px-3 py-2 text-green-950 dark:bg-green-950 dark:text-green-100">
+                  <li key={v.id} className="flex items-start gap-2 rounded-xl bg-green-50 px-3 py-2 text-green-950 dark:bg-green-950 dark:text-green-100">
                     <CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
                     <span><span className="font-semibold">Verified</span> · {v.method === "EID" ? "national eID" : v.method === "IN_PERSON" ? "in person, ID document seen" : "remote ID check (document and selfie)"}{v.providerRef ? ` · ${v.providerRef}` : ""} · {toIsoDate(v.verifiedAt)}</span>
                   </li>
                 ))}
               </ul>
             ) : linkOut ? (
-              <p className="rounded-xl border-2 border-sky-400 bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100" data-testid="identity-waiting">
+              <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100" data-testid="identity-waiting">
                 <span className="font-semibold">Waiting for the client.</span> The secure link sent on {toIsoDate(linkOut.createdAt)} includes the identity check.
               </p>
             ) : (
-              <p className="rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="identity-missing">
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="identity-missing">
                 <span className="font-semibold">Not verified yet.</span> {diditEnabled() ? "Send the client an identity check, or record one you did yourself." : "Record how you checked their identity."}
               </p>
             )}
@@ -406,7 +406,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   {edit && (
                     <div className="flex flex-wrap items-center gap-2">
                       <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{lastIdv ? `Send a new identity check (${priceOf(pr?.idv)})` : `Send identity check (${priceOf(pr?.idv)})`}</ActionButton>
-                      <Help>The client gets an email with a link to photograph their ID document and take a selfie on their phone. The result is added here automatically.</Help>
+                      <Help>Only the ID check, without the form: the client gets an email to photograph their ID document and take a selfie. Use it when you already have their details. The result is added here automatically.</Help>
                     </div>
                   )}
                 </div>
@@ -560,6 +560,75 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             
           </Card>
         )}
+        <Card title="Screening: sanctions and PEP" id="screening" hide={!show("screening")}>
+          {(() => {
+            const last = cf.screening[0]?.screenedAt;
+            const people = cf.tree.parties.size;
+            const fullDone = didit.filter((x) => x.kind === "aml");
+            const recommended = (lastRisk?.final ?? cf.risk.level).toUpperCase() !== "LOW";
+            return (
+              <>
+                {pending.length ? (
+                  <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-950 dark:bg-red-950 dark:text-red-100"><span className="font-semibold">{pending.length} possible {pending.length === 1 ? "match" : "matches"} to check.</span> Decide each one below.</p>
+                ) : last ? (
+                  <p className="flex items-start gap-2 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-950 dark:bg-green-950 dark:text-green-100"><CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" /><span><span className="font-semibold">No matches.</span> {people > 1 ? `All ${people} people and companies were` : "Checked"} {people > 1 ? "checked" : ""} on {toIsoDate(last)}.{fullDone.length ? ` Full screening done ${toIsoDate(fullDone[0].createdAt)}.` : ""}</span></p>
+                ) : (
+                  <p className="rounded-xl bg-surface px-3 py-2 text-sm">Not screened yet.</p>
+                )}
+                {pending.map((x) => {
+                  const m = x.matchData as { matchedName: string; score: number; reasons: string[]; reference?: string };
+                  return (
+                    <div key={x.id} className="space-y-2 rounded-xl border border-red-300 p-3 text-sm">
+                      <p><strong>{cf.tree.parties.get(x.partyId)?.displayName}</strong> may be <strong>&quot;{m.matchedName}&quot;</strong> on a sanctions list.</p>
+                      <ul className="list-disc pl-5 text-muted">{m.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                      {can(r, "client.edit") && (
+                        <ActionForm action={decideMatchAction.bind(null, fileId, x.id)} className="space-y-2">
+                          <div className="flex gap-4">
+                            <label className="flex items-center gap-1"><input type="radio" name="decision" value="FALSE_POSITIVE" defaultChecked /> Not the same person</label>
+                            <label className="flex items-center gap-1"><input type="radio" name="decision" value="TRUE_MATCH" /> Same person</label>
+                          </div>
+                          <Field label="Reason for your decision" name="comment" required />
+                          <Submit variant="secondary">Record decision</Submit>
+                        </ActionForm>
+                      )}
+                    </div>
+                  );
+                })}
+                {decidedHits.length > 0 && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted">Decided matches ({decidedHits.length})</summary>
+                    <ul>{decidedHits.map((x) => <li key={x.id}>{(x.matchData as { matchedName: string }).matchedName}: {x.decision === "TRUE_MATCH" ? "same person" : "not the same person"}. {x.comment}</li>)}</ul>
+                  </details>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {can(r, "client.edit") && !last && <ActionButton action={rescreenAction.bind(null, fileId)} variant="primary">Screen now (free)</ActionButton>}
+                  {can(r, "client.edit") && diditEnabled() && (
+                    <ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)} variant={recommended ? "primary" : undefined}>{`Full screening: PEP, sanctions and negative news (${priceOf(pr?.screen)})`}</ActionButton>
+                  )}
+                  {recommended && !fullDone.length && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" data-testid="full-screen-recommended">Recommended for this client</span>}
+                  {last && <a href={`/api/screening-report/${fileId}`} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-accent">Download report (PDF)</a>}
+                  <Help>Everyone is checked against the official EU and UN sanctions lists every day, for free. Full screening also finds politically exposed persons (PEPs) and their family, other countries&apos; sanctions lists and negative news. There is no official PEP list, so without it you rely on what the client tells you. Recommended for medium and high-risk clients, companies, clients from abroad, and whenever you are unsure.</Help>
+                </div>
+                {can(r, "client.edit") && diditEnabled() && people > 1 && (
+                  <details className="text-sm" data-testid="didit-screen">
+                    <summary className="cursor-pointer text-muted">Full screening for someone else in the structure</summary>
+                    <ul className="mt-2 space-y-1">
+                      {[...cf.tree.parties.values()].filter((p) => p.id !== cf.party.id).map((p) => {
+                        const done = didit.find((x) => x.kind === "aml" && x.partyId === p.id);
+                        return (
+                          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                            <span>{p.displayName}{done ? <span className="text-muted"> · done {toIsoDate(done.createdAt)}</span> : null}</span>
+                            <ActionButton action={diditScreenAction.bind(null, fileId, p.id)}>{`Screen (${priceOf(pr?.screen)})`}</ActionButton>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                )}
+              </>
+            );
+          })()}
+        </Card>
       </div>
 
       {cf.bo && (
@@ -711,94 +780,33 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </ul>
       </Card>
 
-      <Card title="Screening: sanctions and PEP" id="screening" hide={!show("screening")}>
+      <Card title="Risk assessment" id="risk" hide={!show("risk")}>
         {(() => {
-          const last = cf.screening[0]?.screenedAt;
-          const people = cf.tree.parties.size;
-          const fullDone = didit.filter((x) => x.kind === "aml");
-          const recommended = (lastRisk?.final ?? cf.risk.level).toUpperCase() !== "LOW" || cf.party.kind !== "NATURAL";
+          const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
+          const tone = lvl === "HIGH" ? "bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100" : lvl === "MEDIUM" ? "bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100" : "bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100";
+          const dot = lvl === "HIGH" ? "bg-red-500" : lvl === "MEDIUM" ? "bg-amber-500" : "bg-green-500";
           return (
-            <>
-              {pending.length ? (
-                <p className="rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-950 dark:bg-red-950 dark:text-red-100"><span className="font-semibold">{pending.length} possible {pending.length === 1 ? "match" : "matches"} to check.</span> Decide each one below.</p>
-              ) : last ? (
-                <p className="flex items-start gap-2 rounded-xl border-2 border-green-500 bg-green-50 px-3 py-2 text-sm text-green-950 dark:bg-green-950 dark:text-green-100"><CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0" /><span><span className="font-semibold">No matches.</span> {people > 1 ? `All ${people} people and companies were` : "Checked"} {people > 1 ? "checked" : ""} on {toIsoDate(last)}.{fullDone.length ? ` Full screening done ${toIsoDate(fullDone[0].createdAt)}.` : ""}</span></p>
-              ) : (
-                <p className="rounded-xl border-2 border-border bg-surface px-3 py-2 text-sm">Not screened yet.</p>
-              )}
-              {pending.map((x) => {
-                const m = x.matchData as { matchedName: string; score: number; reasons: string[]; reference?: string };
-                return (
-                  <div key={x.id} className="space-y-2 rounded-xl border border-red-300 p-3 text-sm">
-                    <p><strong>{cf.tree.parties.get(x.partyId)?.displayName}</strong> may be <strong>&quot;{m.matchedName}&quot;</strong> on a sanctions list.</p>
-                    <ul className="list-disc pl-5 text-muted">{m.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-                    {can(r, "client.edit") && (
-                      <ActionForm action={decideMatchAction.bind(null, fileId, x.id)} className="space-y-2">
-                        <div className="flex gap-4">
-                          <label className="flex items-center gap-1"><input type="radio" name="decision" value="FALSE_POSITIVE" defaultChecked /> Not the same person</label>
-                          <label className="flex items-center gap-1"><input type="radio" name="decision" value="TRUE_MATCH" /> Same person</label>
-                        </div>
-                        <Field label="Reason for your decision" name="comment" required />
-                        <Submit variant="secondary">Record decision</Submit>
-                      </ActionForm>
-                    )}
-                  </div>
-                );
-              })}
-              {decidedHits.length > 0 && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-muted">Decided matches ({decidedHits.length})</summary>
-                  <ul>{decidedHits.map((x) => <li key={x.id}>{(x.matchData as { matchedName: string }).matchedName}: {x.decision === "TRUE_MATCH" ? "same person" : "not the same person"}. {x.comment}</li>)}</ul>
-                </details>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                {can(r, "client.edit") && <ActionButton action={rescreenAction.bind(null, fileId)}>Screen again (free)</ActionButton>}
-                {can(r, "client.edit") && diditEnabled() && (
-                  <ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)} variant={recommended ? "primary" : undefined}>{`Full screening: PEP, sanctions and negative news (${priceOf(pr?.screen)})`}</ActionButton>
-                )}
-                {last && <a href={`/api/screening-report/${fileId}`} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-accent">Download report (PDF)</a>}
-                <Help>The free check compares everyone against the official EU and UN sanctions lists, every day. Full screening also finds politically exposed persons (PEPs) and their family, other countries&apos; sanctions lists and negative news. There is no official PEP list, so without it you rely on what the client tells you. Recommended for medium and high-risk clients, companies, clients from abroad, and whenever you are unsure.</Help>
-              </div>
-              {recommended && diditEnabled() && !fullDone.length && <p className="text-xs text-muted">Full screening is recommended for this client.</p>}
-              {can(r, "client.edit") && diditEnabled() && people > 1 && (
-                <details className="text-sm" data-testid="didit-screen">
-                  <summary className="cursor-pointer text-muted">Full screening for someone else in the structure</summary>
-                  <ul className="mt-2 space-y-1">
-                    {[...cf.tree.parties.values()].filter((p) => p.id !== cf.party.id).map((p) => {
-                      const done = didit.find((x) => x.kind === "aml" && x.partyId === p.id);
-                      return (
-                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                          <span>{p.displayName}{done ? <span className="text-muted"> · done {toIsoDate(done.createdAt)}</span> : null}</span>
-                          <ActionButton action={diditScreenAction.bind(null, fileId, p.id)}>{`Screen (${priceOf(pr?.screen)})`}</ActionButton>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              )}
-            </>
+            <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3 ${tone}`} data-testid="risk-level">
+              <span className="flex items-center gap-2 text-base font-semibold"><span aria-hidden className={`h-3 w-3 rounded-full ${dot}`} />{lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low"} risk</span>
+              <span className="text-sm">Score {cf.risk.score}{cf.risk.eddRequired ? " · enhanced checks needed" : ""}</span>
+            </div>
           );
         })()}
-      </Card>
-
-      <Card title={`Risk: ${cf.risk.level} (score ${cf.risk.score})`} id="risk" hide={!show("risk")}>
         {cf.risk.factors.length ? (
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
+          <div className="space-y-1">
+            <p className="text-sm font-medium">What raises the score</p>
+            <ul className="space-y-1 text-sm">
               {cf.risk.factors.map((f) => (
-                <tr key={f.id}>
-                  <td className="py-1 pr-4">{f.label}{f.forcesHigh ? " — requires EDD" : ""}</td>
-                  <td className="py-1 pr-4 text-right">+{f.points}</td>
-                </tr>
+                <li key={f.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2">
+                  <span>{f.label}{f.forcesHigh ? <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900 dark:bg-red-900/40 dark:text-red-200">makes it high risk</span> : null}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${f.forcesHigh || f.points >= 3 ? "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200" : f.points >= 2 ? "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" : "bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200"}`}>+{f.points}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </div>
         ) : (
-          <p className="text-sm text-muted">No risk factors found in the data collected.</p>
+          <p className="text-sm text-muted">Nothing in the client&apos;s data raises the risk.</p>
         )}
-        <p className="text-xs text-muted">
-          Calculated from the data collected.
-        </p>
         {lastRisk?.overrideReason && <p className="text-sm">Override to {lastRisk.final}: {lastRisk.overrideReason}</p>}
         {can(r, "risk.override") && (
           <details className="rounded border border-border p-3">
@@ -856,16 +864,16 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       <Card title="Documents and secure link" id="documents" hide={!show("documents")}>
-        <p className="text-sm text-muted">The secure link lets the client fill in their details, check their ID and upload documents themselves.</p>
+        <p className="text-sm text-muted">The secure link is the full online form: the client fills in their details, uploads documents and checks their ID, all in one go.</p>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3 text-sm">
             {links.length > 0 && (() => {
               const l = links[0];
               const live = (l.status === "SENT" || l.status === "OPENED") && l.expiresAt > new Date();
-              const tone = l.status === "SUBMITTED" ? "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100" : live ? "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-100" : "border-border bg-surface";
+              const tone = l.status === "SUBMITTED" ? "bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100" : live ? "bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-100" : "bg-surface";
               const what = l.status === "SUBMITTED" ? `Completed by the client${l.submittedAt ? ` on ${toIsoDate(l.submittedAt)}` : ""}` : live ? `Sent to ${l.sentTo} on ${toIsoDate(l.createdAt)}${l.status === "OPENED" ? ", opened" : ""}. Expires ${toIsoDate(l.expiresAt)}.` : l.status === "REVOKED" ? "The last link was withdrawn." : "The last link expired.";
               return (
-                <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 ${tone}`} data-testid="link-status">
+                <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 ${tone}`} data-testid="link-status">
                   <span>{what}</span>
                   {edit && live && <ActionButton action={revokePortalLinkAction.bind(null, fileId, l.id)}>Withdraw</ActionButton>}
                 </div>
