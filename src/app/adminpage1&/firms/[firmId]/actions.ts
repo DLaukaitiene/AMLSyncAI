@@ -19,7 +19,7 @@ export async function setStatusAction(firmId: string, _: ActionState, fd: FormDa
   const a = await adminAction("firms.manage", back(firmId)); if (isActionError(a)) return a;
   const status = str(fd, "status"), reason = str(fd, "reason");
   if (!["active", "paused", "suspended"].includes(status)) return { error: "Choose active, paused or suspended. Closing a firm needs four-eyes approval." };
-  if (reason.length < 5) return { error: "Give a reason (it is logged and shown to the firm if suspended)." };
+  if (!reason) return { error: "Give a reason (it is logged and shown to the firm if suspended)." };
   const before = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId }, select: { status: true } });
   if (before.status === "cancelled") return { error: "This firm has cancelled; its records are a read-only archive." };
   await adminDb.$transaction(async (tx) => {
@@ -34,7 +34,7 @@ export async function setStatusAction(firmId: string, _: ActionState, fd: FormDa
 export async function requestCloseAction(firmId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("firms.manage", back(firmId)); if (isActionError(a)) return a;
   const reason = str(fd, "reason");
-  if (reason.length < 10) return { error: "Give the reason for closing (e.g. contract ended on …)." };
+  if (!reason) return { error: "Give the reason for closing (e.g. contract ended on …)." };
   const f = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId }, select: { name: true } });
   await requestApproval(a.email, "firm.close", { firmId, reason }, `Close ${f.name}`, reason);
   revalidatePath("/adminpage1&/approvals");
@@ -46,7 +46,7 @@ export async function extendTrialAction(firmId: string, _: ActionState, fd: Form
   const until = str(fd, "until"), reason = str(fd, "reason");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(until))) return { error: "Enter the trial end as YYYY-MM-DD." };
   if (until > new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10)) return { error: "A trial can be extended by at most 90 days from today." };
-  if (reason.length < 3) return { error: "Give a reason." };
+  if (!reason) return { error: "Give a reason." };
   const before = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId }, select: { trialEndsOn: true } });
   await adminDb.$transaction(async (tx) => {
     await tx.firm.update({ where: { id: firmId }, data: { trialEndsOn: until } });
@@ -71,7 +71,7 @@ export async function saveMetaAction(firmId: string, _: ActionState, fd: FormDat
 export async function addNoteAction(firmId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("firms.notes", back(firmId)); if (isActionError(a)) return a;
   const text = str(fd, "text").slice(0, 4000);
-  if (text.length < 3) return { error: "Write a note." };
+  if (!text) return { error: "Write a note." };
   await adminDb.$transaction(async (tx) => {
     const n = await tx.firmNote.create({ data: { firmId, authorEmail: a.email, text } });
     await adminAudit({ adminEmail: a.email, action: "firm.note", targetType: "Firm", targetId: firmId, details: { note: n.id } }, tx);
@@ -84,7 +84,7 @@ export async function grantCreditAction(firmId: string, _: ActionState, fd: Form
   const a = await adminAction("credits.grant", back(firmId, "billing")); if (isActionError(a)) return a;
   const euros = Number(str(fd, "euros")), reference = str(fd, "reference").slice(0, 100);
   if (!(euros > 0 && euros <= 10_000)) return { error: "Enter an amount between €0.01 and €10,000." };
-  if (reference.length < 3) return { error: "Give a reason or reference." };
+  if (!reference) return { error: "Give a reason or reference." };
   const cents = Math.round(euros * 100);
   const f = await adminDb.firm.findUniqueOrThrow({ where: { id: firmId }, select: { name: true } });
   if (needsFourEyes("credit.grant", cents)) {
@@ -121,7 +121,7 @@ export async function decideKybAction(firmId: string, kybId: string, _: ActionSt
   const a = await adminAction("firms.kyb", back(firmId, "kyb")); if (isActionError(a)) return a;
   const decision = str(fd, "decision") as "cleared" | "blocked", note = str(fd, "note");
   if (!["cleared", "blocked"].includes(decision)) return { error: "Choose a decision." };
-  if (note.length < 10) return { error: "Explain the decision (what you compared: date of birth, country, registry data…)." };
+  if (!note) return { error: "Explain the decision (what you compared: date of birth, country, registry data…)." };
   await decideFirmKyb(a.email, kybId, decision, note);
   revalidatePath(back(firmId, "kyb"));
   return { message: decision === "blocked" ? "Confirmed hit: firm suspended. Tell the Owner and legal adviser." : "Marked as a false positive." };

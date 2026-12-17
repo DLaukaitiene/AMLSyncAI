@@ -398,6 +398,23 @@ export async function acceptClient(
   return decision;
 }
 
+/** Undo a refusal [17 Dec 2026]: the file is open again and the retention clock stops. The refusal stays in the approvals and audit log; any suspicion report is kept. */
+export async function reopenRefusedClient(tx: Tx, ctx: { firmId: string; userId: string; roles: string[] }, cddFileId: string, reason: string) {
+  const file = await tx.cddFile.findUniqueOrThrow({ where: { id: cddFileId } });
+  if (file.status !== "REFUSED") return { ok: false as const, error: "Only a refused client can be reopened." };
+  const { version } = await currentProfile(tx, ctx.firmId);
+  await tx.cddFile.update({ where: { id: cddFileId }, data: { status: "OPEN", decidedAt: null, decidedById: null, decisionReason: null, endedOn: null, retentionUntil: null } });
+  await tx.approval.create({
+    data: {
+      firmId: ctx.firmId, objectType: "CddFile:reopen", objectId: cddFileId, decision: "APPROVED", reason,
+      userId: ctx.userId, role: ctx.roles.includes("COMPLIANCE_OFFICER") ? "COMPLIANCE_OFFICER" : ctx.roles.includes("OWNER") ? "OWNER" : "STAFF",
+      euCoreVersion: EU_CORE_VERSION, countryProfileVersion: version,
+    },
+  });
+  await audit(tx, { firmId: ctx.firmId, userId: ctx.userId, action: "update", objectType: "CddFile", objectId: cddFileId, fields: ["status", "reopened", "retentionUntil"] });
+  return { ok: true as const };
+}
+
 export async function endRelationship(
   tx: Tx,
   ctx: { firmId: string; userId: string; roles: string[] },

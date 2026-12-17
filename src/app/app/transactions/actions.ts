@@ -16,6 +16,7 @@ import { combineTransactions, deleteDeal, removeFromDeal, updateDeal } from "@/l
 import { storeDocument } from "@/lib/server/storage";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import type { Tx } from "@/lib/server/db";
+import { cleanReason, deleteTransactionByMistake } from "@/lib/server/mistake-delete";
 
 /** Log Transaction: the client, and optionally a deal ("auto" joins a deal recorded in advance when it fits). */
 export async function logTransactionAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -103,4 +104,15 @@ export async function reviewTransactionAction(id: string, _: ActionState, fd: Fo
   }
   revalidatePath("/app/transactions");
   return { message: action === "clear" ? "Marked as reviewed." : action === "investigate" ? "Marked as reported internally." : "Sent to the Compliance Officer for review." };
+}
+
+/** "Recorded by mistake": only before the transaction is reviewed or reported. Logged with the reason. */
+export async function deleteTransactionByMistakeAction(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  const reason = cleanReason(fd.get("reason"));
+  if (!reason) return { error: "Give a reason.", fieldErrors: { reason: ["Required."] } };
+  const r = await withTenant(s.firm.id, (tx) => deleteTransactionByMistake(tx, { firmId: s.firm.id, userId: s.user.id }, id, reason));
+  if (r.error) return { error: r.error };
+  revalidatePath("/app/transactions");
+  redirect("/app/transactions?deleted=1");
 }

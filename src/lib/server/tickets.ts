@@ -22,8 +22,8 @@ function piiCheck(text: string, confirmed: boolean): string | null {
 }
 
 export async function createTicket(u: { firmId: string; userId: string; email: string; firmName: string }, t: { subject: string; category: string; blocking: boolean; text: string; confirmNoClientData: boolean }): Promise<R> {
-  if (t.subject.length < 5) return { ok: false, error: "Give the request a short subject." };
-  if (t.text.length < 10) return { ok: false, error: "Describe what happened." };
+  if (!t.subject) return { ok: false, error: "Give the request a short subject." };
+  if (!t.text) return { ok: false, error: "Describe what happened." };
   if (!(CATEGORIES as readonly string[]).includes(t.category)) return { ok: false, error: "Choose a topic." };
   const pii = piiCheck(`${t.subject}\n${t.text}`, t.confirmNoClientData);
   if (pii) return { ok: false, error: pii, pii: true };

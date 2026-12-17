@@ -20,7 +20,7 @@ export async function approveAction(id: string): Promise<ActionState> {
 export async function rejectAction(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("approvals.decide", "/adminpage1&/approvals"); if (isActionError(a)) return a;
   const reason = String(fd.get("reason") ?? "").trim();
-  if (reason.length < 3) return { error: "Give a reason." };
+  if (!reason) return { error: "Give a reason." };
   try { await rejectApproval(id, a.email, reason); } catch (e) { return { error: (e as Error).message }; }
   revalidatePath("/adminpage1&/approvals");
   return { message: "Rejected." };

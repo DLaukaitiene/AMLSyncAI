@@ -14,8 +14,8 @@ const g = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 export async function createRequestAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser();
-  if (g(fd, "title").length < 5) return { error: "Give the request a short title.", fieldErrors: { title: ["At least 5 characters."] } };
-  if (g(fd, "problem").length < 10) return { error: "Describe the problem it solves.", fieldErrors: { problem: ["At least 10 characters."] } };
+  if (!g(fd, "title")) return { error: "Give the request a short title.", fieldErrors: { title: ["Required."] } };
+  if (!g(fd, "problem")) return { error: "Describe the problem it solves.", fieldErrors: { problem: ["Required."] } };
   if (!["nice-to-have", "important", "blocking"].includes(g(fd, "importance"))) return { error: "Choose how important it is." };
   const regulatory = fd.get("regulatory") === "on";
   const r = await createRequest(s, {

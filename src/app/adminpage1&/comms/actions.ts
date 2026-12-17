@@ -15,7 +15,7 @@ const g = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 export async function createAnnouncementAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("comms.manage", P); if (isActionError(a)) return a;
   const title = g(fd, "title").slice(0, 120), body = g(fd, "body").slice(0, 2000);
-  if (title.length < 3 || body.length < 10) return { error: "Write a title and a message." };
+  if (!title || !body) return { error: "Write a title and a message." };
   const endsOn = g(fd, "endsOn");
   if (endsOn && !/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) return { error: "Show until: YYYY-MM-DD." };
   const audience: Audience = {};

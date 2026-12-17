@@ -17,7 +17,7 @@ export async function setRolesAction(_: ActionState, fd: FormData): Promise<Acti
   const reason = String(fd.get("reason") ?? "").trim();
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter the admin's email (the address they sign in with)." };
   if (envOwners().includes(email)) return { error: "This admin is the Backoffice Owner." };
-  if (reason.length < 5) return { error: "Give a reason (logged)." };
+  if (!reason) return { error: "Give a reason (logged)." };
   const user = await adminDb.user.findUnique({ where: { email }, select: { mfaEnrolledAt: true } });
   if (roles.length && !user?.mfaEnrolledAt && !mfaSkipped()) return { error: "This person needs an AMLSyncAI account with two-factor set up before they can get admin roles." };
   await requestApproval(a.email, "admin.set-roles", { email, roles }, roles.length ? `Set ${email} to ${roles.join(", ")}` : `Remove ${email} from the Backoffice`, reason);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { toIsoDate } from "@/lib/rules/dates";
 import { RISK_FLAGS } from "@/lib/cdd/risk-flags";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ import { ActionButton } from "@/components/action-button";
 import { PartyFields } from "@/components/party-fields";
 import {
   acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction,
-  removeLinkAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
+  deleteClientByMistakeAction, removeLinkAction, reopenAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
   revokePortalLinkAction, sendPortalLinkAction, staffUploadAction, openDiscrepancyAction, markRefreshedAction,
   diditIdvAction, diditRefreshAction, diditScreenAction,
   kybAddPersonAction, kybAddAllAction, aiOwnershipDraftAction, useClientValueAction,
@@ -38,6 +39,7 @@ import { Chip, RiskChip, StatusChip } from "@/components/chips";
 import { SCOPE_REASONS, scopeReasonsFor } from "@/lib/rules/cdd-scope";
 import { LOOK_THROUGH_REASONS } from "@/lib/rules/ownership-branches";
 import { Help } from "@/components/help";
+import { clientDeleteBlocker } from "@/lib/server/mistake-delete";
 
 const STATUS: Record<string, string> = { OPEN: "In progress", COMPLETE: "Accepted", SDD: "Accepted (SDD)", EDD: "Accepted (EDD)", REFUSED: "Refused", TERMINATED: "Terminated" };
 const LABELS: Record<string, string> = {
@@ -86,7 +88,7 @@ const IN_TAB: Record<string, TabId[]> = {
   checks: ["directors", "compliance"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
-export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string }> }) {
+export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string }> }) {
   const { fileId } = await params;
   const sp = await searchParams;
   const wantedTab = sp.tab ? OLD_TAB[sp.tab] ?? sp.tab : undefined;
@@ -110,14 +112,16 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     const riskHistory = await tx.clientRiskAssessment.findMany({ where: { cddFileId: fileId }, orderBy: { createdAt: "desc" }, take: 50 });
     const transactions = await tx.transaction.findMany({ where: { customerId: cf.party.id }, orderBy: { date: "desc" }, take: 100, include: { deal: { select: { id: true, details: true } } } });
     const aiOn = cf.party.kind !== "NATURAL" && (await aiForFirm(tx, s.firm.id));
-    return { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn };
+    const decidedBy = exists.decidedById ? (await tx.user.findUnique({ where: { id: exists.decidedById }, select: { name: true } }))?.name ?? null : null;
+    const deleteBlocked = await clientDeleteBlocker(tx, fileId);
+    return { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn, decidedBy, deleteBlocked };
   });
   if (!data) notFound();
   const kybStatus = data.cf.party.kind !== "NATURAL" && diditEnabled() ? await kybSearchStatus(s.firm.id) : null;
   const pr = diditEnabled() ? await currentPricesOrNull() : null;
   const priceOf = (c: number | undefined) => (c === undefined ? "price updating" : formatEur(c));
   const kybCountryCode = String((data.cf.party.details as { countryOfCreation?: string }).countryOfCreation ?? s.firm.homeState).toUpperCase();
-  const { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn } = data;
+  const { cf, lastRisk, approvals, hasCase, links, documents, didit, riskHistory, transactions, aiOn, decidedBy, deleteBlocked } = data;
   const flaggedTx = transactions.filter((t) => t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && normalizeFlags(t.flags).length > 0)).length;
   const idvSessions = didit.filter((x) => x.kind === "idv" && x.partyId === cf.party.id);
   const kybSessions = didit.filter((x) => x.kind === "kyb" && x.partyId === cf.party.id);
@@ -199,6 +203,44 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </nav>
         )}
       </div>
+
+      {sp.mail === "failed" && (
+        <p role="alert" className="max-w-3xl rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="mail-failed">
+          Client added, but the email with the secure link couldn&apos;t be sent. Try again in a few minutes from <Link href={`/app/clients/${fileId}?tab=compliance#documents`} className="font-semibold underline">Compliance → Send secure link</Link>.
+        </p>
+      )}
+      {decided && (() => {
+        const st = cf.file.status;
+        const ok = st === "COMPLETE" || st === "SDD" || st === "EDD";
+        const when = cf.file.decidedAt ? toIsoDate(cf.file.decidedAt) : null;
+        const who = decidedBy ? ` by ${decidedBy}` : "";
+        const ov = (cf.file.gateOverride as { reason?: string } | null)?.reason;
+        const tone = ok ? "border-green-600 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100" : st === "REFUSED" ? "border-red-600 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100" : "border-border bg-surface text-foreground";
+        const Icon = ok ? CheckCircle2 : XCircle;
+        const what = ok ? "Client accepted" : st === "REFUSED" ? "Client refused" : "Relationship ended";
+        return (
+          <div role="status" data-testid="decision-banner" className={`flex max-w-3xl items-start gap-3 rounded-2xl border-2 px-4 py-3 ${tone}`}>
+            <Icon className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
+            <div className="text-sm">
+              <p className="text-base font-semibold">{what}{st === "SDD" ? " (simplified due diligence)" : st === "EDD" ? " (enhanced due diligence)" : ""}</p>
+              <p>Recorded{when ? ` on ${when}` : ""}{who}. The decision is locked and kept in the audit trail.</p>
+              {ov && <p className="mt-1">Accepted with open items. Reason: {ov}</p>}
+              {!ok && cf.file.decisionReason && <p className="mt-1">Reason: {cf.file.decisionReason}</p>}
+              {!ok && hasCase && <p className="mt-1 font-medium">A suspicion was reported to the Compliance Officer. Don&apos;t tell the client (tipping-off is prohibited).</p>}
+              {st === "REFUSED" && can(r, "client.accept") && (
+                <details className="mt-2" data-testid="undo-refusal">
+                  <summary className="cursor-pointer font-semibold underline">Undo refusal</summary>
+                  <ActionForm action={reopenAction.bind(null, fileId)} className="mt-2 max-w-xl space-y-2">
+                    <Field label="Why are you reopening this client?" name="reason" required />
+                    <p className="text-muted">The client goes back to In progress. The refusal stays in the audit trail{hasCase ? " and the suspicion report is kept" : ""}.</p>
+                    <Submit variant="secondary">Reopen client</Submit>
+                  </ActionForm>
+                </details>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
 
       {(d.receivedFrom as { firm: string; sentAt: string; receivedAt: string; summary: string[] } | undefined) && (() => {
@@ -918,6 +960,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 {can(r, "gate.override") && items.length > 0 && (
                   <Field label="Reason to accept with open items (Compliance Officer only)" name="overrideReason" hint="Sanctions, anonymity and bearer shares can never be overridden." />
                 )}
+                <p className="text-sm text-muted">You can start work for the client. The decision is recorded and can&apos;t be changed.</p>
                 <Submit>Accept client</Submit>
               </ActionForm>
             ) : (
@@ -929,6 +972,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No: record the assessment</label>
                   <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes: report internally to the Compliance Officer</label>
                 </fieldset>
+                <p className="text-sm text-muted">The file is closed and kept for the retention period. The decision can&apos;t be changed.</p>
                 <Submit variant="danger">Refuse client</Submit>
               </ActionForm>
             )}
@@ -956,6 +1000,17 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <Submit variant="danger">End relationship</Submit>
           </ActionForm>
         </Card>
+      )}
+
+      {tab === "details" && !deleteBlocked && can(r, "client.accept") && (
+        <details className="max-w-xl text-sm" data-testid="delete-client">
+          <summary className="cursor-pointer text-muted underline">Added this client by mistake?</summary>
+          <ActionForm action={deleteClientByMistakeAction.bind(null, fileId)} className="mt-2 space-y-2 rounded-xl border border-red-300 p-3">
+            <p className="text-muted">This deletes the client and everything added for them. Only possible before you decide on the client. The deletion and your reason are kept in the audit trail.</p>
+            <Field label="Reason" name="reason" required hint="e.g. duplicate, or wrong person" />
+            <Submit variant="danger">Delete client</Submit>
+          </ActionForm>
+        </details>
       )}
 
       {can(r, "case.raise") && <RaiseSuspicion action={raiseSuspicionAction.bind(null, { partyIds: [cf.party.id], matterIds: [] })} />}

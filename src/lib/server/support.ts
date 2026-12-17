@@ -17,7 +17,7 @@ export const MAX_HOURS = 8;
 
 export async function requestSupportAccess(requesterEmail: string, emailDomain: string, reason: string, hours: number) {
   if (!(await hasAdminPermission(requesterEmail, "support.access"))) throw new Error("Not allowed");
-  if (reason.trim().length < 10) throw new Error("Give a reason the firm can judge.");
+  if (!reason.trim()) throw new Error("Give a reason the firm can judge.");
   const h = Math.max(1, Math.min(MAX_HOURS, Math.round(hours)));
   const firm = await adminDb.firm.findUnique({ where: { emailDomain: emailDomain.trim().toLowerCase() } });
   if (!firm) throw new Error("No firm uses that email domain.");

@@ -142,7 +142,7 @@ export async function reviewStaffScreeningAction(_: ActionState, fd: FormData): 
   const outcome = String(fd.get("outcome") ?? "");
   const note = String(fd.get("note") ?? "").trim();
   if (outcome !== "cleared" && outcome !== "confirmed") return { error: "Choose an outcome." };
-  if (note.length < 5) return { error: "Give a short reason.", fieldErrors: { note: ["Required."] } };
+  if (!note) return { error: "Give a short reason.", fieldErrors: { note: ["Required."] } };
   await withTenant(s.firm.id, (tx) => reviewStaffScreening(tx, ctxOf(s), String(fd.get("id")), outcome, note));
   revalidatePath("/app/firm/integrity");
   return { message: outcome === "cleared" ? "Recorded as not the same person." : "Recorded as a confirmed match. Restrict this person's access and take advice before they work on client matters." };
@@ -151,7 +151,7 @@ export async function reviewStaffScreeningAction(_: ActionState, fd: FormData): 
 export async function whistleblowAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser();
   const text = String(fd.get("text") ?? "").trim();
-  if (text.length < 20) return { error: "Describe what you want to report (at least 20 characters).", fieldErrors: { text: ["Required."] } };
+  if (!text) return { error: "Describe what you want to report.", fieldErrors: { text: ["Required."] } };
   await withTenant(s.firm.id, async (tx) => {
     if (await isOnePersonFirm(tx, s.firm.id)) throw new Error("Not available for one-person firms.");
     await submitWhistleblowing(tx, ctxOf(s), text, fd.get("anonymous") === "on");
@@ -174,7 +174,7 @@ export async function whistleStatusAction(id: string, status: "acknowledged" | "
 export async function outsourcingAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.compliance");
   const g = (k: string) => String(fd.get(k) ?? "").trim();
-  if (!g("provider") || g("tasks").length < 5) return { error: "Enter the provider and the tasks outsourced." };
+  if (!g("provider") || !g("tasks")) return { error: "Enter the provider and the tasks outsourced." };
   await withTenant(s.firm.id, (tx) => addOutsourcing(tx, ctxOf(s), {
     provider: g("provider"), tasks: g("tasks"), agreementSignedOn: g("agreementSignedOn") || undefined, supervisorNotifiedOn: g("supervisorNotifiedOn") || undefined, startOn: g("startOn") || undefined, notes: g("notes"),
   }));

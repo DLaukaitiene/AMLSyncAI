@@ -138,7 +138,7 @@ export interface RiskOverride {
 /** Manual override needs a written reason and the Compliance Officer role; both scores are kept (§11.7). */
 export function applyOverride(result: RiskResult, o: RiskOverride) {
   if (o.byRole !== "compliance-officer") throw new Error("Only a Compliance Officer can override a risk level.");
-  if (o.reason.trim().length < 10) throw new Error("Give a written reason for the override.");
+  if (!o.reason.trim()) throw new Error("Give a written reason for the override.");
   if (result.factors.some((f) => f.forcesHigh) && o.newLevel !== "High") {
     throw new Error("This client has a factor that legally requires EDD; the level cannot be lowered below High.");
   }

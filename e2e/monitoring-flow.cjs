@@ -13,7 +13,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
 
   // Accepted client with email
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
   await p.getByLabel("First names (all) *").fill("Rūta"); await p.getByLabel("Surname *").fill("Klientė");
   await p.getByLabel("Email").fill("ruta@example.lt");
   await p.getByLabel("Purpose and intended nature of the relationship").fill("Personal tax returns");
@@ -96,7 +96,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   sql(`DELETE FROM "ScreeningEvent" WHERE "firmId" = '${firmId}'`);
   sql(`INSERT INTO "ScreeningEvent" (id, "firmId", "partyId", source, "createdAt") SELECT gen_random_uuid(), '${firmId}', gen_random_uuid(), 'lists', now() - interval '5 minutes' FROM generate_series(1, 30)`);
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
   await p.getByLabel("First names (all) *").fill("Over"); await p.getByLabel("Surname *").fill("Limit");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Over Limit" }).waitFor();

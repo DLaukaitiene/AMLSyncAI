@@ -15,10 +15,11 @@ import { toIsoDate } from "@/lib/rules/dates";
 import { REVIEW_MAX_BYTES, REVIEW_MAX_FILES } from "@/lib/transactions/format";
 import { normalizeFlags, NEEDS_REVIEW_WHERE, RULE_IDS } from "@/lib/monitoring/rules";
 import { clientFileForParties } from "@/lib/server/client-of-party";
-import { combineAction, logTransactionAction, removeFromDealAction, reviewTransactionAction, saveLinkAction, unlinkAllAction } from "./actions";
+import { combineAction, deleteTransactionByMistakeAction, logTransactionAction, removeFromDealAction, reviewTransactionAction, saveLinkAction, unlinkAllAction } from "./actions";
 import { ActionButton } from "@/components/action-button";
 import { dealPositions } from "@/lib/server/deals";
 import { PageTitle } from "@/components/help";
+import { transactionDeleteBlocker } from "@/lib/server/mistake-delete";
 
 /**
  * Transaction Monitoring (ClearAML's layout; AMLR Art. 26): every transaction in
@@ -36,7 +37,7 @@ const SEV_TONE: Record<string, string> = { high: "text-red-800 dark:text-red-300
 const eur = (n: number) => `€${n.toLocaleString("en-IE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string; select?: string }> }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; client?: string; rule?: string; severity?: string; batch?: string; log?: string; linked?: string; review?: string; select?: string; deleted?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const asked = sp.status === "flagged" || sp.status === "pending" ? "review" : sp.status ?? ""; // old links
@@ -179,6 +180,16 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       </div>
                       <Submit variant="secondary">Record decision</Submit>
                     </ActionForm>
+                    {!transactionDeleteBlocker(t) && (
+                      <details className="mt-3 text-sm" data-testid="delete-transaction">
+                        <summary className="cursor-pointer text-muted underline">Recorded this transaction by mistake?</summary>
+                        <ActionForm action={deleteTransactionByMistakeAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-xl border border-red-300 p-3">
+                          <p className="text-muted">Only possible before it is reviewed or reported. The deletion and your reason are kept in the audit trail.</p>
+                          <Field label="Reason" name="reason" required hint="e.g. duplicate, or wrong client" />
+                          <Submit variant="danger">Delete transaction</Submit>
+                        </ActionForm>
+                      </details>
+                    )}
                   </div>
                 )}
               </li>
@@ -235,6 +246,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         </Link>
       )}
       </div>
+      {sp.deleted === "1" && <p role="status" className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">Transaction deleted. The deletion and your reason are kept in the audit trail.</p>}
       {selecting && <p className="rounded-xl border border-accent bg-accent/10 p-3 text-sm" role="status" data-testid="link-prompt">Select the transactions of one client that belong to the same deal, then press <span className="font-semibold">Confirm</span> at the bottom.</p>}
       {selecting && <ActionForm id="combine" action={combineAction} className="text-sm"><LinkSelectBar cancelHref={qs(status)} /></ActionForm>}
 

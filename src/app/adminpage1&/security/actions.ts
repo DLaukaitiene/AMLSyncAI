@@ -14,7 +14,7 @@ export async function createIncidentAction(_: ActionState, fd: FormData): Promis
   const a = await adminAction("incidents.manage", "/adminpage1&/security"); if (isActionError(a)) return a;
   const title = str(fd, "title"), severity = str(fd, "severity"), summary = str(fd, "summary");
   const detected = str(fd, "detectedAt");
-  if (title.length < 5) return { error: "Give the incident a title." };
+  if (!title) return { error: "Give the incident a title." };
   if (!SEV.includes(severity)) return { error: "Choose a severity." };
   const detectedAt = detected ? new Date(detected.length === 16 ? detected + ":00Z" : detected) : new Date();
   if (Number.isNaN(detectedAt.getTime()) || detectedAt > new Date()) return { error: "Detected at: a past date and time (UTC), e.g. 2026-11-18T09:30." };
@@ -38,7 +38,7 @@ export async function updateIncidentAction(id: string, _: ActionState, fd: FormD
   const a = await adminAction("incidents.manage", `/adminpage1&/security/incidents/${id}`); if (isActionError(a)) return a;
   const status = str(fd, "status"), text = str(fd, "text").slice(0, 4000), rootCause = str(fd, "rootCause");
   if (!["open", "contained", "resolved", "closed"].includes(status)) return { error: "Choose a status." };
-  if (text.length < 3) return { error: "Write what happened or what was done." };
+  if (!text) return { error: "Write what happened or what was done." };
   const mark = (k: string) => fd.get(k) === "on";
   const cur = await adminDb.incident.findUniqueOrThrow({ where: { id } });
   const dpaNotRequiredReason = str(fd, "dpaNotRequiredReason");

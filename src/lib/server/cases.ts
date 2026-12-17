@@ -278,7 +278,7 @@ export async function markReportSubmitted(tx: Tx, ctx: Ctx, reportId: string, re
   const { profile } = await currentProfile(tx, ctx.firmId);
   const gate = canMarkSubmitted(profile, KIND[r.type]);
   if (!gate.allowed) return { ok: false, error: gate.reason };
-  if (reference.trim().length < 3) return { ok: false, error: "Enter the submission reference or receipt number." };
+  if (!reference.trim()) return { ok: false, error: "Enter the submission reference or receipt number." };
   await tx.report.update({ where: { id: reportId }, data: { status: "SUBMITTED", submittedAt: new Date(), submissionRef: reference.trim() } });
   if (r.caseId) {
     const c = await tx.case.findUniqueOrThrow({ where: { id: r.caseId } });

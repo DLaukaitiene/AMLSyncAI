@@ -51,7 +51,7 @@ async function addCredit(_: ActionState, fd: FormData): Promise<ActionState> {
   const euros = Number(fd.get("euros")), ref = String(fd.get("reference") ?? "").trim();
   if (!firm) return { error: "No firm uses that domain." };
   if (!(euros > 0 && euros <= 10_000)) return { error: "Enter an amount between €1 and €10,000." };
-  if (ref.length < 3) return { error: "Enter a reason or reference." };
+  if (!ref) return { error: "Enter a reason or reference." };
   const cents = Math.round(euros * 100);
   if (needsFourEyes("credit.grant", cents)) {
     await requestApproval(g.email, "credit.grant", { firmId: firm.id, cents, reference: ref }, `Credit €${euros.toFixed(2)} for ${firm.name}`, ref);

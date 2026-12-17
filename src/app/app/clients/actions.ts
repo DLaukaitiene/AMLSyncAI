@@ -9,7 +9,7 @@ import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { encryptField } from "@/lib/server/crypto";
 import { formToObject, zodErrors } from "@/lib/server/form";
-import { acceptClient, closeIdentityTasks, endRelationship, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
+import { acceptClient, closeIdentityTasks, endRelationship, reopenRefusedClient, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
 import { currentProfile } from "@/lib/server/country-profile";
 import { displayName, legalEntitySchema, naturalPersonSchema } from "@/lib/cdd/party";
 import { EDD_CHECKLIST } from "@/lib/rules/risk-scoring";
@@ -24,7 +24,8 @@ import { formatEur } from "@/lib/didit/map";
 import { currentPricesOrNull } from "@/lib/server/prices";
 import { LOOK_THROUGH_REASONS } from "@/lib/rules/ownership-branches";
 import { addPersonFromRegister, buySearchPack, refreshCompanyCheck, retrieveCompany, searchCompanyRegister } from "@/lib/server/kyb";
-import { sendEmail } from "@/lib/server/email";
+import { EMAIL_FAILED, EmailDeliveryError, sendEmail } from "@/lib/server/email";
+import { cleanReason, deleteClientByMistake, finishClientDelete } from "@/lib/server/mistake-delete";
 import { draftOwnershipFromDocument } from "@/lib/server/ai";
 import { DOCUMENT_KINDS, storeDocument } from "@/lib/server/storage";
 
@@ -66,6 +67,8 @@ async function refresh(tx: Parameters<Parameters<typeof withTenant>[1]>[0], firm
 
 export async function createClientAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
+  if (fd.get("viaLink") !== "yes" && fd.get("viaLink") !== "no") return { error: "Answer the first question: is client identity verification needed?" };
+  if (fd.get("kind") !== "NATURAL" && fd.get("kind") !== "LEGAL") return { error: "Choose: individual or company." };
   const { kind, parsed } = readParty(fd);
   if (!parsed.success) return zodErrors(parsed.error);
   const purpose = String(fd.get("purpose") ?? "").trim();
@@ -79,9 +82,10 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   const manualReason = String(fd.get("manualRiskReason") ?? "").trim();
   const manual = ["LOW", "MEDIUM", "HIGH"].includes(manualLevel) ? (manualLevel as RiskLevelDb) : null;
   if (manual && !can(s.user.roles, "risk.override")) return { error: "Only a Compliance Officer can set the risk rating by hand." };
-  if (manual && manualReason.length < 10) return { error: "Give a written reason for the manual risk rating.", fieldErrors: { manualRiskReason: ["At least 10 characters."] } };
+  if (manual && !manualReason) return { error: "Give a written reason for the manual risk rating.", fieldErrors: { manualRiskReason: ["Required."] } };
 
   let fileId: string;
+  let mailFailed = false;
   try {
   fileId = await withTenant(s.firm.id, async (tx) => {
     const party = await tx.party.create({
@@ -107,14 +111,23 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
     if (manual) await recordRiskOverride(tx, s, file.id, manual, manualReason); // throws ManualRiskError → nothing is saved
     // Quickest path (market practice): send the client their secure link straight away.
     const email = (parsed.data as { email?: string }).email ?? (linkEmail || undefined);
-    if (viaLink === "yes" && email) await createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, file.id, email);
+    if (viaLink === "yes" && email) {
+      try {
+        await createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, file.id, email);
+      } catch (e) {
+        if (!(e instanceof EmailDeliveryError)) throw e;
+        // Keep the client; the link that never reached them is withdrawn so the page doesn't say "waiting".
+        await tx.portalLink.updateMany({ where: { cddFileId: file.id, status: { in: ["SENT", "OPENED"] } }, data: { status: "REVOKED" } });
+        mailFailed = true;
+      }
+    }
     return file.id;
   });
   } catch (e) {
     if (e instanceof ManualRiskError) return { error: e.message, fieldErrors: { manualRiskReason: [e.message] } };
     throw e;
   }
-  redirect(`/app/clients/${fileId}`);
+  redirect(`/app/clients/${fileId}${mailFailed ? "?mail=failed" : ""}`);
 }
 
 type RiskLevelDb = "LOW" | "MEDIUM" | "HIGH";
@@ -139,7 +152,7 @@ async function recordRiskOverride(tx: Parameters<Parameters<typeof withTenant>[1
 export async function updatePurposeAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const purpose = String(fd.get("purpose") ?? "").trim();
-  if (purpose.length < 5) return { fieldErrors: { purpose: ["Describe the purpose and intended nature (AMLR Art. 25)."] }, error: "Describe the purpose." };
+  if (!purpose) return { fieldErrors: { purpose: ["Describe the purpose and intended nature (AMLR Art. 25)."] }, error: "Describe the purpose." };
   await withTenant(s.firm.id, async (tx) => {
     await tx.cddFile.update({ where: { id: fileId }, data: { purpose } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "CddFile", objectId: fileId, fields: ["purpose"] });
@@ -155,7 +168,7 @@ export async function recordVerificationAction(fileId: string, _: ActionState, f
   const documentType = String(fd.get("documentType") ?? "").trim();
   const documentNumber = String(fd.get("documentNumber") ?? "").trim();
   const fallbackReason = String(fd.get("fallbackReason") ?? "").trim();
-  if (method !== "EID" && fallbackReason.length < 5) {
+  if (method !== "EID" && !fallbackReason) {
     return { error: "Explain why national eID wasn't used.", fieldErrors: { fallbackReason: ["Required when eID isn't used (AMLA CDD RTS order of preference)."] } };
   }
   if (method !== "EID" && (!documentType || !documentNumber)) return { error: "Enter the ID document type and number.", fieldErrors: { documentNumber: ["Required."] } };
@@ -209,7 +222,7 @@ export async function addOwnerAction(fileId: string, _: ActionState, fd: FormDat
     return { error: "Enter the percentage held (more than 0, at most 100).", fieldErrors: { pct: ["0–100"] } };
   }
   const controlDescription = String(fd.get("controlDescription") ?? "").trim();
-  if (linkType === "CONTROL" && controlDescription.length < 5) {
+  if (linkType === "CONTROL" && !controlDescription) {
     return { error: "Describe how control is exercised.", fieldErrors: { controlDescription: ["e.g. appoints the majority of the board"] } };
   }
   const { kind, parsed } = readParty(fd, "owner.");
@@ -288,7 +301,7 @@ export async function decideMatchAction(fileId: string, resultId: string, _: Act
   const s = await requireUser("client.edit");
   const decision = fd.get("decision") === "TRUE_MATCH" ? "TRUE_MATCH" : "FALSE_POSITIVE";
   const comment = String(fd.get("comment") ?? "").trim();
-  if (comment.length < 10) return { error: "Explain your decision (this is what supervisors look for).", fieldErrors: { comment: ["At least 10 characters."] } };
+  if (!comment) return { error: "Explain your decision (this is what supervisors look for).", fieldErrors: { comment: ["Required."] } };
   await withTenant(s.firm.id, async (tx) => {
     const r = await tx.screeningResult.findUniqueOrThrow({ where: { id: resultId } });
     if (r.decision !== "PENDING") throw new Error("Already decided");
@@ -325,9 +338,8 @@ export async function eddChecklistAction(fileId: string, _: ActionState, fd: For
 /** Senior management approval (Owner = member of the management body) for EDD or a PEP relationship. */
 export async function seniorApprovalAction(fileId: string, kind: "edd" | "pep", _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("approve.management");
-  { const c = confirmFirst(fd, "This gives senior management approval for this client. Your name and the time are recorded."); if (c) return c; }
   const reason = String(fd.get("reason") ?? "").trim();
-  if (reason.length < 10) return { error: "Record the reasons for approving.", fieldErrors: { reason: ["At least 10 characters."] } };
+  if (!reason) return { error: "Record the reasons for approving.", fieldErrors: { reason: ["Required."] } };
   await withTenant(s.firm.id, async (tx) => {
     const { version } = await currentProfile(tx, s.firm.id);
     await tx.approval.create({
@@ -344,7 +356,7 @@ export async function riskOverrideAction(fileId: string, _: ActionState, fd: For
   const level = String(fd.get("level"));
   const reason = String(fd.get("reason") ?? "").trim();
   if (!["LOW", "MEDIUM", "HIGH"].includes(level)) return { error: "Choose a level." };
-  if (reason.length < 10) return { error: "Give a written reason for the override.", fieldErrors: { reason: ["At least 10 characters."] } };
+  if (!reason) return { error: "Give a written reason for the override.", fieldErrors: { reason: ["Required."] } };
   try {
     await withTenant(s.firm.id, (tx) => recordRiskOverride(tx, s, fileId, level as RiskLevelDb, reason));
   } catch (e) {
@@ -357,7 +369,6 @@ export async function riskOverrideAction(fileId: string, _: ActionState, fd: For
 
 export async function acceptAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.accept");
-  { const c = confirmFirst(fd, "This accepts the client: you can start work for them. Your decision is recorded for the supervisor."); if (c) return c; }
   const overrideReason = String(fd.get("overrideReason") ?? "").trim();
   const override = overrideReason ? { byRole: s.user.roles.includes("COMPLIANCE_OFFICER") ? "compliance-officer" : "staff", reason: overrideReason } : undefined;
   const r = await withTenant(s.firm.id, (tx) =>
@@ -365,16 +376,16 @@ export async function acceptAction(fileId: string, _: ActionState, fd: FormData)
   );
   if (!r.allowed) return { error: r.error ?? `Can't accept yet: ${r.openItems.map((i) => i.message).join(" ")}` };
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: r.overridden ? "Accepted with a Compliance Officer override (logged)." : "Client accepted." };
+  // Close the pop-up: the page shows a green "Client accepted" banner next to the name.
+  redirect(`/app/clients/${fileId}`);
 }
 
 export async function endAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.accept");
-  { const c = confirmFirst(fd, "This ends the relationship with the client. The file is closed and kept for the retention period."); if (c) return c; }
   const kind = fd.get("kind") === "TERMINATED" ? "TERMINATED" : "REFUSED";
   const reason = String(fd.get("reason") ?? "").trim();
   const suspicion = String(fd.get("suspicion") ?? "");
-  if (reason.length < 10) return { error: "Record the reason.", fieldErrors: { reason: ["At least 10 characters."] } };
+  if (!reason) return { error: "Record the reason.", fieldErrors: { reason: ["Required."] } };
   if (!["none", "raise"].includes(suspicion)) {
     return { error: "Assess whether there is a suspicion (AMLR Art. 21).", fieldErrors: { suspicion: ["Choose one."] } };
   }
@@ -382,7 +393,30 @@ export async function endAction(fileId: string, _: ActionState, fd: FormData): P
     endRelationship(tx, { firmId: s.firm.id, userId: s.user.id, roles: s.user.roles }, fileId, kind, reason, suspicion === "raise"),
   );
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: `${kind === "REFUSED" ? "Refusal" : "Termination"} recorded. The 5-year retention clock has started.${suspicion === "raise" ? " An internal suspicion report was sent to the Compliance Officer." : ""}` };
+  if (kind === "REFUSED") redirect(`/app/clients/${fileId}`); // closes the pop-up; the page shows the red "Client refused" banner
+  return { message: `Termination recorded. The 5-year retention clock has started.${suspicion === "raise" ? " An internal suspicion report was sent to the Compliance Officer." : ""}` };
+}
+
+export async function reopenAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.accept");
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (!reason) return { error: "Give a reason.", fieldErrors: { reason: ["Required."] } };
+  const r = await withTenant(s.firm.id, (tx) => reopenRefusedClient(tx, { firmId: s.firm.id, userId: s.user.id, roles: s.user.roles }, fileId, reason));
+  if (!r.ok) return { error: r.error };
+  revalidatePath(`/app/clients/${fileId}`);
+  redirect(`/app/clients/${fileId}`);
+}
+
+/** "Added by mistake": only while nothing that must be kept exists yet. Logged with the reason. */
+export async function deleteClientByMistakeAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("client.accept");
+  const reason = cleanReason(fd.get("reason"));
+  if (!reason) return { error: "Give a reason.", fieldErrors: { reason: ["Required."] } };
+  const r = await withTenant(s.firm.id, (tx) => deleteClientByMistake(tx, { firmId: s.firm.id, userId: s.user.id }, fileId, reason));
+  if (r.error) return { error: r.error };
+  await finishClientDelete(r);
+  revalidatePath("/app/clients");
+  redirect("/app/clients?deleted=1");
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +427,12 @@ export async function sendPortalLinkAction(fileId: string, _: ActionState, fd: F
   const s = await requireUser("client.edit");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the client's email address.", fieldErrors: { email: ["Valid email required."] } };
-  await withTenant(s.firm.id, (tx) => createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, fileId, email));
+  try {
+    await withTenant(s.firm.id, (tx) => createPortalLink(tx, { firmId: s.firm.id, userId: s.user.id }, fileId, email));
+  } catch (e) {
+    if (e instanceof EmailDeliveryError) return { error: EMAIL_FAILED };
+    throw e;
+  }
   revalidatePath(`/app/clients/${fileId}`);
   return { message: `Secure link sent to ${email}. Reminders go out on day 1, 3 and 7.` };
 }
@@ -426,7 +465,7 @@ export async function staffUploadAction(fileId: string, _: ActionState, fd: Form
 export async function openDiscrepancyAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const description = String(fd.get("description") ?? "").trim();
-  if (description.length < 10) return { error: "Describe the difference between the register and what the client declared.", fieldErrors: { description: ["At least 10 characters."] } };
+  if (!description) return { error: "Describe the difference between the register and what the client declared.", fieldErrors: { description: ["Required."] } };
   await withTenant(s.firm.id, async (tx) => {
     const f = await tx.cddFile.findUniqueOrThrow({ where: { id: fileId } });
     const { profile } = await currentProfile(tx, s.firm.id);
@@ -634,7 +673,7 @@ export async function setScopeAction(fileId: string, _: ActionState, fd: FormDat
   const note = String(fd.get("scopeNote") ?? "").trim().slice(0, 1000);
   if (scope === "identification-only") {
     if (!scopeReasonsFor(s.firm.sectors ?? []).some(([k]) => k === reason)) return { error: "Choose why the service is outside the AML rules.", fieldErrors: { scopeReason: ["Required."] } };
-    if (reason === "other" && note.length < 10) return { error: "Describe why the service is outside the AML rules.", fieldErrors: { scopeNote: ["Describe it."] } };
+    if (reason === "other" && !note) return { error: "Describe why the service is outside the AML rules.", fieldErrors: { scopeNote: ["Describe it."] } };
     if (SCOPE_REASONS[reason].oneOffOnly && fd.get("oneOff") !== "on") return { error: "This reason is only for a one-off occasional transaction. Confirm there is no ongoing relationship with this client, or choose full due diligence.", fieldErrors: { scopeReason: ["Not for an ongoing client."] } };
   }
   let reopened = false;
@@ -664,7 +703,7 @@ export async function declareLookThroughAction(fileId: string, entityId: string,
   const reason = String(fd.get("reason") ?? "");
   const note = String(fd.get("note") ?? "").trim().slice(0, 1000);
   if (!LOOK_THROUGH_REASONS[reason]) return { error: "Choose why no further look-through is needed.", fieldErrors: { reason: ["Required."] } };
-  if ((reason === "steps-exhausted" || reason === "dispersed") && note.length < 10) return { error: "Describe the basis (source or steps taken).", fieldErrors: { note: ["Describe it."] } };
+  if ((reason === "steps-exhausted" || reason === "dispersed") && !note) return { error: "Describe the basis (source or steps taken).", fieldErrors: { note: ["Describe it."] } };
   try {
     await withTenant(s.firm.id, async (tx) => {
       const cf = await loadClientFile(tx, s.firm.id, fileId);

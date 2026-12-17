@@ -39,7 +39,7 @@ export async function recordSourceCheckAction(sourceKey: string, _: ActionState,
   const outcome = String(fd.get("outcome") ?? "");
   const note = String(fd.get("note") ?? "").trim().slice(0, 1000);
   if (outcome !== "no-change" && outcome !== "updated") return { error: "Choose the outcome." };
-  if (outcome === "updated" && note.length < 5) return { error: "Say what changed and what you updated." };
+  if (outcome === "updated" && !note) return { error: "Say what changed and what you updated." };
   const row = await adminDb.sourceCheck.create({ data: { sourceKey, checkedBy: a.email, outcome, note: note || null } });
   await adminAudit({ adminEmail: a.email, action: "content.source-check", targetType: "SourceCheck", targetId: row.id, details: { sourceKey, outcome } });
   revalidatePath(P);

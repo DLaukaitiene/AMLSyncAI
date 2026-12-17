@@ -86,7 +86,7 @@ export async function mapExternalAction(externalId: string, _: ActionState, fd: 
   const key = String(fd.get("moduleKey") ?? "");
   const reason = String(fd.get("reason") ?? "").trim();
   if (key && !moduleByKey(key)) return { error: "Choose a module." };
-  if (key && reason.length < 3) return { error: "Give a reason." };
+  if (key && !reason) return { error: "Give a reason." };
   await withTenant(s.firm.id, async (tx) => {
     await tx.externalTraining.update({ where: { id: externalId }, data: { mappedModuleKey: key || null, mappedById: key ? s.user.id : null, mappingReason: key ? reason : null } });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "ExternalTraining", objectId: externalId, fields: ["mappedModuleKey"] });

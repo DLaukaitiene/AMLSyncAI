@@ -18,7 +18,7 @@ const backdateApprovals = () => sql(`UPDATE "AdminApproval" SET "createdAt" = no
 
   // Customer data the Backoffice must never show.
   await f.goto(BASE + "/app/clients/new");
-  await f.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
+  await f.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await f.getByRole("radio", { name: "Individual or sole trader" }).check();
   await f.getByLabel("First names (all) *").fill("Jonas"); await f.getByLabel("Surname *").fill("Slaptas");
   await f.getByRole("button", { name: "Create client" }).click();
   await f.getByRole("heading", { name: "Jonas Slaptas" }).waitFor();

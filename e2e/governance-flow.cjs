@@ -125,7 +125,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 
   // Client with a document → client supervisor file
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
   await p.getByLabel("First names (all) *").fill("Jonas"); await p.getByLabel("Surname *").fill("Klientas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Jonas Klientas" }).waitFor();

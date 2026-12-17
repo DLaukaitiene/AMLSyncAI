@@ -64,7 +64,7 @@ export const countryProfileSchema = z.object({
   holidays: z.array(isoDate).default([]),
 
   /** Firm-level rules stricter than the Country Pack (never more relaxed), each with a reason [28 Nov 2026]. */
-  overrides: z.array(z.object({ fieldKey: z.string(), value: z.number(), reason: z.string().min(3), createdBy: z.string(), createdAt: z.string() })).default([]),
+  overrides: z.array(z.object({ fieldKey: z.string(), value: z.number(), reason: z.string().trim().min(1), createdBy: z.string(), createdAt: z.string() })).default([]),
   /** Who confirmed the firm reviewed the national risk assessment, for which edition, and when the next review is due. */
   nraSignOff: z.object({ edition: z.string(), contentVersion: z.number().int().optional(), byName: z.string(), at: z.string(), dueOn: isoDate }).nullable().default(null),
   /** The firm's own observations next to the national risk assessment (not an EDD trigger). */

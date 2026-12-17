@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const back = new URL("/adminpage1&/firms" + req.nextUrl.search, req.url);
   if (!hasRecentMfa(s)) return NextResponse.redirect(new URL(`/reauth?next=${encodeURIComponent(back.pathname + back.search)}`, req.url), 303);
   const purpose = String((await req.formData()).get("purpose") ?? "").trim().slice(0, 300);
-  if (purpose.length < 5) return new NextResponse("Give the purpose of the export.", { status: 400 });
+  if (!purpose) return new NextResponse("Give the purpose of the export.", { status: 400 });
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const rows = await listFirms(sp);
   const email = s.user.email.toLowerCase();

@@ -59,7 +59,7 @@ export async function addOverrideAction(_: ActionState, fd: FormData): Promise<A
   const reason = str(fd, "reason");
   if (!(key in OVERRIDABLE)) return { error: "Choose what you want to make stricter." };
   if (!Number.isFinite(value) || value <= 0) return { error: "Enter a number.", fieldErrors: { value: ["Enter a number."] } };
-  if (reason.length < 3) return { error: "Give a reason.", fieldErrors: { reason: ["Required."] } };
+  if (!reason) return { error: "Give a reason.", fieldErrors: { reason: ["Required."] } };
   return withTenant(s.firm.id, async (tx) => {
     const cur = await currentProfile(tx, s.firm.id, officeOf(fd));
     const firm = await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { profession: true, sectors: true } });
@@ -122,7 +122,7 @@ export async function saveClosureDaysAction(_: ActionState, fd: FormData): Promi
 export async function reportPackErrorAction(fieldKey: string, memberState: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser();
   const message = str(fd, "message").slice(0, 2000);
-  if (message.length < 5) return { error: "Tell us what's wrong.", fieldErrors: { message: ["Required."] } };
+  if (!message) return { error: "Tell us what's wrong.", fieldErrors: { message: ["Required."] } };
   await adminDb.countryPackErrorReport.create({ data: { firmId: s.firm.id, userId: s.user.id, memberState, fieldKey, message, source: str(fd, "source").slice(0, 500) || null } });
   return { message: "Thank you. AMLSync will check it and correct it for every firm if needed." };
 }

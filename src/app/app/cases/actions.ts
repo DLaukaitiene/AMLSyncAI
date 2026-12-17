@@ -19,8 +19,8 @@ export async function raiseSuspicionAction(ref: { partyIds: string[]; matterIds:
   const summary = String(fd.get("summary") ?? "").trim();
   const details = String(fd.get("details") ?? "").trim();
   const amount = Number(fd.get("amountEUR") || 0);
-  if (summary.length < 5) return { error: "Say briefly what happened.", fieldErrors: { summary: ["Required."] } };
-  if (details.length < 10) return { error: "Describe why it seems suspicious.", fieldErrors: { details: ["At least 10 characters."] } };
+  if (!summary) return { error: "Say briefly what happened.", fieldErrors: { summary: ["Required."] } };
+  if (!details) return { error: "Describe why it seems suspicious.", fieldErrors: { details: ["Required."] } };
   await withTenant(s.firm.id, (tx) =>
     raiseSuspicion(tx, { firmId: s.firm.id, userId: s.user.id }, { ...ref, summary, details, attempted: fd.get("attempted") === "on", amountEUR: amount > 0 ? amount : undefined }),
   );
@@ -32,7 +32,7 @@ export async function decideAction(caseId: string, _: ActionState, fd: FormData)
   const decision = String(fd.get("decision")) as CaseDecision;
   const reasons = String(fd.get("reasons") ?? "").trim();
   if (!["report", "no-report", "privilege"].includes(decision)) return { error: "Choose a decision.", fieldErrors: { decision: ["Required."] } };
-  if (reasons.length < 20) return { error: "Record the reasons for the decision (kept for the supervisor).", fieldErrors: { reasons: ["At least 20 characters."] } };
+  if (!reasons) return { error: "Record the reasons for the decision (kept for the supervisor).", fieldErrors: { reasons: ["Required."] } };
   const r = await withTenant(s.firm.id, (tx) => decideSuspicion(tx, { firmId: s.firm.id, userId: s.user.id }, caseId, { decision, reasons, hold: fd.get("hold") === "on" }));
   revalidatePath(`/app/cases/${caseId}`);
   return { message: decision === "report" ? `Decision recorded. Next, send the report to the FIU: see the steps below.${r.holdEnds ? ` Transaction on hold until ${r.holdEnds} unless the FIU instructs otherwise.` : ""}` : "Decision recorded and kept." };
@@ -42,7 +42,7 @@ export async function fiuInstructionAction(caseId: string, _: ActionState, fd: F
   const s = await requireUser("case.view");
   const instruction = fd.get("instruction") === "stop" ? "stop" : "proceed";
   const note = String(fd.get("note") ?? "").trim();
-  if (note.length < 5) return { error: "Record how and when the FIU instructed you.", fieldErrors: { note: ["Required."] } };
+  if (!note) return { error: "Record how and when the FIU instructed you.", fieldErrors: { note: ["Required."] } };
   await withTenant(s.firm.id, (tx) => recordFiuInstruction(tx, { firmId: s.firm.id, userId: s.user.id }, caseId, instruction, note));
   revalidatePath(`/app/cases/${caseId}`);
   return { message: instruction === "proceed" ? "Hold lifted." : "The case stays blocked." };
@@ -65,7 +65,7 @@ export async function fiuRequestAction(_: ActionState, fd: FormData): Promise<Ac
   const days = Number(fd.get("deadlineWorkingDays") || 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(received)) return { error: "Enter the date received.", fieldErrors: { received: ["YYYY-MM-DD"] } };
   const from = fd.get("from") === "supervisor" ? "supervisor" : "fiu";
-  if (!reference || request.length < 5) return { error: "Enter their reference and what they asked for." };
+  if (!reference || !request) return { error: "Enter their reference and what they asked for." };
   const r = await withTenant(s.firm.id, (tx) => logFiuRequest(tx, { firmId: s.firm.id, userId: s.user.id }, { received, reference, request, deadlineWorkingDays: days > 0 ? days : undefined, partyIds: [], from }));
   revalidatePath("/app/requests");
   return { message: `Request logged. Answer by ${r.due}.` };
@@ -74,7 +74,7 @@ export async function fiuRequestAction(_: ActionState, fd: FormData): Promise<Ac
 export async function answerFiuAction(caseId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("case.view");
   const note = String(fd.get("note") ?? "").trim();
-  if (note.length < 5) return { error: "Record what you sent and how." };
+  if (!note) return { error: "Record what you sent and how." };
   await withTenant(s.firm.id, (tx) => answerFiuRequest(tx, { firmId: s.firm.id, userId: s.user.id }, caseId, note));
   revalidatePath(`/app/cases/${caseId}`);
   return { message: "Marked as answered." };
@@ -83,7 +83,7 @@ export async function answerFiuAction(caseId: string, _: ActionState, fd: FormDa
 export async function resolveDiscrepancyAction(caseId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("case.view");
   const note = String(fd.get("note") ?? "").trim();
-  if (note.length < 5) return { error: "Record how the client corrected the register." };
+  if (!note) return { error: "Record how the client corrected the register." };
   await withTenant(s.firm.id, (tx) => resolveDiscrepancy(tx, { firmId: s.firm.id, userId: s.user.id }, caseId, "client-corrected", note));
   revalidatePath(`/app/cases/${caseId}`);
   return { message: "Resolved: the client corrected the register." };

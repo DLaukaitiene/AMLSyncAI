@@ -20,7 +20,7 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
 
   // Staff: create client with only name + email, send link
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
   await p.getByLabel("First names (all) *").fill("Rasa");
   await p.getByLabel("Surname *").fill("Pirkėja");
   await p.getByLabel("Email").fill("rasa@example.lt");

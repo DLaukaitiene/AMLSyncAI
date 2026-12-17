@@ -34,8 +34,9 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
   const [viaLink, setViaLink] = useState<"" | "yes" | "no">("");
   const quick = askLink && viaLink === "yes";
   const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} />;
-  const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]["id"]>("individual");
-  const answered = !askLink || !!viaLink;
+  const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]["id"] | null>(chooser ? null : "individual");
+  // Add Client: nothing is pre-selected; the fields appear once both questions are answered.
+  const answered = (!askLink || !!viaLink) && !!clientType;
   const n = (k: string) => prefix + k;
   return (
     <div className="space-y-4">
@@ -44,7 +45,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
       {chooser && (
         <fieldset className="space-y-2">
           <legend className="mb-1 font-semibold">Client details</legend>
-          <input type="hidden" name={n("kind")} value={kind} />
+          {clientType && <input type="hidden" name={n("kind")} value={kind} />}
           <div className="grid gap-2 sm:grid-cols-2">
             {CLIENT_TYPES.map((t) => (
               <label key={t.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${clientType === t.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>

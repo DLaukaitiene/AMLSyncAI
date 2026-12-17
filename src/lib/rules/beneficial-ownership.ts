@@ -201,6 +201,6 @@ export interface SmoFallbackRecord {
 export function validateSmoFallback(r: SmoFallbackRecord): string[] {
   const errors: string[] = [];
   if (r.seniorManagingOfficials.length === 0) errors.push("Identify all senior managing officials.");
-  if (r.stepsTaken.trim().length < 20) errors.push("Describe the steps taken to identify a beneficial owner.");
+  if (!r.stepsTaken.trim()) errors.push("Describe the steps taken to identify a beneficial owner.");
   return errors;
 }

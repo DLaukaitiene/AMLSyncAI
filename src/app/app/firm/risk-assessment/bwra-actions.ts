@@ -78,7 +78,7 @@ export async function saveAnswerAction(id: string, key: string, value: number | 
     if (m?.calcValue !== undefined && m.source !== "PREFILLED") {
       if (same(value, m.calcValue)) meta[key] = { source: "CALCULATED", value, calcValue: m.calcValue, calcBasis: m.calcBasis };
       else {
-        if (!reason || reason.trim().length < 3) return { error: "Tell us why the calculated answer isn't right." };
+        if (!reason || !reason.trim()) return { error: "Tell us why the calculated answer isn't right." };
         meta[key] = { ...m, source: "USER", value, overrideReason: reason.trim(), ...stamp };
         await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "FirmRiskAssessment", objectId: id, fields: [`override.${key}`] });
       }

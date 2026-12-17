@@ -117,7 +117,7 @@ export function decideGate(items: GateItem[], override?: Override): GateDecision
   if (override.byRole !== "compliance-officer") {
     return { allowed: false, openItems: items, overridden: false, error: "Only a Compliance Officer can override a gate." };
   }
-  if (override.reason.trim().length < 10) {
+  if (!override.reason.trim()) {
     return { allowed: false, openItems: items, overridden: false, error: "Give a written reason for the override." };
   }
   const absolute = items.filter((i) => i.absolute);

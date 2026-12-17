@@ -12,7 +12,7 @@ import { adminAudit } from "@/lib/server/backoffice/audit";
 export async function secureUserAction(userId: string, op: "lock" | "unlock" | "revoke", _: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("users.secure", `/adminpage1&/users/${userId}`); if (isActionError(a)) return a;
   const reason = String(fd.get("reason") ?? "").trim();
-  if (reason.length < 5) return { error: "Give a reason (logged, visible to the firm)." };
+  if (!reason) return { error: "Give a reason (logged, visible to the firm)." };
   const u = await adminDb.user.findUnique({ where: { id: userId }, select: { firmId: true, email: true } });
   if (!u) return { error: "Not found" };
   if (u.email.toLowerCase() === a.email) return { error: "You can't change your own account here." };

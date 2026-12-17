@@ -29,7 +29,7 @@ export async function addExternalTrainingAction(_: ActionState, fd: FormData): P
   const minutes = Math.round(Number(fd.get("durationMinutes")));
   const typeRaw = String(fd.get("type") ?? "other");
   const type = TRAINING_TYPES.some(([k]) => k === typeRaw) ? typeRaw : `other: ${typeRaw.replace(/^other:?\s*/, "").slice(0, 60)}`;
-  if (title.length < 3) return { error: "Enter the training title.", fieldErrors: { title: ["Required."] } };
+  if (!title) return { error: "Enter the training title.", fieldErrors: { title: ["Required."] } };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Enter the date.", fieldErrors: { date: ["Required."] } };
   if (!(minutes > 0 && minutes <= 60 * 24 * 10)) return { error: "Enter the duration in minutes.", fieldErrors: { durationMinutes: ["Minutes."] } };
   const attendees = fd.getAll("attendees").map(String);

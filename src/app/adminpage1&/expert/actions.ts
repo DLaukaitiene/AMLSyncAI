@@ -14,7 +14,7 @@ export async function createEngagementAction(_: ActionState, fd: FormData): Prom
   const a = await adminAction("expert.manage", P); if (isActionError(a)) return a;
   const firm = await adminDb.firm.findUnique({ where: { emailDomain: g(fd, "domain").toLowerCase() } });
   if (!firm) return { error: "No firm uses that email domain." };
-  if (g(fd, "scope").length < 5) return { error: "Describe the scope." };
+  if (!g(fd, "scope")) return { error: "Describe the scope." };
   if (!isDate(g(fd, "agreementOn"))) return { error: "Art. 18 agreement date: YYYY-MM-DD. No work starts without a signed agreement." };
   const rate = g(fd, "rate");
   const e = await adminDb.expertEngagement.create({ data: { firmId: firm.id, scope: g(fd, "scope"), agreementOn: g(fd, "agreementOn"), supervisorNotified: fd.get("supervisorNotified") === "on", hourlyCents: rate ? Math.round(Number(rate) * 100) : null, createdBy: a.email } });
@@ -25,7 +25,7 @@ export async function createEngagementAction(_: ActionState, fd: FormData): Prom
 
 export async function addTaskAction(engagementId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const a = await adminAction("expert.manage", P); if (isActionError(a)) return a;
-  if (g(fd, "title").length < 3) return { error: "Name the task (no client names: use the firm's file reference)." };
+  if (!g(fd, "title")) return { error: "Name the task (no client names: use the firm's file reference)." };
   if (g(fd, "dueOn") && !isDate(g(fd, "dueOn"))) return { error: "Due: YYYY-MM-DD." };
   await adminDb.expertTask.create({ data: { engagementId, title: g(fd, "title").slice(0, 200), dueOn: g(fd, "dueOn") || null, analyst: g(fd, "analyst") || a.email } });
   revalidatePath(P);

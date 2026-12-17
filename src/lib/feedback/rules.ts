@@ -48,7 +48,7 @@ export function spamReason(text: string): string | null {
 
 /** Status-change rules: "Not planned" needs a reason, "Released" a release-note link. */
 export function statusChangeProblem(status: Status, reason?: string, releaseNoteUrl?: string): string | null {
-  if (status === "NOT_PLANNED" && (!reason || reason.trim().length < 10)) return "Give a reason when a request is not planned.";
+  if (status === "NOT_PLANNED" && (!reason || !reason.trim())) return "Give a reason when a request is not planned.";
   if (status === "RELEASED" && !/^https:\/\/\S+$/.test(releaseNoteUrl ?? "")) return "Add the release-note link (https://…).";
   return null;
 }

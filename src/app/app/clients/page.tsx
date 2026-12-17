@@ -52,7 +52,7 @@ function statusWhere(st: Status, soon: Date, now: Date): Prisma.CddFileWhereInpu
 const READY_CHECK_LIMIT = 15;
 const pick = <T extends readonly { id: string }[]>(list: T, v: string | undefined) => (list.find((x) => x.id === v) ?? list[0]).id as T[number]["id"];
 
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; tab?: string; status?: string; type?: string; risk?: string; sort?: string; bulk?: string; sent?: string; skipped?: string; n?: string }> }) {
+export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; tab?: string; status?: string; type?: string; risk?: string; sort?: string; bulk?: string; sent?: string; skipped?: string; n?: string; deleted?: string }> }) {
   const s = await requireUser("client.view");
   const sp = await searchParams;
   const q = sp.q?.trim();
@@ -105,7 +105,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     return { files, total, openItems, verification, screening };
   });
   const filtered = status !== "all" || type !== "all" || risk !== "all" || !!q;
-  const bulkMsg = sp.bulk === "links" ? `Secure links sent: ${Number(sp.sent) || 0}. Skipped: ${Number(sp.skipped) || 0} (already decided, no email on file, or a link is already open).`
+  const bulkMsg = sp.deleted === "1" ? "Client deleted. The deletion and your reason are kept in the audit trail." : sp.bulk === "links" ? `Secure links sent: ${Number(sp.sent) || 0}. Skipped: ${Number(sp.skipped) || 0} (already decided, no email on file, or a link is already open).`
     : sp.bulk === "idonly" ? `${Number(sp.n) || 0} client(s) marked identification only.`
     : sp.bulk === "noreason" ? "Choose why the services are outside the scope of the AML rules." : sp.bulk === "none" ? "Tick at least one client first." : null;
   const canBulkScope = can(s.user.roles, "gate.override");
