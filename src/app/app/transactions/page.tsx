@@ -79,8 +79,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const clientIds = [...new Set((await tx.cddFile.findMany({ select: { partyId: true } })).map((f) => f.partyId))];
     const clients = (await tx.party.findMany({ where: { id: { in: clientIds } }, select: { id: true, displayName: true } })).sort((a, b) => a.displayName.localeCompare(b.displayName));
     const linkable: LinkableTx[] = sp.log === "1"
-      ? (await tx.transaction.findMany({ orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 500, select: { id: true, customerId: true, date: true, time: true, amountEUR: true, deal: { select: { details: true } } } }))
-          .map((t) => ({ id: t.id, clientId: t.customerId, date: toIsoDate(t.date), time: t.time, amountEUR: Number(t.amountEUR), dealName: t.deal?.details || null }))
+      ? (await tx.transaction.findMany({ orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 500, select: { id: true, customerId: true, date: true, time: true, iban: true, amountEUR: true, deal: { select: { details: true } } } }))
+          .map((t) => ({ id: t.id, clientId: t.customerId, date: toIsoDate(t.date), time: t.time, amountEUR: Number(t.amountEUR), dealName: t.deal?.details || null, iban: t.iban }))
       : [];
     const planned: PlannedDeal[] = sp.log === "1"
       ? (await tx.deal.findMany({ where: { expectedFrom: { not: null }, OR: [{ expectedTo: { gte: new Date(Date.now() - 365 * 86_400_000) } }, { ongoing: true }] }, select: { clientId: true, details: true, expectedFrom: true, expectedTo: true, ongoing: true } }))

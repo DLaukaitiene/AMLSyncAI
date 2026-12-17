@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Field, SelectWithOther } from "@/components/form";
 
 export interface PlannedDeal { clientId: string; name: string; from: string; to: string | null }
-export interface LinkableTx { id: string; clientId: string; date: string; time: string | null; amountEUR: number; dealName: string | null }
+export interface LinkableTx { id: string; clientId: string; date: string; time: string | null; amountEUR: number; dealName: string | null; iban?: string | null }
 
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 const eur = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
@@ -21,6 +21,7 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
   const [third, setThird] = useState(false);
   const mine = txs.filter((t) => t.clientId === client);
   const plans = planned.filter((d) => d.clientId === client);
+  const ibans = [...new Set(mine.map((t) => t.iban).filter((x): x is string => !!x))];
   return (
     <>
       <Field label="Client" name="customerId" required>
@@ -29,7 +30,7 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
           {clients.map((c) => <option key={c.id} value={c.id}>{c.displayName}</option>)}
         </select>
       </Field>
-      <Field label="Client's IBAN" name="iban" />
+      <Field key={client} label="Client's IBAN" name="iban" options={ibans.length ? ibans : undefined} autoComplete="off" hint={ibans.length ? "Pick one used before, or type a new one." : undefined} />
       <div className="space-y-2 sm:col-span-2">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="thirdPartyPayer" checked={third} onChange={(e) => setThird(e.target.checked)} /> Transfer done on the client&apos;s behalf</label>
         {third && <div className="sm:w-1/2 sm:pr-2"><Field label={dir === "out" ? "Who received it" : "Who paid"} name="counterpartyName" required /></div>}
