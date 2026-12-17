@@ -84,7 +84,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   await p.goto(caseUrl);
   await p.getByText(/Complete your Country Profile: the FIU reporting channel is empty/).waitFor();
   log("STR can't be marked submitted without an FIU channel");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /^Download file/ }).first().click()]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /^Download the report/ }).first().click()]);
   const text = fs.readFileSync(await dl.path(), "utf8");
   if (!text.includes("CONFIDENTIAL") || !text.includes("Marius Pirkėjas") || !text.includes("NARRATIVE")) throw new Error("export content:\n" + text);
   log("STR exported:", text.split("\n").slice(0, 2).join(" | "));
@@ -97,10 +97,11 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
   if (!/\[AI draft\]/.test(await p.getByLabel("Narrative", { exact: true }).inputValue())) throw new Error("AI narrative missing");
   await p.getByText("AI-drafted", { exact: true }).first().waitFor();
   log("STR narrative drafted with AI and marked AI-drafted");
-  await p.getByLabel("Submission reference / receipt number *").fill("FNTT-2026-00042");
   await submit(p, "Mark as sent", "Confirm that you reviewed and corrected the AI-drafted narrative.");
   await p.getByLabel("I reviewed and corrected the AI-drafted narrative").check();
-  await submit(p, "Mark as sent", /Sent \d{4}-\d{2}-\d{2}, reference FNTT-2026-00042/);
+  await submit(p, "Mark as sent", "Marked as sent.");
+  await p.getByLabel("Receipt confirmation received").fill("FNTT-2026-00042");
+  await submit(p, "Save", "Saved.");
   log("AI-drafted STR can only be submitted after the CO confirms the review");
   log("STR marked submitted with receipt reference");
 

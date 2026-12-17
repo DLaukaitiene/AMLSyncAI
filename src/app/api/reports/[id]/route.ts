@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/server/session";
-import { confirmDownload } from "@/lib/server/export-guard";
 import { withTenant } from "@/lib/server/db";
 import { decryptField } from "@/lib/server/crypto";
 import { audit, securityEvent } from "@/lib/server/audit";
@@ -16,8 +15,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const s = await getSession();
   if (!s || s.stage !== "ACTIVE" || !can(s.user.roles, "case.view")) return new NextResponse("Not found", { status: 404 });
-  const c = confirmDownload(req, "report");
-  if (c) return c;
+  // Downloads straight away: no confirm page for the report file [17 Dec 2026].
+  void req;
   const out = await withTenant(s.firm.id, async (tx) => {
     const r = await tx.report.findUnique({ where: { id } });
     if (!r) return null;

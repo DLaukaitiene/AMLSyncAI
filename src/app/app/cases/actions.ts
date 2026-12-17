@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
-import { requireUser, confirmFirst } from "@/lib/server/session";
+import { requireUser } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { draftText } from "@/lib/server/ai";
 import { decryptField, encryptField } from "@/lib/server/crypto";
@@ -100,17 +100,30 @@ export async function narrativeAction(reportId: string, back: string, _: ActionS
   const s = await requireUser("case.view");
   await withTenant(s.firm.id, (tx) => updateReportNarrative(tx, { firmId: s.firm.id, userId: s.user.id }, reportId, String(fd.get("narrative") ?? "")));
   revalidatePath(back);
-  return { message: "Draft saved." };
+  return { message: "Saved." };
 }
 
 export async function submittedAction(reportId: string, back: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("case.view");
-  { const c = confirmFirst(fd, "This marks the report as submitted to the authority with this reference. It can't be undone."); if (c) return c; }
   if (fd.get("aiDrafted") === "1" && fd.get("reviewedAi") !== "on") return { error: "Confirm that you reviewed and corrected the AI-drafted narrative." };
   const r = await withTenant(s.firm.id, (tx) => markReportSubmitted(tx, { firmId: s.firm.id, userId: s.user.id }, reportId, String(fd.get("reference") ?? "")));
   if (!r.ok) return { error: r.error };
   revalidatePath(back);
-  return { message: "Marked as submitted." };
+  return { message: "Marked as sent." };
+}
+
+/** The receipt number or confirmation the authority sent back, saved after the report was sent. */
+export async function receiptAction(reportId: string, back: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireUser("case.view");
+  const ref = String(fd.get("reference") ?? "").trim();
+  await withTenant(s.firm.id, async (tx) => {
+    const r = await tx.report.findUniqueOrThrow({ where: { id: reportId } });
+    if (r.status !== "SUBMITTED") return;
+    await tx.report.update({ where: { id: reportId }, data: { submissionRef: ref || null } });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Report", objectId: reportId, fields: ["submissionRef"] });
+  });
+  revalidatePath(back);
+  return { message: "Saved." };
 }
 
 /** AI draft of the STR narrative (spec §5). Stored with the original AI text; the CO edits and approves. */

@@ -278,13 +278,12 @@ export async function markReportSubmitted(tx: Tx, ctx: Ctx, reportId: string, re
   const { profile } = await currentProfile(tx, ctx.firmId);
   const gate = canMarkSubmitted(profile, KIND[r.type]);
   if (!gate.allowed) return { ok: false, error: gate.reason };
-  if (!reference.trim()) return { ok: false, error: "Enter the submission reference or receipt number." };
-  await tx.report.update({ where: { id: reportId }, data: { status: "SUBMITTED", submittedAt: new Date(), submissionRef: reference.trim() } });
+  await tx.report.update({ where: { id: reportId }, data: { status: "SUBMITTED", submittedAt: new Date(), submissionRef: reference.trim() || null } });
   if (r.caseId) {
     const c = await tx.case.findUniqueOrThrow({ where: { id: r.caseId } });
     const closes = r.type === "DISCREPANCY" || r.type === "SANCTIONS_NOTICE" || (r.type === "STR" && c.status === "decided");
     if (closes) {
-      await tx.case.update({ where: { id: c.id }, data: { status: r.type === "STR" ? c.status : "closed", contentEnc: writeContent(ctx.firmId, withLog(readContent(ctx.firmId, c), { by: ctx.userId, action: `${REPORT_LABELS[r.type]} submitted`, text: reference })) } });
+      await tx.case.update({ where: { id: c.id }, data: { status: r.type === "STR" ? c.status : "closed", contentEnc: writeContent(ctx.firmId, withLog(readContent(ctx.firmId, c), { by: ctx.userId, action: `${REPORT_LABELS[r.type]} sent`, text: reference || undefined })) } });
       if (r.type === "DISCREPANCY") await closeTasks(tx, c.id, "discrepancy-report");
     }
   }

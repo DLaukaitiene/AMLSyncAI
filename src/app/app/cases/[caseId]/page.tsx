@@ -9,7 +9,7 @@ import { decryptField } from "@/lib/server/crypto";
 import { CASE_LABELS, readContent } from "@/lib/server/cases";
 import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
-import { ReportBlock } from "@/components/report-block";
+import { ReceiptForm, ReportBlock } from "@/components/report-block";
 import { toIsoDate } from "@/lib/rules/dates";
 import { answerFiuAction, decideAction, fiuInstructionAction, noteAction, resolveDiscrepancyAction, sanctionsNoticeAction } from "../actions";
 
@@ -144,7 +144,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
           {strReport.status === "SUBMITTED" ? (
             <>
               <h2 className="font-semibold">Sent to the FIU</h2>
-              <p>Sent {strReport.submittedAt ? toIsoDate(strReport.submittedAt) : ""}, reference {strReport.submissionRef}. Keep any reply from the FIU with this report.</p>
+              <ReceiptForm r={strReport} back={`/app/cases/${caseId}`} />
             </>
           ) : (
             <>
@@ -160,7 +160,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
                     <>Send it to your FIU. Add its reporting channel in <Link href="/app/settings/country-profile" className="text-accent underline">Country Profile</Link> so it shows here.</>
                   )}
                 </li>
-                <li>Enter the reference or receipt number you get back and press <span className="font-semibold">Mark as sent</span>.</li>
+                <li>Press <span className="font-semibold">Mark as sent</span>. Add the receipt confirmation when you get it.</li>
               </ol>
               <ReportBlock r={strReport} narrative={strReport.narrative} aiDrafted={strReport.aiDrafted} profile={profile} back={`/app/cases/${caseId}`} ai={data.ai} />
             </>
