@@ -37,7 +37,7 @@ export default async function IdentityVerificationPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Verified <span className="text-sm font-normal text-muted">({data.done.length})</span></h2>
         {data.done.length === 0 ? (
-          <EmptyState icon={ScanFace} title="No verified identities yet" text="Open a client and choose Verify identity, or send them their secure link to do it themselves." action={{ href: "/app/clients", label: "Go to Clients" }} />
+          <EmptyState icon={ScanFace} title="No verified identities yet" text="Open a client and choose Verify identity, or send them their verification link to do it themselves." action={{ href: "/app/clients", label: "Go to Clients" }} />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">

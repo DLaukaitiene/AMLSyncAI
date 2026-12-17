@@ -7,7 +7,7 @@ describe("branded email", () => {
     expect(h).toContain("AML<span");
     expect(h).toContain("Compliance Services");
     expect(h).toContain("Hello &lt;b&gt;Ona&lt;/b&gt;");
-    expect(h).toContain(">Open your secure link</a>");
+    expect(h).toContain(">Open your verification link</a>");
     expect(h).toContain('href="https://app.amlsync.com/p/abc"');
   });
   it("labels buttons by link type", () => {

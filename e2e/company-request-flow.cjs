@@ -24,7 +24,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   const fileUrl = p.url().split("?")[0];
   await p.goto(fileUrl + "?tab=documents#documents");
   await p.getByLabel("Send the company's representative a request").fill("rep@prasymo.lt");
-  await submit(p, "Send link", "Secure link sent to rep@prasymo.lt");
+  await submit(p, "Send link", "Verification link sent to rep@prasymo.lt");
   const mail = await (async () => { await p.goto(BASE + "/dev/mailbox"); return p.locator('article[data-to="rep@prasymo.lt"]').first().innerText(); })();
   if (!/list its directors, shareholders and beneficial owners/.test(mail)) throw new Error("✘ company request email: " + mail.slice(0, 300));
   log("one request sent to the company's representative, explaining what is needed");

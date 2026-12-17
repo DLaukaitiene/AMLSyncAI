@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const MODULES = [
-  { icon: Send, title: "Client portal", text: "Send one secure link. Your client fills in the questionnaire, uploads documents, verifies their identity and signs. Reminders go out automatically." },
+  { icon: Send, title: "Client portal", text: "Send one verification link. Your client fills in the questionnaire, uploads documents, verifies their identity and signs. Reminders go out automatically." },
   { icon: Fingerprint, title: "Identity checks", text: "National eID or ID document with chip read, liveness and face match. The images and report are saved to the client file." },
   { icon: Network, title: "Ownership and beneficial owners", text: "Draw the structure once, through holdings and trusts. The app finds everyone with 25% or more or other control, and checks it against the company register." },
   { icon: ShieldCheck, title: "Sanctions and PEP screening", text: "Everyone in the structure is screened against EU and UN lists, and re-checked whenever the lists change." },

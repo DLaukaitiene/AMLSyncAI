@@ -82,7 +82,7 @@ const essentials = (c: Ctx): Section[] => [
     blocks: [
       { type: "text", body: "Before we work for a client we need to know who they really are, who stands behind them and what they want from us. These checks are called client due diligence. If we know our client, it is much harder to utilise our services for illicit activities." },
       { type: "flow", title: "The client check, step by step", steps: [
-        { title: "Identify", text: "Write down who the client is: name, date of birth, address, or company details.", icon: "user-check", who: "You, or the client via the secure link" },
+        { title: "Identify", text: "Write down who the client is: name, date of birth, address, or company details.", icon: "user-check", who: "You, or the client via the verification link" },
         { title: "Verify", text: "Confirm it with a reliable source: an identity document, a video identity check or the company register.", icon: "search", who: "The client's video check, or you" },
         { title: "Find the owners", text: "For a company or trust: who owns or controls it in the end?", icon: "users", who: "You" },
         { title: "Understand the purpose", text: "What do they want from us, and does it make sense for them?", icon: "message", who: "You" },

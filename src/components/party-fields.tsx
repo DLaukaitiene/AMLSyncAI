@@ -30,7 +30,7 @@ const CLIENT_TYPES = [
 
 export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false, askLink = false }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean; askLink?: boolean }) {
   const [kind, setKind] = useState<"NATURAL" | "LEGAL">("NATURAL");
-  // Add Client asks first whether the client gets a secure link: yes = only the basics, no = the full form.
+  // Add Client asks first whether the client gets a verification link: yes = only the basics, no = the full form.
   const [viaLink, setViaLink] = useState<"" | "yes" | "no">("");
   const quick = askLink && viaLink === "yes";
   const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} />;
@@ -80,7 +80,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
               <Field label="Registration number" name={n("registrationNumber")} hint="Optional: helps the screening." />
             </>
           )}
-          <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The secure link is sent here." />
+          <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The verification link is sent here." />
           {kind === "NATURAL" && <Field label="Phone" name={n("phone")} />}
           {chooser && <Field required label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
         </div>
@@ -152,7 +152,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
   );
 }
 
-/** Add Client, first question: a big, clear choice between the secure link and filling in by hand. */
+/** Add Client, first question: a big, clear choice between the verification link and filling in by hand. */
 function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
   const opts = [
     { id: "yes", label: "Yes, send the client a verification link", hint: "You haven't checked their ID yourself. The client will fill in their own details." },

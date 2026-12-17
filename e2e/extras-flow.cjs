@@ -32,7 +32,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await p.getByRole("heading", { name: "Eglė Klientė" }).waitFor();
   const fileUrl = p.url() + "?tab=documents";
   await p.goto(fileUrl);
-  await submit(p, "Send link", "Secure link sent");
+  await submit(p, "Send link", "Verification link sent");
   const c = await (await b.newContext()).newPage();
   const link = await lastMail(c, "egle@example.lt");
   await c.goto(link); await submit(c, "Send me a code", "We've sent");

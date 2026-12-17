@@ -96,7 +96,7 @@ const TABS = [
 const OLD_TAB: Record<string, string> = { directors: "details", verification: "compliance", screening: "compliance", risk: "compliance", documents: "details", activity: "compliance", matters: "transactions" };
 type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
-  // Directors, owners and files live in Client details. Secure link, sharing and scope are pop-ups [17 Dec 2026].
+  // Directors, owners and files live in Client details. Verification link, sharing and scope are pop-ups [17 Dec 2026].
   "client-data": ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["details"], files: ["details"], ownership: ["details"],
   checks: ["details"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
@@ -106,8 +106,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const sp = await searchParams;
   const wantedTab = sp.tab ? OLD_TAB[sp.tab] ?? sp.tab : undefined;
   const decide = sp.decide === "accept" || sp.decide === "refuse" ? sp.decide : null;
-  // Secure link, sharing and scope open as pop-ups from the buttons next to the name [17 Dec 2026].
-  // Old "?tab=documents" links open the secure link pop-up over Client details (where the files are).
+  // Verification link, sharing and scope open as pop-ups from the buttons next to the name [17 Dec 2026].
+  // Old "?tab=documents" links open the verification link pop-up over Client details (where the files are).
   const dialog = sp.dialog === "link" || sp.dialog === "share" || sp.dialog === "scope" ? sp.dialog : sp.tab === "documents" ? "link" : null;
   const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
   // Overview: only what needs doing. Accept / Refuse are buttons next to the name that open a pop-up.
@@ -175,18 +175,18 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     discrepancy: "Resolve it", identification: "Add the details",
   };
   const proposed = Object.keys((d.clientProposed as Record<string, string> | undefined) ?? {});
-  // A secure link is out: the client gives these themselves, so show one "waiting" card instead of asking the firm to do them.
+  // A verification link is out: the client gives these themselves, so show one "waiting" card instead of asking the firm to do them.
   const BY_CLIENT = new Set(["identity", "identification", "purpose", "beneficial-owners"]);
   const linkOut = !decided && activeLink && activeLink.expiresAt > new Date() ? activeLink : null;
   const waitingFor = linkOut ? items.filter((i) => BY_CLIENT.has(i.id)) : [];
   const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean; waiting?: boolean }[] = decided ? [] : [
     ...(linkOut && waitingFor.length ? [{
       id: "waiting-link", waiting: true, href: `/app/clients/${fileId}?dialog=link`, button: "See the link",
-      text: `Waiting for the client. A secure link was sent${linkOut.sentTo ? ` to ${linkOut.sentTo}` : ""} on ${toIsoDate(linkOut.createdAt)}${linkOut.status === "OPENED" ? " and opened" : ""}. They will ${[waitingFor.some((i) => i.id === "identity" || i.id === "identification") && "verify their identity", waitingFor.some((i) => i.id === "purpose") && "give the purpose of the relationship", waitingFor.some((i) => i.id === "beneficial-owners") && "list the owners"].filter(Boolean).join(", ")}. The link expires on ${toIsoDate(linkOut.expiresAt)}.`,
+      text: `Waiting for the client. A verification link was sent${linkOut.sentTo ? ` to ${linkOut.sentTo}` : ""} on ${toIsoDate(linkOut.createdAt)}${linkOut.status === "OPENED" ? " and opened" : ""}. They will ${[waitingFor.some((i) => i.id === "identity" || i.id === "identification") && "verify their identity", waitingFor.some((i) => i.id === "purpose") && "give the purpose of the relationship", waitingFor.some((i) => i.id === "beneficial-owners") && "list the owners"].filter(Boolean).join(", ")}. The link expires on ${toIsoDate(linkOut.expiresAt)}.`,
     }] : []),
     ...(d.declaredSanctions ? [{ id: "declared-sanctions", text: "The client declared a link to sanctions. Check it before going further.", href: goTo("client-data"), button: "See what they said", urgent: true }] : []),
-    ...(proposed.length ? [{ id: "client-proposed", text: `The client gave ${proposed.length === 1 ? "a different value" : `${proposed.length} different values`} in the secure link. Choose which to keep.`, href: goTo("client-data"), button: "Choose" }] : []),
-    // Identity is never a to-do on the Overview: it is done when the client is added or through the secure link,
+    ...(proposed.length ? [{ id: "client-proposed", text: `The client gave ${proposed.length === 1 ? "a different value" : `${proposed.length} different values`} in the verification link. Choose which to keep.`, href: goTo("client-data"), button: "Choose" }] : []),
+    // Identity is never a to-do on the Overview: it is done when the client is added or through the verification link,
     // and the Compliance tab shows its status [17 Dec 2026, asked repeatedly].
     ...items.filter((i) => !waitingFor.includes(i) && i.id !== "identity").map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
   ];
@@ -217,7 +217,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           if (!edit && !canDecide && !canShare && !canScope) return null;
           return (
             <nav aria-label="Actions" className="flex flex-wrap items-start gap-2 text-sm" data-testid="action-strip">
-              {edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">{activeLink ? "Secure link sent" : "Send secure link"}</Link>}
+              {edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">{activeLink ? "Verification link sent" : "Send verification link"}</Link>}
               {canDecide && <Link href={`${here}decide=accept`} scroll={false} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Accept client</Link>}
               {canDecide && <Link href={`${here}decide=refuse`} scroll={false} className="rounded-full border border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950">Refuse client</Link>}
               {(canShare || canScope) && (
@@ -236,7 +236,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
       {sp.mail === "failed" && (
         <p role="alert" className="max-w-3xl rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="mail-failed">
-          Client added, but the email with the secure link couldn&apos;t be sent. Try again in a few minutes: <Link href={`${here}dialog=link`} scroll={false} className="font-semibold underline">Send secure link</Link>.
+          Client added, but the email with the verification link couldn&apos;t be sent. Try again in a few minutes: <Link href={`${here}dialog=link`} scroll={false} className="font-semibold underline">Send verification link</Link>.
         </p>
       )}
       {decided && (() => {
@@ -304,7 +304,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const idTile = cf.party.kind !== "NATURAL"
           ? (cf.extracts.length ? { tone: tones.green, head: "Company register checked", sub: String((cf.extracts[0].data as { extractDate?: string }).extractDate ?? "") } : { tone: tones.amber, head: "Company register not checked", sub: "Check it in Client details" })
           : verified ? { tone: tones.green, head: "Identity verified", sub: `${toIsoDate(cf.verifications[0].verifiedAt)}` }
-          : linkOut ? { tone: tones.blue, head: "Identity: waiting for the client", sub: `Secure link sent ${toIsoDate(linkOut.createdAt)}` }
+          : linkOut ? { tone: tones.blue, head: "Identity: waiting for the client", sub: `Verification link sent ${toIsoDate(linkOut.createdAt)}` }
           : { tone: tones.amber, head: "Identity not verified", sub: "Send an identity check or record one" };
         const scTile = pending.length ? { tone: tones.red, head: `Screening: ${pending.length} possible ${pending.length === 1 ? "match" : "matches"}`, sub: "Decide each one" }
           : lastScreen ? { tone: tones.green, head: "Screening: no matches", sub: `Checked ${toIsoDate(lastScreen)}` }
@@ -441,7 +441,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </ul>
             ) : linkOut ? (
               <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100" data-testid="identity-waiting">
-                <span className="font-semibold">Waiting for the client.</span> The secure link sent on {toIsoDate(linkOut.createdAt)} includes the identity check.
+                <span className="font-semibold">Waiting for the client.</span> The verification link sent on {toIsoDate(linkOut.createdAt)} includes the identity check.
               </p>
             ) : (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="identity-missing">
@@ -461,8 +461,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   )}
                   {edit && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{lastIdv ? `Send a new identity check (${priceOf(pr?.idv)})` : `Send identity check (${priceOf(pr?.idv)})`}</ActionButton>
-                      <Help>Only the ID check, without the form: the client gets an email to photograph their ID document and take a selfie. Use it when you already have their details. The result is added here automatically.</Help>
+                      <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{lastIdv ? `Send a new ID check only (${priceOf(pr?.idv)})` : `Send ID check only (${priceOf(pr?.idv)})`}</ActionButton>
+                      <Help>Only the ID check, without the verification link&apos;s form: the client gets an email to photograph their ID document and take a selfie. Use it when you already have their details. The result is added here automatically.</Help>
                     </div>
                   )}
                 </div>
@@ -947,11 +947,19 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         <div role="dialog" aria-modal="true" aria-labelledby="link-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="link-dialog">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
             <div className="flex items-start justify-between gap-3">
-              <h2 id="link-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Secure link for the client</h2>
+              <h2 id="link-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Verification link for the client</h2>
               <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
             </div>
             <div className="space-y-3 text-sm">
-              <p className="text-muted">We email the client a private link. There they fill in their details, upload their documents and check their ID themselves. What they send appears in this file.</p>
+              <p>The client gets an email with a private link to a short form. In it they:</p>
+              <ul className="list-disc space-y-0.5 pl-5" data-testid="link-explainer">
+                {cf.party.kind === "NATURAL" && diditEnabled() && <li>check their ID: photo of the ID document and a selfie</li>}
+                <li>{cf.party.kind === "NATURAL" ? "fill in their details and the purpose of the relationship" : "fill in the company's details and the purpose of the relationship"}</li>
+                {cf.party.kind !== "NATURAL" && <li>list the owners and directors</li>}
+                <li>upload documents and sign a declaration</li>
+              </ul>
+              <p className="text-muted">What they send appears in this file. The link works for 14 days.</p>
+              <p className="rounded-xl bg-surface px-3 py-2" data-testid="link-cost"><span className="font-semibold">Cost:</span> free for the client. {cf.party.kind === "NATURAL" && diditEnabled() ? <>Your firm pays {priceOf(pr?.idv)} only when the client starts the ID check. Everything else is free.</> : <>Free for your firm too.</>}</p>
             {links.length > 0 && (() => {
               const l = links[0];
               const live = (l.status === "SENT" || l.status === "OPENED") && l.expiresAt > new Date();

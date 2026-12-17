@@ -105,7 +105,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     return { files, total, openItems, verification, screening };
   });
   const filtered = status !== "all" || type !== "all" || risk !== "all" || !!q;
-  const bulkMsg = sp.deleted === "1" ? "Client deleted. The deletion and your reason are kept in the audit trail." : sp.bulk === "links" ? `Secure links sent: ${Number(sp.sent) || 0}. Skipped: ${Number(sp.skipped) || 0} (already decided, no email on file, or a link is already open).`
+  const bulkMsg = sp.deleted === "1" ? "Client deleted. The deletion and your reason are kept in the audit trail." : sp.bulk === "links" ? `Verification links sent: ${Number(sp.sent) || 0}. Skipped: ${Number(sp.skipped) || 0} (already decided, no email on file, or a link is already open).`
     : sp.bulk === "idonly" ? `${Number(sp.n) || 0} client(s) marked identification only.`
     : sp.bulk === "noreason" ? "Choose why the services are outside the scope of the AML rules." : sp.bulk === "none" ? "Tick at least one client first." : null;
   const canBulkScope = can(s.user.roles, "gate.override");
@@ -142,7 +142,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           {total === 0 ? (
             <>
               <p className="font-semibold">No clients yet</p>
-              <p className="max-w-md text-sm text-muted">Add a client with just a name and email, then send them a secure link: they fill in their details, upload documents and verify their identity.</p>
+              <p className="max-w-md text-sm text-muted">Add a client with just a name and email, then send them a verification link: they fill in their details, upload documents and verify their identity.</p>
               {can(s.user.roles, "client.edit") && <Link href="/app/clients/new" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">Add your first client</Link>}
             </>
           ) : (
@@ -155,7 +155,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           <div className="sticky top-2 z-20 hidden flex-wrap items-center gap-2 rounded-xl border border-accent bg-background px-3 py-2 text-sm shadow-lg group-has-[input[name=id]:checked]/bulk:flex" aria-label="Actions for the ticked clients" role="group" data-testid="bulk-bar">
             <span className="font-semibold">Ticked clients:</span>
             {can(s.user.roles, "approve.compliance") && <button type="submit" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Download list (CSV)</button>}
-            {can(s.user.roles, "client.edit") && <button type="submit" formAction={bulkSendLinksAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Send secure links</button>}
+            {can(s.user.roles, "client.edit") && <button type="submit" formAction={bulkSendLinksAction} formMethod="post" className="rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Send verification links</button>}
             {canBulkScope && (
               <details className="group/scope">
                 <summary className="cursor-pointer list-none rounded-full border border-border bg-background px-3 py-1.5 hover:border-accent">Identification only…</summary>

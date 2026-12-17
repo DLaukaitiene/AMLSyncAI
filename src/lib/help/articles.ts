@@ -27,7 +27,7 @@ Compliance Hub → AML Program. Your policies and procedures are generated from 
 Team → Members to invite colleagues, then Team → Responsibilities to name who does what.
 
 ## 5. Add your first client
-All Clients → Add Client. A name and an email are enough: the client gets a secure link to fill in the rest.
+All Clients → Add Client. A name and an email are enough: the client gets a verification link to fill in the rest.
 
 > Add your invoice details under Settings → Billing so your monthly invoice carries your company details.`,
   },
@@ -66,7 +66,7 @@ The Review Queue lists clients whose periodic review is overdue. The Upcoming Ti
 All Clients → Import Clients brings in your existing clients from a spreadsheet and shows what each file is missing under the new rules.
 
 ## Several clients at once
-On the client list, tick the clients and use the actions bar: export to CSV, send secure links, or mark them identification only.
+On the client list, tick the clients and use the actions bar: export to CSV, send verification links, or mark them identification only.
 
 > Client records can't be deleted before the 5-year retention period ends. To stop working with a client, end the relationship on the client's file.`,
   },
@@ -79,7 +79,7 @@ The coloured steps at the top show what is done (green) and what is still open (
 ## Actions
 - Run Screening: screen the client and everyone in the structure again.
 - Verify identity / Company check: start the identity check or the company register check.
-- Send secure link: let the client complete their own details.
+- Send verification link: let the client complete their own details.
 - Download client file: PDF summary and all documents, in one ZIP.
 
 ## Tabs
@@ -92,7 +92,7 @@ When nothing is left in "What to do next", review the file and accept the client
     slug: "identity-verification", topic: "Clients and due diligence", title: "Verifying identity",
     summary: "Remote identity checks, in-person checks and eID.",
     body: `1. Open the client and click Verify identity (or Verification tab).
-2. Click Send identity check. The person scans their ID document (with the chip where possible), takes a selfie and is matched to the document. The result, images and report are saved to the file.
+2. Click Send ID check only. The person scans their ID document (with the chip where possible), takes a selfie and is matched to the document. The result, images and report are saved to the file.
 3. For a check done another way (in person, national eID), use "Or record a check you did yourself (free)" and give the details.
 
 People behind a company (owners, directors, trustees) are listed under "Checks per person" with the check each one needs. Send each their own identity check from there.

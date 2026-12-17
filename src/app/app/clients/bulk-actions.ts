@@ -10,7 +10,7 @@ import { scopeReasonsFor } from "@/lib/rules/cdd-scope";
 const ids = (fd: FormData) => [...new Set(fd.getAll("id").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 100);
 const done = (q: Record<string, string | number>) => redirect(`/app/clients?${new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))}`);
 
-/** Sends the secure link to each selected client that is in progress, has an email and no open link. */
+/** Sends the verification link to each selected client that is in progress, has an email and no open link. */
 export async function bulkSendLinksAction(fd: FormData) {
   const s = await requireUser("client.edit");
   const list = ids(fd);

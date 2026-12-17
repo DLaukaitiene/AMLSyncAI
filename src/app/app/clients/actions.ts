@@ -84,7 +84,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   const viaLink = fd.get("viaLink");
   if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: is client identity verification needed?" };
   const linkEmail = String(fd.get("email") ?? "").trim().toLowerCase();
-  if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the secure link goes to.", fieldErrors: { email: ["Required for the secure link."] } };
+  if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the verification link goes to.", fieldErrors: { email: ["Required for the verification link."] } };
   const manualLevel = String(fd.get("manualRiskLevel") ?? "");
   const manualReason = String(fd.get("manualRiskReason") ?? "").trim();
   const manual = ["LOW", "MEDIUM", "HIGH"].includes(manualLevel) ? (manualLevel as RiskLevelDb) : null;
@@ -125,7 +125,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
     }
     await refresh(tx, s.firm.id, file.id);
     if (manual) await recordRiskOverride(tx, s, file.id, manual, manualReason); // throws ManualRiskError → nothing is saved
-    // Quickest path (market practice): send the client their secure link straight away.
+    // Quickest path (market practice): send the client their verification link straight away.
     const email = (parsed.data as { email?: string }).email ?? (linkEmail || undefined);
     if (viaLink === "yes" && email) {
       try {
@@ -452,7 +452,7 @@ export async function sendPortalLinkAction(fileId: string, _: ActionState, fd: F
     throw e;
   }
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: `Secure link sent to ${email}. Reminders go out on day 1, 3 and 7.` };
+  return { message: `Verification link sent to ${email}. Reminders go out on day 1, 3 and 7.` };
 }
 
 export async function revokePortalLinkAction(fileId: string, linkId: string): Promise<ActionState> {

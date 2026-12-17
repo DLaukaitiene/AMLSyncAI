@@ -14,7 +14,7 @@ export const CLIENT_COLUMNS: ClientColumn[] = [
   { name: "address", required: "no", format: "text", example: "Gedimino pr. 1, Vilnius", en: "Home address, or the company's registered address." },
   { name: "registration_number", required: "no", format: "text", example: "", en: "Company registration number." },
   { name: "country", required: "no", format: "country code or name", example: "", en: "Country where the company is registered." },
-  { name: "email", required: "no", format: "email", example: "jonas@example.com", en: "Used to send the client the secure link to update their details." },
+  { name: "email", required: "no", format: "email", example: "jonas@example.com", en: "Used to send the client the verification link to update their details." },
   { name: "purpose", required: "no", format: "text", example: "Purchase of an apartment", en: "What the client uses our services for." },
   { name: "last_cdd_date", required: "no", format: "YYYY-MM-DD", example: "2023-06-01", en: "When the client's checks were last done." },
   { name: "pep", required: "no", format: "yes | no", example: "no", en: "Is the client a politically exposed person?" },

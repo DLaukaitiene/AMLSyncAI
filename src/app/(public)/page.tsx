@@ -47,7 +47,7 @@ export default function Home() {
       <section className="grid gap-6 rounded-3xl bg-surface p-8 sm:grid-cols-3 sm:p-12">
         {[
           ["1", "Set up your firm", "Choose your country and sector. AMLSync App drafts your risk assessment and policies."],
-          ["2", "Invite your client", "One secure link: the client fills in the questionnaire, uploads documents and verifies their identity."],
+          ["2", "Invite your client", "One verification link: the client fills in the questionnaire, uploads documents and verifies their identity."],
           ["3", "Decide with confidence", "Risk score, gates and the audit trail are done for you. You approve; AMLSync App keeps the record."],
         ].map(([n, title, text]) => (
           <div key={n}>

@@ -28,7 +28,7 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await p.getByRole("heading", { name: "Rasa Pirkėja" }).waitFor();
   const fileUrl = p.url() + "?tab=documents";
   await p.goto(fileUrl);
-  await submit(p, "Send link", "Secure link sent to rasa@example.lt");
+  await submit(p, "Send link", "Verification link sent to rasa@example.lt");
   log("staff created client with name + email and sent portal link");
 
   // Client: open link in a separate browser
@@ -112,7 +112,7 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
 
   // Revoked link shows nothing
   await p.goto(fileUrl);
-  await submit(p, "Send link", "Secure link sent");
+  await submit(p, "Send link", "Verification link sent");
   await p.reload();
   await p.getByRole("button", { name: "Revoke" }).first().click();
   await p.getByText("Link revoked.").first().waitFor().catch(() => {});

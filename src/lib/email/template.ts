@@ -11,7 +11,7 @@ function linkify(line: string): string {
 }
 
 export function buttonLabel(url: string): string {
-  if (/\/p\/|portal/.test(url)) return "Open your secure link";
+  if (/\/p\/|portal/.test(url)) return "Open your verification link";
   if (/\/reset|\/recover/.test(url)) return "Reset your password";
   if (/\/invite|\/accept/.test(url)) return "Accept the invitation";
   if (/\/verify|\/confirm|\/signup/.test(url)) return "Confirm your email";
