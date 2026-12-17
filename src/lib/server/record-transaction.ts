@@ -57,7 +57,11 @@ export async function recordTransaction(
   const time = String(o.time ?? "").trim();
   if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "Enter the time as HH:MM.", fieldErrors: { time: ["HH:MM"] } };
 
-  if (!(await tx.party.count({ where: { id: customerId } }))) return { error: "Choose the client.", fieldErrors: { customerId: ["Not found."] } };
+  const customer = await tx.party.findUnique({ where: { id: customerId }, select: { details: true } });
+  if (!customer) return { error: "Choose the client.", fieldErrors: { customerId: ["Not found."] } };
+  // A client added as "one-off sale under the limit": their transactions are one-off, so the limit applies [17 Dec 2026].
+  const belowLimitClient = !!(customer.details as { oneOffBelowLimit?: boolean } | null)?.oneOffBelowLimit;
+  const occasional = o.occasional === "on" || belowLimitClient;
 
   // "Belongs with" [17 Dec 2026]: any mix of "auto" (a planned deal whose settings fit) and the client's own transactions.
   const picks = opts.deal.split(",").map((x) => x.trim()).filter(Boolean);
@@ -106,7 +110,7 @@ export async function recordTransaction(
   }));
   const t = await tx.transaction.create({
     data: {
-      firmId: ctx.firmId, dealId, customerId, date: new Date(date), time: time || null, iban: iban || null, amountEUR: amount, method: methodStored, occasional: o.occasional === "on",
+      firmId: ctx.firmId, dealId, customerId, date: new Date(date), time: time || null, iban: iban || null, amountEUR: amount, method: methodStored, occasional,
       description: v.row.description, thirdPartyPayer: v.row.thirdPartyPayer, fromCountry: v.row.fromCountry,
       originalAmount: v.row.originalAmount, originalCurrency: currency, fxRate: currency === "EUR" ? null : v.row.fxRate,
       direction: v.row.direction, counterpartyName: v.row.counterpartyName, externalId: v.row.externalId,
@@ -119,8 +123,12 @@ export async function recordTransaction(
     sector: SECTOR_KEY[sector] ?? "other",
     profile,
     history,
-    newTransaction: { id: t.id, customerId, date, amountEUR: amount, method, occasional: o.occasional === "on", dealId: limitDealId(dealId, ongoing) },
+    newTransaction: { id: t.id, customerId, date, amountEUR: amount, method, occasional, dealId: limitDealId(dealId, ongoing) },
   });
+  if (triggers.length && belowLimitClient) {
+    // The deal reached the limit: the one-off client now needs checks.
+    await tx.party.update({ where: { id: customerId }, data: { details: { ...(customer.details as Record<string, unknown>), oneOffBelowLimit: false, checksStartedBy: t.id } } });
+  }
   for (const tr of triggers) {
     messages.push(`Client checks required: ${tr.explanation}`);
     const file = await tx.cddFile.upsert({ where: { partyId_role: { partyId: customerId, role: "CLIENT" } }, create: { firmId: ctx.firmId, partyId: customerId, role: "CLIENT" }, update: {} });

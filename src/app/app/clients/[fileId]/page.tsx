@@ -13,7 +13,7 @@ import { ActionForm, Field, Submit } from "@/components/form";
 import { ActionButton } from "@/components/action-button";
 import { PartyFields } from "@/components/party-fields";
 import {
-  acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction, representativeCheckAction,
+  acceptAction, addOwnerAction, decideMatchAction, eddChecklistAction, endAction, recordExtractAction, recordVerificationAction, representativeCheckAction, startChecksAction,
   deleteClientByMistakeAction, removeLinkAction, reopenAction, rescreenAction, riskOverrideAction, saveSmoAction, seniorApprovalAction, updatePurposeAction,
   revokePortalLinkAction, sendPortalLinkAction, staffUploadAction, openDiscrepancyAction, markRefreshedAction,
   diditIdvAction, diditRefreshAction, diditScreenAction,
@@ -26,6 +26,7 @@ import {
 import { raiseSuspicionAction } from "../../cases/actions";
 import { RaiseSuspicion } from "@/components/raise-suspicion";
 import { DOCUMENT_KINDS } from "@/lib/server/storage";
+import { EU_CORE } from "@/lib/rules/eu-core";
 import { diditEnabled } from "@/lib/server/didit";
 import { aiForFirm } from "@/lib/server/ai";
 import { normalizeFlags } from "@/lib/monitoring/rules";
@@ -179,7 +180,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const BY_CLIENT = new Set(["identity", "identification", "purpose", "beneficial-owners"]);
   const linkOut = !decided && activeLink && activeLink.expiresAt > new Date() ? activeLink : null;
   const waitingFor = linkOut ? items.filter((i) => BY_CLIENT.has(i.id)) : [];
-  const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean; waiting?: boolean }[] = decided ? [] : [
+  // One-off client under the limit: no checks until a deal reaches it [17 Dec 2026].
+  const belowLimit = !decided && !!d.oneOffBelowLimit;
+  // Risk went up to high after the client was accepted: the extra checks are due now, not at onboarding.
+  const eddOpen = cf.risk.eddRequired && (checklist.size < EDD_CHECKLIST.length || !cf.approvals.edd);
+  const riskRaised = (cf.file.status === "COMPLETE" || cf.file.status === "SDD") && eddOpen;
+  const todo: { id: string; text: string; href?: string; button?: string; urgent?: boolean; waiting?: boolean }[] = decided || belowLimit ? [] : [
     ...(linkOut && waitingFor.length ? [{
       id: "waiting-link", waiting: true, href: `/app/clients/${fileId}?dialog=link`, button: "See the link",
       text: `Waiting for the client. A verification link was sent${linkOut.sentTo ? ` to ${linkOut.sentTo}` : ""} on ${toIsoDate(linkOut.createdAt)}${linkOut.status === "OPENED" ? " and opened" : ""}. They will ${[waitingFor.some((i) => i.id === "identity" || i.id === "identification") && "verify their identity", waitingFor.some((i) => i.id === "purpose") && "give the purpose of the relationship", waitingFor.some((i) => i.id === "beneficial-owners") && "list the owners"].filter(Boolean).join(", ")}. The link expires on ${toIsoDate(linkOut.expiresAt)}.`,
@@ -193,7 +199,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
   if (refreshSoon) onOverview.add("refresh");
 
-  const canDecide = !decided && can(r, "client.accept");
+  const canDecide = !decided && !belowLimit && can(r, "client.accept");
   const here = `/app/clients/${fileId}?${tab !== "overview" ? `tab=${tab}&` : ""}`;
   const closeHref = tab !== "overview" ? `/app/clients/${fileId}?tab=${tab}` : `/app/clients/${fileId}`;
 
@@ -204,7 +210,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           <p className="text-sm text-muted">{cf.party.kind === "NATURAL" ? "Individual" : String(d.legalForm ?? "") || "Entity"} · Client · ID {fileId.slice(0, 8)}</p>
           <h1 className="text-3xl">{cf.party.displayName}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm">
-            <StatusChip status={cf.file.status} ready={!decided && items.length === 0} />
+            {belowLimit ? <Chip tone="grey">One-off, under €{EU_CORE.cdd.occasionalTransactionEUR.toLocaleString("en-IE")}</Chip> : <StatusChip status={cf.file.status} ready={!decided && items.length === 0} />}
             <RiskChip level={lastRisk?.final ?? cf.risk.level} />
             {cf.file.scope === "identification-only" && <Chip tone="grey">Identification only</Chip>}
             <span className="sr-only">{STATUS[cf.file.status]} · Risk {lastRisk?.final ?? cf.risk.level.toUpperCase()}</span>
@@ -296,7 +302,28 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </ul>
       </nav>
 
-      {tab === "compliance" && (() => {
+      {(tab === "compliance" || tab === "overview") && belowLimit && (
+        <section className="space-y-2 rounded-2xl border-2 border-green-500 bg-green-50 p-5 text-sm text-green-950 dark:bg-green-950 dark:text-green-100" data-testid="below-limit">
+          <h2 className="text-base font-semibold">No checks needed yet</h2>
+          <p>A one-off client: checks are only needed when a deal with them reaches €{EU_CORE.cdd.occasionalTransactionEUR.toLocaleString("en-IE")}. Log their transactions as usual; the app tells you when that happens. The client is checked against the sanctions lists every day for free.</p>
+          {can(r, "client.edit") && (
+            <details className="text-sm">
+              <summary className="cursor-pointer underline">They became a regular client, or you want to check them anyway</summary>
+              <div className="mt-2"><ActionButton action={startChecksAction.bind(null, fileId)}>Start the checks now</ActionButton></div>
+            </details>
+          )}
+        </section>
+      )}
+
+      {riskRaised && (
+        <section role="status" className="space-y-2 rounded-2xl border-2 border-red-500 bg-red-50 p-5 text-sm text-red-950 dark:bg-red-950 dark:text-red-100" data-testid="risk-raised">
+          <h2 className="text-base font-semibold">The risk went up to high: extra checks needed</h2>
+          <p>{cf.risk.factors.length ? `Why: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}. ` : ""}This isn&apos;t a new onboarding: answer the extra questions and get a manager&apos;s approval.</p>
+          <Link href={`/app/clients/${fileId}?tab=compliance#edd`} className="inline-block rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Do the extra checks</Link>
+        </section>
+      )}
+
+      {tab === "compliance" && !belowLimit && (() => {
         // The app decides what this client needs and which way to do it: firm staff aren't compliance experts,
         // so each step shows one recommended action and why [17 Dec 2026].
         const natural = cf.party.kind === "NATURAL";
@@ -473,7 +500,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </p>
       )}
 
-      {tab === "overview" && (
+      {tab === "overview" && !belowLimit && (
           <section className="space-y-3" data-testid="todo-box" aria-label="What to do next">
             <h2 className="font-semibold">{decided ? "Nothing to do" : todo.length ? "What to do next" : "Ready to decide"}</h2>
             {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client with the buttons at the top.</p>}
@@ -996,10 +1023,10 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             <ActionForm action={eddChecklistAction.bind(null, fileId)} className="space-y-2">
               {EDD_CHECKLIST.map((i) => (
                 <label key={i.id} className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" name={`edd.${i.id}`} defaultChecked={checklist.has(i.id)} disabled={!edit} className="mt-1" /> {i.label}
+                  <input type="checkbox" name={`edd.${i.id}`} defaultChecked={checklist.has(i.id)} disabled={!(edit || (riskRaised && can(r, "client.edit")))} className="mt-1" /> {i.label}
                 </label>
               ))}
-              {edit && <Submit variant="secondary">Save checklist</Submit>}
+              {(edit || (riskRaised && can(r, "client.edit"))) && <Submit variant="secondary">Save checklist</Submit>}
             </ActionForm>
           )}
           <div className="grid gap-4 sm:grid-cols-2">

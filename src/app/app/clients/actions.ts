@@ -67,11 +67,12 @@ async function refresh(tx: Parameters<Parameters<typeof withTenant>[1]>[0], firm
 
 export async function createClientAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
-  if (fd.get("viaLink") !== "yes" && fd.get("viaLink") !== "no") return { error: "Answer the first question: how do you get the client's details?" };
+  if (!["yes", "no", "oneoff"].includes(String(fd.get("viaLink")))) return { error: "Answer the first question: how do you get the client's details?" };
+  const oneOff = fd.get("viaLink") === "oneoff";
   if (fd.get("kind") !== "NATURAL" && fd.get("kind") !== "LEGAL") return { error: "Choose: individual or company." };
   const { kind, parsed } = readParty(fd);
   if (!parsed.success) return zodErrors(parsed.error);
-  const purpose = String(fd.get("purpose") ?? "").trim();
+  const purpose = String(fd.get("purpose") ?? "").trim() || (oneOff ? "One-off sale" : "");
   if (!purpose) return { error: "Describe the purpose of the relationship.", fieldErrors: { purpose: ["Required."] } };
   const nationalId = String(fd.get("nationalId") ?? "").trim();
   // "I'll fill in the details myself" for a person means you checked their ID: record it now [17 Dec 2026].
@@ -82,7 +83,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   if (recordId && !idDocNumber) return { error: "Enter the ID document number you checked.", fieldErrors: { idDocNumber: ["Required."] } };
   const taxId = String(fd.get("taxId") ?? "").trim();
   const viaLink = fd.get("viaLink");
-  if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: how do you get the client's details?" };
+  if (viaLink !== "yes" && viaLink !== "no" && viaLink !== "oneoff") return { error: "Answer the first question: how do you get the client's details?" };
   const linkEmail = String(fd.get("email") ?? "").trim().toLowerCase();
   if (viaLink === "yes" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) return { error: "Enter the email the verification link goes to.", fieldErrors: { email: ["Required for the verification link."] } };
   const manualLevel = String(fd.get("manualRiskLevel") ?? "");
@@ -97,7 +98,8 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   fileId = await withTenant(s.firm.id, async (tx) => {
     const party = await tx.party.create({
       data: {
-        firmId: s.firm.id, kind, displayName: displayName(kind, parsed.data), details: parsed.data as Prisma.InputJsonValue,
+        // One-off sale under the limit: no checks until a deal reaches it (record-transaction clears the flag) [17 Dec 2026].
+        firmId: s.firm.id, kind, displayName: displayName(kind, parsed.data), details: (oneOff ? { ...parsed.data, oneOffBelowLimit: true } : parsed.data) as Prisma.InputJsonValue,
         bearerShares: kind === "LEGAL" && "bearerShares" in parsed.data ? parsed.data.bearerShares : false,
         nationalIdEnc: nationalId ? encryptField(s.firm.id, nationalId) : recordId && idDocNumber ? encryptField(s.firm.id, idDocNumber) : null,
         taxIdEnc: taxId ? encryptField(s.firm.id, taxId) : null,
@@ -175,6 +177,19 @@ export async function updatePurposeAction(fileId: string, _: ActionState, fd: Fo
   });
   revalidatePath(`/app/clients/${fileId}`);
   return { message: "Saved." };
+}
+
+/** One-off client under the limit: start the checks anyway (or the firm decides it's an ongoing relationship). */
+export async function startChecksAction(fileId: string): Promise<ActionState> {
+  const s = await requireUser("client.edit");
+  await withTenant(s.firm.id, async (tx) => {
+    const file = await tx.cddFile.findUniqueOrThrow({ where: { id: fileId }, include: { party: true } });
+    const details = { ...((file.party.details as Record<string, unknown>) ?? {}), oneOffBelowLimit: false };
+    await tx.party.update({ where: { id: file.partyId }, data: { details } });
+    await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "Party", objectId: file.partyId, fields: ["details.oneOffBelowLimit"] });
+  });
+  revalidatePath(`/app/clients/${fileId}`);
+  return { message: "Checks started." };
 }
 
 /** Companies: the person acting for the company (signs or pays) has their ID and authority checked [17 Dec 2026]. */
@@ -382,6 +397,7 @@ export async function seniorApprovalAction(fileId: string, kind: "edd" | "pep", 
       data: { firmId: s.firm.id, objectType: `CddFile:${kind}`, objectId: fileId, decision: "APPROVED", reason, userId: s.user.id, role: "OWNER", euCoreVersion: EU_CORE_VERSION, countryProfileVersion: version },
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "approve", objectType: "CddFile", objectId: fileId, fields: [kind] });
+    if (kind === "edd") await tx.task.updateMany({ where: { kind: "risk-raised", objectId: fileId, status: "OPEN" }, data: { status: "DONE" } });
   });
   revalidatePath(`/app/clients/${fileId}`);
   return { message: kind === "pep" ? "PEP relationship approved." : "EDD approved by senior management." };

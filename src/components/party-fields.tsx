@@ -28,12 +28,13 @@ const CLIENT_TYPES = [
   { id: "company", label: "Company or other organisation", kind: "LEGAL" },
 ] as const;
 
-export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false, askLink = false }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean; askLink?: boolean }) {
+export function PartyFields({ prefix = "", allowLegal = true, compact = false, chooser = false, canOverrideRisk = false, askLink = false, oneOffLimit }: { prefix?: string; allowLegal?: boolean; compact?: boolean; chooser?: boolean; canOverrideRisk?: boolean; askLink?: boolean; oneOffLimit?: number }) {
   const [kind, setKind] = useState<"NATURAL" | "LEGAL">("NATURAL");
   // Add Client asks first whether the client gets a verification link: yes = only the basics, no = the full form.
-  const [viaLink, setViaLink] = useState<"" | "yes" | "no">("");
-  const quick = askLink && viaLink === "yes";
-  const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} />;
+  const [viaLink, setViaLink] = useState<"" | "yes" | "no" | "oneoff">("");
+  const oneOff = viaLink === "oneoff";
+  const quick = askLink && (viaLink === "yes" || oneOff);
+  const question = askLink && <LinkQuestion value={viaLink} onChange={setViaLink} oneOffLimit={oneOffLimit} />;
   const [clientType, setClientType] = useState<(typeof CLIENT_TYPES)[number]["id"] | null>(chooser ? null : "individual");
   // Add Client: nothing is pre-selected; the fields appear once both questions are answered.
   const answered = (!askLink || !!viaLink) && !!clientType;
@@ -41,7 +42,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
   return (
     <div className="space-y-4">
       {question}
-      {quick && <input type="hidden" name="sendLink" value="on" />}
+      {quick && !oneOff && <input type="hidden" name="sendLink" value="on" />}
       {chooser && (
         <fieldset className="space-y-2">
           <legend className="mb-1 font-semibold">Client details</legend>
@@ -80,9 +81,9 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
               <Field label="Registration number" name={n("registrationNumber")} hint="Optional: helps the screening." />
             </>
           )}
-          <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The verification link is sent here." />
+          <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required={!oneOff} hint={oneOff ? "For the verification link, if a deal reaches the limit." : "The verification link is sent here."} />
           {kind === "NATURAL" && <Field label="Phone" name={n("phone")} />}
-          {chooser && <Field required label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
+          {chooser && !oneOff && <Field required label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
         </div>
       ) : kind === "NATURAL" ? (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -153,15 +154,17 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 }
 
 /** Add Client, first question: a big, clear choice between the verification link and filling in by hand. */
-function LinkQuestion({ value, onChange }: { value: "" | "yes" | "no"; onChange: (v: "yes" | "no") => void }) {
-  const opts = [
+function LinkQuestion({ value, onChange, oneOffLimit }: { value: "" | "yes" | "no" | "oneoff"; onChange: (v: "yes" | "no" | "oneoff") => void; oneOffLimit?: number }) {
+  const limit = oneOffLimit ? `€${oneOffLimit.toLocaleString("en-IE")}` : "";
+  const opts: readonly { id: "yes" | "no" | "oneoff"; label: string; hint: string }[] = [
+    ...(oneOffLimit ? [{ id: "oneoff" as const, label: `A one-off sale under ${limit}`, hint: `No checks needed yet: just the name. The app tells you if a deal with this client reaches ${limit}.` }] : []),
     { id: "yes", label: "Send the client a verification link (recommended)", hint: "The client fills in their details and checks their ID online. The app tells you what else is needed." },
     { id: "no", label: "I'll fill in the details myself", hint: "Only if you met the client and saw their ID document, or they used national eID with you." },
-  ] as const;
+  ];
   return (
     <fieldset className="space-y-3" data-testid="link-question">
       <legend className="mb-3 text-xl font-semibold">How do you get the client&apos;s details?</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className={`grid gap-2 ${opts.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {opts.map((o) => (
           <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${value === o.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>
             <input type="radio" name="viaLink" value={o.id} aria-label={o.label} checked={value === o.id} onChange={() => onChange(o.id)} className="mt-1" />

@@ -345,6 +345,10 @@ export async function persistRiskIfChanged(tx: Tx, firmId: string, cf: ClientFil
   }
   // A Compliance Officer's override stays unless the calculation now forces a higher level.
   const keepOverride = last?.overrideReason && !(level === "HIGH" && last.final !== "HIGH");
+  // An accepted client whose risk goes up to high (e.g. from its transactions): the extra checks are due now [17 Dec 2026].
+  if (level === "HIGH" && last && last.final !== "HIGH" && (cf.file.status === "COMPLETE" || cf.file.status === "SDD")) {
+    await upsertTask(tx, { firmId, kind: "risk-raised", objectType: "CddFile", objectId: cf.file.id, dueOn: toIsoDate(new Date()), article: "Art. 34" });
+  }
   return tx.clientRiskAssessment.create({
     data: {
       firmId, cddFileId: cf.file.id, calculated: level, final: keepOverride ? last!.final : level, score: cf.risk.score,
