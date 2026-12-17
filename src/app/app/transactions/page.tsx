@@ -144,7 +144,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   )}
                   </div>
                 </div>
-                {t.attachments.length > 0 && (
+                {focus === t.id && t.attachments.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-2 text-xs" data-testid="attachments" aria-label="Attached files">
                     {t.attachments.map((id) => data.docs.get(id)).filter((d) => d).map((d) => (
                       <li key={d!.id}>
@@ -161,7 +161,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     ))}
                   </ul>
                 )}
-                {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
+                {focus === t.id && t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
                 {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className={data.openCaseIds.has(t.caseId) ? "mt-2 inline-flex rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-brand-ink hover:brightness-105" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Open the report</Link>}
                 {edit && t.monitorStatus !== "investigated" && !focus && (
                   <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className={t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && flags.length > 0) ? "mt-2 inline-flex rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-brand-ink hover:brightness-105" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Review</Link>
