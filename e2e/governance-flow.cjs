@@ -130,10 +130,10 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Jonas Klientas" }).waitFor();
   const clientBase = p.url().split("?")[0];
-  await p.goto(clientBase + "?tab=documents");
+  await p.goto(clientBase + "?tab=compliance");
   fs.writeFileSync("/tmp/id-card.png", PNG);
-  await p.locator("select[name=kind]").selectOption("id");
-  await p.locator("input[type=file]").setInputFiles("/tmp/id-card.png");
+  await p.getByText("Or record a check you did yourself (free): in person or eID").click();
+  await p.getByLabel("Copy of the ID document (optional)").setInputFiles("/tmp/id-card.png");
   await submit(p, "Upload", "Uploaded.");
   await p.goto(clientBase);
   await openSection(p, "More about this file");

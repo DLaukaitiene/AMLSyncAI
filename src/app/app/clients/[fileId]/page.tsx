@@ -907,7 +907,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       <Card title="Secure link" id="documents" hide={!show("documents")}>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className={`grid gap-6 ${documents.length ? "lg:grid-cols-2" : ""}`}>
           <div className="space-y-3 text-sm">
             <div>
               <h3 className="sr-only">Secure link</h3>
