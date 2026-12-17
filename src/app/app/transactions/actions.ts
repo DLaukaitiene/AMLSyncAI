@@ -22,7 +22,7 @@ import { cleanReason, deleteTransactionByMistake } from "@/lib/server/mistake-de
 export async function logTransactionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const o = formToObject(fd);
-  const r = await withTenant(s.firm.id, (tx) => recordTransaction(tx, { firmId: s.firm.id, userId: s.user.id }, o, { deal: o.deal || "auto" }));
+  const r = await withTenant(s.firm.id, (tx) => recordTransaction(tx, { firmId: s.firm.id, userId: s.user.id }, o, { deal: fd.has("dealChoice") ? fd.getAll("deal").map(String).join(",") : (o.deal || "auto") }));
   revalidatePath("/app/transactions");
   revalidatePath("/app/deals");
   return r;

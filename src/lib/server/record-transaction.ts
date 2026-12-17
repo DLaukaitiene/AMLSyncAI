@@ -59,21 +59,34 @@ export async function recordTransaction(
 
   if (!(await tx.party.count({ where: { id: customerId } }))) return { error: "Choose the client.", fieldErrors: { customerId: ["Not found."] } };
 
+  // "Belongs with" [17 Dec 2026]: any mix of "auto" (a planned deal whose settings fit) and the client's own transactions.
+  const picks = opts.deal.split(",").map((x) => x.trim()).filter(Boolean);
+  const txIds = picks.filter((x) => x.startsWith("tx:")).map((x) => x.slice(3));
+  const dealPick = picks.find((x) => /^[0-9a-f-]{36}$/i.test(x));
   let dealId: string | null = null;
-  if (opts.deal === "auto") dealId = await matchDeal(tx, customerId, date);
-  else if (opts.deal.startsWith("tx:")) {
-    // "Same deal as" another transaction of this client: join its deal, or start one with both.
-    const other = await tx.transaction.findUnique({ where: { id: opts.deal.slice(3) }, select: { id: true, customerId: true, dealId: true } });
-    if (!other) return { error: "Choose the transaction again.", fieldErrors: { deal: ["Not found."] } };
-    if (other.customerId !== customerId) return { error: "Only transactions of the same client can be linked.", fieldErrors: { deal: ["Another client."] } };
-    dealId = other.dealId ?? (await tx.deal.create({ data: { firmId: ctx.firmId, clientId: customerId, createdBy: ctx.userId } })).id;
-    if (!other.dealId) await tx.transaction.update({ where: { id: other.id }, data: { dealId } });
-  } else if (opts.deal !== "none" && opts.deal) {
-    const d = await tx.deal.findUnique({ where: { id: opts.deal }, select: { id: true, clientId: true } });
+  let joinIds: string[] = [];
+  let autoLinked = false;
+  if (txIds.length) {
+    const others = await tx.transaction.findMany({ where: { id: { in: txIds } }, select: { id: true, customerId: true, dealId: true } });
+    if (others.length !== new Set(txIds).size) return { error: "Choose the transactions again.", fieldErrors: { deal: ["Not found."] } };
+    if (others.some((x) => x.customerId !== customerId)) return { error: "Only transactions of the same client can be linked.", fieldErrors: { deal: ["Another client."] } };
+    const deals = [...new Set(others.map((x) => x.dealId).filter((x): x is string => !!x))];
+    if (deals.length > 1) return { error: "Those transactions are already in different deals. Pick transactions from one deal.", fieldErrors: { deal: ["Different deals."] } };
+    dealId = deals[0] ?? null;
+    joinIds = others.filter((x) => !x.dealId).map((x) => x.id);
+  }
+  if (dealPick) {
+    const d = await tx.deal.findUnique({ where: { id: dealPick }, select: { id: true, clientId: true } });
     if (!d) return { error: "Choose the deal again.", fieldErrors: { deal: ["Not found."] } };
     if (d.clientId !== customerId) return { error: "This deal belongs to another client.", fieldErrors: { deal: ["Another client."] } };
+    if (dealId && dealId !== d.id) return { error: "Those transactions belong to another deal.", fieldErrors: { deal: ["Different deals."] } };
     dealId = d.id;
   }
+  if (picks.includes("auto")) {
+    const matched = await matchDeal(tx, customerId, date);
+    if (matched && !dealId) { dealId = matched; autoLinked = true; }
+  }
+  if (!dealId && joinIds.length) dealId = (await tx.deal.create({ data: { firmId: ctx.firmId, clientId: customerId, createdBy: ctx.userId } })).id;
 
   const { profile, version } = await currentProfile(tx, ctx.firmId);
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: ctx.firmId }, select: { sectors: true } });
@@ -125,13 +138,17 @@ export async function recordTransaction(
     }
   }
 
+  if (dealId && joinIds.length) {
+    await tx.transaction.updateMany({ where: { id: { in: joinIds } }, data: { dealId } });
+    for (const id of joinIds) await refreshFlags(tx, ctx, id);
+  }
   const flags = await applyTransactionFlags(tx, ctx, t.id);
   if (dealId) {
     // The other transactions of the deal now count this one too.
     for (const other of await tx.transaction.findMany({ where: { dealId, id: { not: t.id } }, select: { id: true } })) await refreshFlags(tx, ctx, other.id);
     const report = await checkDealThreshold(tx, ctx, dealId);
     if (report) messages.push(report);
-    if (opts.deal === "auto") messages.push("Linked to the client's transactions for this deal.");
+    messages.push(autoLinked ? "Linked to the client's transactions for this deal." : "Linked to the transactions you chose.");
   }
   if (flags.length) messages.push(`Needs review: ${flags.map((f) => f.message).join(" ")}`);
   return { message: messages.length ? messages.join(" ") : "Transaction recorded. No client checks, report or red flag needed." };

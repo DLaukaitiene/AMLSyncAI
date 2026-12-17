@@ -22,10 +22,6 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
   const [third, setThird] = useState(false);
   const mine = txs.filter((t) => t.clientId === client);
   const plans = planned.filter((d) => d.clientId === client);
-  const linkHint = !client ? "Choose the client first."
-    : plans.length
-      ? `Automatic: joins a planned deal when the date falls in its period (${plans.slice(0, 2).map((d) => `“${d.name}”, ${d.from} to ${d.to ?? "ongoing"}`).join("; ")}). Otherwise it stays on its own.`
-      : "Automatic: this client has no planned deal, so it stays on its own. To group it, pick the transaction it belongs with.";
   return (
     <>
       <Field label="Client" name="customerId">
@@ -66,17 +62,19 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="thirdPartyPayer" checked={third} onChange={(e) => setThird(e.target.checked)} /> {dir === "out" ? "Paid to someone other than the client" : "Paid by someone other than the client"}</label>
         {third && <Field label={dir === "out" ? "Who received it" : "Who paid"} name="counterpartyName" />}
       </div>
-      <Field label="Belongs with (optional)" name="deal" hint={linkHint}>
-        <select key={client} name="deal" className={sel} aria-label="Belongs with" defaultValue="auto" disabled={!client}>
-          <option value="auto">Automatic</option>
-          <option value="none">Nothing: keep it on its own</option>
-          {mine.length > 0 && (
-            <optgroup label="Same deal as">
-              {mine.map((t) => <option key={t.id} value={`tx:${t.id}`}>{t.date}{t.time ? ` ${t.time}` : ""} · {eur.format(t.amountEUR)} · {t.dealName || "not linked yet"}</option>)}
-            </optgroup>
-          )}
-        </select>
-      </Field>
+      <fieldset className="space-y-1 sm:col-span-2" data-testid="belongs-with">
+        <legend className="text-sm font-medium">Belongs with (optional)</legend>
+        <input type="hidden" name="dealChoice" value="1" />
+        {!client ? <p className="text-xs text-muted">Choose the client first.</p> : (
+          <div key={client} className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border p-2 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" name="deal" value="auto" defaultChecked /> Automatic <span className="text-xs text-muted">· assigned based on the deal&apos;s settings{plans.length ? ` (${plans.map((d) => d.name).slice(0, 2).join(", ")})` : ""}</span></label>
+            {mine.map((t) => (
+              <label key={t.id} className="flex items-center gap-2"><input type="checkbox" name="deal" value={`tx:${t.id}`} /> {t.date}{t.time ? ` ${t.time}` : ""} · {eur.format(t.amountEUR)} · {t.dealName || "not linked yet"}</label>
+            ))}
+            {mine.length === 0 && <p className="text-xs text-muted">This client has no other transactions yet.</p>}
+          </div>
+        )}
+      </fieldset>
       <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="occasional" /> One-off: no ongoing relationship with this client</label>
     </>
   );
