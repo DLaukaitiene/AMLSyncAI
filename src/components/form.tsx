@@ -53,6 +53,7 @@ export function ActionForm({
         {state?.error && (
           <p role="alert" className="col-span-full w-full basis-full rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
             {state.error}
+            {(state.data as { reportRef?: string } | undefined)?.reportRef && <ReportProblem refCode={(state.data as { reportRef: string }).reportRef} />}
           </p>
         )}
         {state?.message && (
@@ -364,4 +365,12 @@ export function SelectWithOther({
       {errors.map((e) => <p key={e} className="text-xs text-red-700 dark:text-red-300">{e}</p>)}
     </div>
   );
+}
+
+/** "Tell us about it" next to a failed action: opens a support request with the reference filled in. */
+export function ReportProblem({ refCode }: { refCode: string }) {
+  const inApp = typeof window !== "undefined" && window.location.pathname.startsWith("/app");
+  if (!inApp) return <span className="block pt-1 text-xs">If it keeps happening, write to contact@amlsync.com and quote {refCode}.</span>;
+  const href = `/app/support?subject=${encodeURIComponent(`Something went wrong (ref ${refCode})`)}&text=${encodeURIComponent(`Page: ${window.location.pathname}\nReference: ${refCode}\nWhat I was doing: `)}`;
+  return <> <a href={href} className="font-semibold underline">Tell us about it</a></>;
 }

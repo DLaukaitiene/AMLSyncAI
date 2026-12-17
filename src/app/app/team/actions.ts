@@ -8,7 +8,7 @@ import { adminDb } from "@/lib/server/db";
 import { withTenant } from "@/lib/server/db";
 import { audit, securityEvent } from "@/lib/server/audit";
 import { syncAppointmentTasks } from "@/lib/server/governance";
-import { formToObject, zodErrors } from "@/lib/server/form";
+import { formToObject, zodErrors, actionError } from "@/lib/server/form";
 import { EMAIL_FAILED, EmailDeliveryError } from "@/lib/server/email";
 import { ROLE_CHOICES } from "@/lib/auth/role-guide";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
@@ -75,7 +75,7 @@ export async function resetMfaAction(userId: string, fd?: FormData): Promise<Act
   try {
     await resetUserMfa(s.firm.id, s.user.id, userId);
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app/team");
   return { message: "Two-factor reset. The user sets it up again at the next sign-in." };
@@ -113,7 +113,7 @@ export async function changeRoleAction(userId: string, _: ActionState, fd: FormD
       await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "update", objectType: "User", objectId: userId, fields: ["roles", ...roles.map((r) => `role:${r}`)] });
     });
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app/team");
   return { message: "Role changed." };

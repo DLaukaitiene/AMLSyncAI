@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { adminDb, withTenant, type Tx } from "./db";
 import { decryptField, encryptField, randomToken, safeEqual, sha256 } from "./crypto";
-import { appUrl, sendEmail } from "./email";
+import { appUrl, sendEmail, notify } from "./email";
 import { audit, securityEvent } from "./audit";
 import { hit } from "./rate-limit";
 import { loadClientFile, persistRiskIfChanged, runScreening, upsertTask } from "./cdd";
@@ -320,7 +320,7 @@ export async function submitPortal(
     await upsertTask(tx, { firmId: link.firmId, kind: "portal-review", objectType: "CddFile", objectId: link.cddFileId, dueOn: toIsoDate(new Date()) });
     const staff = await tx.user.findUnique({ where: { id: link.createdById } });
     if (staff && !staff.deactivatedAt) {
-      await sendEmail(staff.email, "A client completed their information", `${party.displayName} submitted their information through the portal. Review the file:\n${appUrl(`/app/clients/${link.cddFileId}`)}`);
+      await notify(staff.email, "A client completed their information", `${party.displayName} submitted their information through the portal. Review the file:\n${appUrl(`/app/clients/${link.cddFileId}`)}`);
     }
   });
   (await cookies()).delete(COOKIE);

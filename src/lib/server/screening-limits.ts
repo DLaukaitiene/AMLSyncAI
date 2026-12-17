@@ -1,7 +1,7 @@
 import "server-only";
 import type { Tx } from "./db";
 import { securityEvent } from "./audit";
-import { sendEmail, appUrl } from "./email";
+import { sendEmail, notify, appUrl } from "./email";
 import { hit } from "./rate-limit";
 import { allowedNow, effectiveLimits, limitMessage, SCREEN_PACK_REF, unusualVolume, withPacks, type LimitKind } from "@/lib/security/screening-caps";
 import { OPS_ALERT_EMAIL } from "@/lib/billing/plans";
@@ -33,7 +33,7 @@ async function limitReached(firmId: string, firmName: string, kind: LimitKind, l
   if (kind === "minute") return;
   const day = new Date().toISOString().slice(0, 10);
   if (!(await hit(`screening-limit-alert:${firmId}:${kind}:${day}`, { limit: 1, windowSec: 86_400 }))) return;
-  await sendEmail(
+  await notify(
     OPS_ALERT_EMAIL,
     `AMLSync App: ${firmName} reached its ${kind === "day" ? "daily" : "monthly"} screening limit`,
     `${firmName} reached its screening limit.\n\nUsed today: ${used.today} of ${limits.perDay}\nUsed this month: ${used.thisMonth} of ${limits.perMonth}\nPer minute: ${limits.perMinute}\n\nThe firm can buy 30 more screenings for €10 itself, or ask for a higher limit.\nAdjust it in ${appUrl("/adminpage1&/billing")} (firm id ${firmId}).`,

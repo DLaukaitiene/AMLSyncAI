@@ -2,7 +2,7 @@ import "server-only";
 import { backofficeOwner } from "@/lib/backoffice/roles";
 import type { FeatureRequestStatus } from "@prisma/client";
 import { adminDb } from "./db";
-import { appUrl, sendEmail } from "./email";
+import { appUrl, notify } from "./email";
 import { securityEvent } from "./audit";
 import type { CurrentSession } from "./session";
 import { canSubmitFreeText } from "@/lib/security/pii-scan";
@@ -151,7 +151,7 @@ export async function setStatus(byEmail: string, id: string, status: FeatureRequ
   // Notify the requester and every voter.
   const users = await adminDb.user.findMany({ where: { id: { in: [r.userId, ...r.votes.map((v) => v.userId)] }, deactivatedAt: null }, select: { email: true } });
   for (const u of users) {
-    await sendEmail(u.email, `Feature request: ${STATUS_LABELS[status]}`, `"${r.title}" is now: ${STATUS_LABELS[status]}.${reason ? `\n\n${reason}` : ""}${releaseNoteUrl && status === "RELEASED" ? `\n\nRelease note: ${releaseNoteUrl}` : ""}\n\n${appUrl(`/app/feature-requests/${id}`)}`);
+    await notify(u.email, `Feature request: ${STATUS_LABELS[status]}`, `"${r.title}" is now: ${STATUS_LABELS[status]}.${reason ? `\n\n${reason}` : ""}${releaseNoteUrl && status === "RELEASED" ? `\n\nRelease note: ${releaseNoteUrl}` : ""}\n\n${appUrl(`/app/feature-requests/${id}`)}`);
   }
   return { ok: true, notified: users.length };
 }

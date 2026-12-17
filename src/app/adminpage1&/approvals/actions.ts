@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
 import { adminAction, isActionError } from "@/lib/server/backoffice/access";
@@ -13,7 +14,7 @@ export async function approveAction(id: string): Promise<ActionState> {
     return { message: `Approved: ${r}` };
   } catch (e) {
     revalidatePath("/adminpage1&/approvals");
-    return { error: (e as Error).message };
+    return actionError(e);
   }
 }
 
@@ -21,7 +22,7 @@ export async function rejectAction(id: string, _: ActionState, fd: FormData): Pr
   const a = await adminAction("approvals.decide", "/adminpage1&/approvals"); if (isActionError(a)) return a;
   const reason = String(fd.get("reason") ?? "").trim();
   if (!reason) return { error: "Give a reason." };
-  try { await rejectApproval(id, a.email, reason); } catch (e) { return { error: (e as Error).message }; }
+  try { await rejectApproval(id, a.email, reason); } catch (e) { return actionError(e); }
   revalidatePath("/adminpage1&/approvals");
   return { message: "Rejected." };
 }

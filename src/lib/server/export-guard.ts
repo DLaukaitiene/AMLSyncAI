@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { adminDb } from "./db";
 import { getSession, type CurrentSession } from "./session";
 import { securityEvent } from "./audit";
-import { sendEmail } from "./email";
+import { notify } from "./email";
 import { can } from "@/lib/auth/permissions";
 
 /**
@@ -34,7 +34,7 @@ export async function afterExport(s: CurrentSession, what: string) {
   await securityEvent({ firmId: s.firm.id, userId: s.user.id, kind: "bulk-export", details: { what } });
   const owners = await adminDb.user.findMany({ where: { firmId: s.firm.id, roles: { has: "OWNER" }, deactivatedAt: null } });
   for (const o of owners) {
-    await sendEmail(o.email, "AMLSync App: inspection evidence exported", `${s.user.name} exported ${what} at ${new Date().toISOString()}. If you didn't expect this, check the security log.`);
+    await notify(o.email, "AMLSync App: inspection evidence exported", `${s.user.name} exported ${what} at ${new Date().toISOString()}. If you didn't expect this, check the security log.`);
   }
 }
 

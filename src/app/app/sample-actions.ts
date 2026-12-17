@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
 import { requireUser } from "@/lib/server/session";
@@ -12,7 +13,7 @@ export async function loadSampleAction(): Promise<ActionState> {
     await withTenant(s.firm.id, (tx) => loadSampleData(tx, { firmId: s.firm.id, userId: s.user.id }), { timeoutMs: 60_000 });
     await adminDb.user.update({ where: { id: s.user.id }, data: { sampleHintHiddenAt: null } }); // show the "loaded" notice again
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app");
   revalidatePath("/app/settings/sample-data");

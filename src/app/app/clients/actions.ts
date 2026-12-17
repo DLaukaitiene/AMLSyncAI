@@ -8,7 +8,7 @@ import { requireUser, confirmFirst } from "@/lib/server/session";
 import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { encryptField } from "@/lib/server/crypto";
-import { formToObject, zodErrors } from "@/lib/server/form";
+import { formToObject, zodErrors, actionError } from "@/lib/server/form";
 import { acceptClient, closeIdentityTasks, endRelationship, reopenRefusedClient, loadClientFile, persistRiskIfChanged, runScreening } from "@/lib/server/cdd";
 import { currentProfile } from "@/lib/server/country-profile";
 import { displayName, legalEntitySchema, naturalPersonSchema } from "@/lib/cdd/party";
@@ -262,7 +262,7 @@ export async function addOwnerAction(fileId: string, _: ActionState, fd: FormDat
     await refresh(tx, s.firm.id, fileId);
    });
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath(`/app/clients/${fileId}`);
   return { message: "Added. Beneficial owners and screening were updated." };
@@ -652,7 +652,7 @@ export async function kybAddPersonAction(fileId: string, extractId: string, inde
     revalidatePath(`/app/clients/${fileId}`);
     return { message: `${name} added to the ownership structure and screened.` };
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
 }
 
@@ -671,7 +671,7 @@ export async function kybAddAllAction(fileId: string, extractId: string, fd?: Fo
     for (const i of idx) await addPersonFromRegister({ firmId: s.firm.id, userId: s.user.id }, fileId, extractId, i);
   } catch (e) {
     revalidatePath(`/app/clients/${fileId}`);
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath(`/app/clients/${fileId}`);
   return { message: `${idx.length} added to the ownership structure and screened.` };
@@ -731,7 +731,7 @@ export async function declareLookThroughAction(fileId: string, entityId: string,
       await refresh(tx, s.firm.id, fileId);
     });
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath(`/app/clients/${fileId}`);
   return { message: "Branch closed. The reason is recorded in the file." };

@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
 import { requireUser, confirmFirst } from "@/lib/server/session";
@@ -12,7 +13,7 @@ export async function supportDecisionAction(grantId: string, decision: "approved
   try {
     await decideSupportAccess(s.firm.id, s.user.id, grantId, decision);
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app/security");
   return { message: decision === "approved" ? "Access granted." : decision === "denied" ? "Request denied." : "Access revoked." };

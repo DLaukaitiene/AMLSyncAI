@@ -5,7 +5,7 @@ import type { Tx } from "./db";
 import { audit } from "./audit";
 import { currentProfile } from "./country-profile";
 import { encryptField } from "./crypto";
-import { appUrl, sendEmail } from "./email";
+import { appUrl, sendEmail, notify } from "./email";
 import { upsertTask, closeTasks } from "./cdd";
 import { annualReportDoc, type AnnualStats } from "@/lib/firm/annual-report";
 import { EU_CORE_VERSION } from "@/lib/rules/eu-core";
@@ -291,7 +291,7 @@ export async function submitWhistleblowing(tx: Tx, ctx: Ctx, text: string, anony
   await tx.auditEvent.create({ data: { firmId: ctx.firmId, userId: null, action: "create", objectType: "WhistleblowingReport", objectId: r.id, fields: [] } });
   // Only the person responsible for the channel is told; the email carries no content, only the link.
   const handlers = await tx.user.findMany({ where: { id: { in: await whistleblowingHandlers(tx, ctx.firmId) } } });
-  for (const h of handlers) await sendEmail(h.email, "A whistleblowing report was received", `A new whistleblowing report is waiting for you. Acknowledge it within 7 days:\n${appUrl("/app/firm/whistleblowing")}`);
+  for (const h of handlers) await notify(h.email, "A whistleblowing report was received", `A new whistleblowing report is waiting for you. Acknowledge it within 7 days:\n${appUrl("/app/firm/whistleblowing")}`);
 }
 
 export async function updateWhistleblowing(tx: Tx, ctx: Ctx, id: string, status: "acknowledged" | "closed") {

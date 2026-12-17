@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
 import { requireUser, confirmFirst } from "@/lib/server/session";
@@ -31,7 +32,7 @@ export async function appointAction(fn: "compliance-manager" | "compliance-offic
     revalidatePath("/app");
     return { message: "Appointed. Now inform your supervisor: use the Inform your supervisor button." };
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
 }
 
@@ -56,7 +57,7 @@ export async function inviteAndAppointAction(fn: "compliance-manager" | "complia
   try {
     await withTenant(s.firm.id, (tx) => appoint(tx, ctxOf(s), fn, { invited: { name: parsed.data.name, email: parsed.data.email } }, reason || "Change of appointment"));
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app/firm/governance");
   revalidatePath("/app");

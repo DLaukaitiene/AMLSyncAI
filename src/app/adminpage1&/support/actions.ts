@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/form";
 import { adminAction, isActionError } from "@/lib/server/backoffice/access";
@@ -10,7 +11,7 @@ export async function requestAccessAction(_: ActionState, fd: FormData): Promise
   try {
     await requestSupportAccess(a.email, String(fd.get("domain") ?? ""), String(fd.get("reason") ?? ""), Number(fd.get("hours") ?? 1));
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/adminpage1&/support");
   return { message: "Requested. The firm's Owner / Compliance Officer must approve it." };

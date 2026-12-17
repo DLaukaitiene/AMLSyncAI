@@ -1,5 +1,6 @@
 "use server";
 
+import { actionError } from "@/lib/server/form";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import type { ActionState } from "@/components/form";
@@ -66,7 +67,7 @@ export async function saveAppointmentsAction(_: ActionState, fd: FormData): Prom
     });
     if (!changed) return { error: "Nothing changed: these people already hold the roles." };
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidate();
   return { message: `Saved${invited.size ? ` and invitation sent to ${[...invited.keys()].join(", ")}` : ""}. Now inform your supervisor: use the Inform your supervisor button.` };

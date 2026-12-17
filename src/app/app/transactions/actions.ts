@@ -7,7 +7,7 @@ import { withTenant } from "@/lib/server/db";
 import { audit } from "@/lib/server/audit";
 import { can } from "@/lib/auth/permissions";
 import { raiseFromTransaction, reviewTransaction, type ReviewAction } from "@/lib/server/transactions";
-import { formToObject } from "@/lib/server/form";
+import { formToObject, actionError } from "@/lib/server/form";
 import { recordTransaction } from "@/lib/server/record-transaction";
 import { redirect } from "next/navigation";
 import { parseDealForm } from "@/lib/deals/form";
@@ -100,7 +100,7 @@ export async function reviewTransactionAction(id: string, _: ActionState, fd: Fo
     if (action !== "flag" && !can(s.user.roles, "approve.compliance")) return { error: "Only the Compliance Officer can mark a transaction as reviewed. You can ask them to look at it." };
     await withTenant(s.firm.id, async (tx) => { await reviewTransaction(tx, ctx, id, action as ReviewAction, note); await attachFiles(tx, ctx, id, files); });
   } catch (e) {
-    return { error: (e as Error).message };
+    return actionError(e);
   }
   revalidatePath("/app/transactions");
   return { message: action === "clear" ? "Marked as reviewed." : action === "investigate" ? "Marked as reported internally." : "Sent to the Compliance Officer for review." };
