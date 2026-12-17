@@ -12,7 +12,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
-  await p.getByRole("radio", { name: "Company or other organisation" }).check();
+  await p.getByRole("radio", { name: "Company or other organisation" }).check(); await p.locator("input[name=purpose]").fill("Annual accounts");
   await p.getByLabel("Legal name *").fill("Sandbox Holdings Ltd");
   await p.getByLabel("Registered office country").fill("United Kingdom");
   await p.getByRole("button", { name: "Create client" }).click();

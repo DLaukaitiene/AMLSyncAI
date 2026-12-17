@@ -15,7 +15,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   log("empty Transaction Monitoring page asks for a client first");
 
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Jonas"); await p.getByLabel("Surname *").fill("Pirkėjas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Jonas Pirkėjas" }).waitFor();

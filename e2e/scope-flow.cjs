@@ -9,7 +9,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Teisininkai ir Ko", email: "owner@teisininkai.lt", sector: "LEGAL" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "Yes, send the client a verification link" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await p.getByRole("radio", { name: "Yes, send the client a verification link" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns");
   await p.getByLabel("First names (all) *").fill("Petras");
   await p.getByLabel("Surname *").fill("Ginčas");
   await p.getByLabel("Email").fill("petras@example.lt");
@@ -44,7 +44,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   // Ownership tracing per branch
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
-  await p.getByRole("radio", { name: "Company or other organisation" }).check();
+  await p.getByRole("radio", { name: "Company or other organisation" }).check(); await p.locator("input[name=purpose]").fill("Annual accounts");
   await p.getByLabel("Legal name *").fill("Šakos UAB");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šakos UAB" }).waitFor();
@@ -81,7 +81,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   // AI drafting is on by default.
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
-  await p.getByRole("radio", { name: "Company or other organisation" }).check();
+  await p.getByRole("radio", { name: "Company or other organisation" }).check(); await p.locator("input[name=purpose]").fill("Annual accounts");
   await p.getByLabel("Legal name *").fill("Dokumentų UAB");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Dokumentų UAB" }).waitFor();

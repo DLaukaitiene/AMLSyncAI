@@ -82,7 +82,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           )}
           <Field label={kind === "NATURAL" ? "Email" : "Contact person's email"} name={n("email")} type="email" required hint="The secure link is sent here." />
           {kind === "NATURAL" && <Field label="Phone" name={n("phone")} />}
-          {chooser && <Field label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
+          {chooser && <Field required label={kind === "NATURAL" ? "Purpose and intended nature of the relationship" : "Nature of relationship"} name="purpose" hint={kind === "NATURAL" ? "What you will do for the client, e.g. personal income tax returns." : "What you will do for the client, e.g. annual accounts and tax returns."} />}
         </div>
       ) : kind === "NATURAL" ? (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -100,7 +100,26 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
               <Field label="Phone" name={n("phone")} />
             </>
           )}
-          {chooser && <Field label="Purpose and intended nature of the relationship" name="purpose" hint="e.g. personal income tax returns." />}
+          {chooser && <Field required label="Purpose and intended nature of the relationship" name="purpose" hint="e.g. personal income tax returns." />}
+          {chooser && (
+            <fieldset className="space-y-2 rounded-xl border border-border p-3 sm:col-span-2" data-testid="id-checked">
+              <legend className="px-1 text-sm font-semibold">How you checked their identity</legend>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Checked" name="idMethod" required>
+                  <select name="idMethod" defaultValue="IN_PERSON" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Checked">
+                    <option value="IN_PERSON">In person, ID document seen</option>
+                    <option value="EID">With national eID</option>
+                  </select>
+                </Field>
+                <Field label="ID document" name="idDocType" required>
+                  <select name="idDocType" defaultValue="ID card" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="ID document">
+                    <option>ID card</option><option>Passport</option><option>Residence permit</option>
+                  </select>
+                </Field>
+                <Field label="Document number" name="idDocNumber" required autoComplete="off" />
+              </div>
+            </fieldset>
+          )}
           {!compact && <Field label="Occupation" name={n("occupation")} />}
         </div>
       ) : (
@@ -119,7 +138,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           )}
           {chooser && <Field label="Tax ID" name="taxId" hint="Company tax or VAT number. Stored encrypted." autoComplete="off" />}
           {!compact && <Field label="Nature of business" name={n("natureOfBusiness")} hint="What the company does, e.g. wholesale of building materials, software development, property rental." />}
-          {chooser && <Field label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
+          {chooser && <Field required label="Nature of relationship" name="purpose" hint="Purpose and intended nature of the relationship, e.g. annual accounts and tax returns for a trading company." />}
         </div>
       )}
       {answered && <RiskFlagsSection kind={kind} n={n} groups={compact ? ["ownership"] : undefined} />}

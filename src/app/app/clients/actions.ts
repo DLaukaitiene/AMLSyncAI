@@ -72,7 +72,14 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
   const { kind, parsed } = readParty(fd);
   if (!parsed.success) return zodErrors(parsed.error);
   const purpose = String(fd.get("purpose") ?? "").trim();
+  if (!purpose) return { error: "Describe the purpose of the relationship.", fieldErrors: { purpose: ["Required."] } };
   const nationalId = String(fd.get("nationalId") ?? "").trim();
+  // "I'll fill in the details myself" for a person means you checked their ID: record it now [17 Dec 2026].
+  const idMethod = fd.get("idMethod") === "EID" ? "EID" : "IN_PERSON";
+  const idDocType = String(fd.get("idDocType") ?? "").trim();
+  const idDocNumber = String(fd.get("idDocNumber") ?? "").trim();
+  const recordId = fd.get("viaLink") === "no" && kind === "NATURAL";
+  if (recordId && !idDocNumber) return { error: "Enter the ID document number you checked.", fieldErrors: { idDocNumber: ["Required."] } };
   const taxId = String(fd.get("taxId") ?? "").trim();
   const viaLink = fd.get("viaLink");
   if (viaLink !== "yes" && viaLink !== "no") return { error: "Answer the first question: is client identity verification needed?" };
@@ -92,7 +99,7 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
       data: {
         firmId: s.firm.id, kind, displayName: displayName(kind, parsed.data), details: parsed.data as Prisma.InputJsonValue,
         bearerShares: kind === "LEGAL" && "bearerShares" in parsed.data ? parsed.data.bearerShares : false,
-        nationalIdEnc: nationalId ? encryptField(s.firm.id, nationalId) : null,
+        nationalIdEnc: nationalId ? encryptField(s.firm.id, nationalId) : recordId && idDocNumber ? encryptField(s.firm.id, idDocNumber) : null,
         taxIdEnc: taxId ? encryptField(s.firm.id, taxId) : null,
       },
     });
@@ -101,6 +108,15 @@ export async function createClientAction(_: ActionState, fd: FormData): Promise<
       data: { firmId: s.firm.id, partyId: party.id, role: "CLIENT", purpose: purpose || null },
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "Party", objectId: party.id, fields: Object.keys(parsed.data) });
+    if (recordId) {
+      const v = await tx.identityVerification.create({
+        data: {
+          firmId: s.firm.id, partyId: party.id, method: idMethod, providerRef: idDocType || null,
+          fallbackReason: idMethod === "EID" ? null : "Met in person: ID document seen", details: { documentType: idDocType }, verifiedAt: new Date(),
+        },
+      });
+      await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "IdentityVerification", objectId: v.id, fields: ["method"] });
+    }
     await runScreening(tx, s.firm.id, [party.id]);
     // Register mismatch ticked: open the Art. 24 discrepancy case now so the 14-day deadline starts.
     if (parsed.data.riskFlags.includes("bo-register-mismatch")) {

@@ -28,7 +28,7 @@ const { BASE, log, signupFirm, submit, lastMail, totp } = require("./helpers.cjs
 
   // A client (the buyer)
   await q.goto(BASE + "/app/clients/new");
-  await q.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await q.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await q.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await q.getByRole("radio", { name: "Individual or sole trader" }).check(); await q.locator("input[name=purpose]").fill("Tax returns"); await q.locator("input[name=idDocNumber]").fill("AB1234567");
   await q.getByLabel("First names (all) *").fill("Marius"); await q.getByLabel("Surname *").fill("Pirkėjas");
   await q.getByRole("button", { name: "Create client" }).click();
   await q.getByRole("heading", { name: "Marius Pirkėjas" }).waitFor();

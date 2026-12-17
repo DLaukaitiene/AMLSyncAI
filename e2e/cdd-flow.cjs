@@ -14,7 +14,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
   await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check();
-  await p.getByRole("radio", { name: "Company or other organisation" }).check();
+  await p.getByRole("radio", { name: "Company or other organisation" }).check(); await p.locator("input[name=purpose]").fill("Annual accounts");
   await p.getByLabel("Legal name *").fill("Baltic Trade UAB");
   await p.getByLabel("Registration number").fill("304000000");
   await p.getByLabel("Registered office country").fill("LT");
@@ -85,7 +85,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
 
   // ---------------- PEP natural person → EDD ----------------
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Petras");
   await p.getByLabel("Surname *").fill("Politikas");
   await p.getByLabel("Nationalities").fill("LT");
@@ -121,7 +121,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
 
   // Refuse with suspicion → retention clock + tipping-off warning
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await p.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns"); await p.locator("input[name=idDocNumber]").fill("AB1234567");
   await p.getByLabel("First names (all) *").fill("Nora");
   await p.getByLabel("Surname *").fill("Nobody");
   await p.getByRole("button", { name: "Create client" }).click();
@@ -159,7 +159,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   const { p: q } = await signupFirm(b, { code: process.env.CODE2, company: "Auksas UAB", email: "owner@auksas.lt", sector: "HVG_TRADER" });
   q.on("pageerror", (e) => errors.push(e.message));
   await q.goto(BASE + "/app/clients/new");
-  await q.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await q.getByRole("radio", { name: "Individual or sole trader" }).check();
+  await q.getByRole("radio", { name: "No, I'll fill in the details myself" }).check(); await q.getByRole("radio", { name: "Individual or sole trader" }).check(); await q.locator("input[name=purpose]").fill("Tax returns"); await q.locator("input[name=idDocNumber]").fill("AB1234567");
   await q.getByLabel("First names (all) *").fill("Jonas"); await q.getByLabel("Surname *").fill("Pirkėjas");
   await q.getByRole("button", { name: "Create client" }).click();
   await q.getByRole("heading", { name: "Jonas Pirkėjas" }).waitFor();
