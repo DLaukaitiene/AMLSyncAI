@@ -113,7 +113,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             const others = t.dealId ? (data.unreported.get(t.dealId) ?? []).filter((x) => x !== t.id).length : 0;
             const flagList = <ul className="space-y-1" data-testid="flags">{flags.map((f, i) => <li key={i} className={SEV_TONE[f.severity] ?? ""}><span className="font-semibold">{f.rule}</span> · {f.severity} · {f.message}</li>)}</ul>;
             return (
-              <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "investigated" ? "border-2 border-red-500 dark:border-red-500" : t.monitorStatus === "flagged" ? "border-red-300 dark:border-red-800" : t.monitorStatus === "pending" && flags.length ? "border-amber-300 dark:border-amber-800" : "border-border"}`} data-testid="transaction">
+              <li key={t.id} className={`rounded-2xl border p-4 text-sm ${t.monitorStatus === "investigated" ? "border-2 border-red-500 dark:border-red-500" : "border-border"}`} data-testid="transaction">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <p>
@@ -161,9 +161,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   </ul>
                 )}
                 {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
-                {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className={data.openCaseIds.has(t.caseId) ? "mt-2 inline-flex rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-700" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Open the report</Link>}
+                {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className={data.openCaseIds.has(t.caseId) ? "mt-2 inline-flex rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-brand-ink hover:brightness-105" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Open the report</Link>}
                 {edit && t.monitorStatus !== "investigated" && !focus && (
-                  <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className={t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && flags.length > 0) ? "mt-2 inline-flex rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-700" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Review</Link>
+                  <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className={t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && flags.length > 0) ? "mt-2 inline-flex rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-brand-ink hover:brightness-105" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Review</Link>
                 )}
                 {edit && t.monitorStatus !== "investigated" && focus === t.id && (
                   <div className="mt-3">
