@@ -25,10 +25,10 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await tab(p, "directors");
 
   const addOwner = async ({ of, kind, pct, first, last, name, dob, control }) => {
-    await p.getByText("Add a shareholder or controller").click();
-    const f = p.locator("details", { hasText: "Add a shareholder or controller" });
+    await p.getByText("Add a director, shareholder or controller").click();
+    const f = p.locator("details", { hasText: "Add a director, shareholder or controller" });
     await f.locator("select[name=ownedId]").selectOption({ label: of });
-    if (control) { await f.locator("select[name=linkType]").selectOption("CONTROL"); await f.getByLabel("How control is exercised (for control)").fill(control); }
+    if (control) { await f.locator("select[name=linkType]").selectOption("CONTROL"); await f.getByLabel("Position, or how they control it").fill(control); }
     else await f.getByLabel("% held").fill(String(pct));
     if (kind === "LEGAL") { await f.getByLabel("Company / legal entity").check(); await f.getByLabel("Legal name *").fill(name); }
     else { await f.getByLabel("First names (all) *").fill(first); await f.getByLabel("Surname *").fill(last); if (dob) await f.getByLabel("Date of birth").fill(dob); }

@@ -50,8 +50,8 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Šakos UAB" }).waitFor();
   await tab(p, "directors");
   const addOwner = async (fill) => {
-    await p.getByText("Add a shareholder or controller").click();
-    const f = p.locator("details", { hasText: "Add a shareholder or controller" });
+    await p.getByText("Add a director, shareholder or controller").click();
+    const f = p.locator("details", { hasText: "Add a director, shareholder or controller" });
     await fill(f);
     await f.getByRole("button", { name: "Add", exact: true }).click();
     await p.getByText("Added. Beneficial owners and screening were updated.").first().waitFor();

@@ -69,6 +69,19 @@ function Card({ title, children, id, hide, className = "" }: { title: string; ch
   );
 }
 
+/** Attach a file right where it's needed (ID copy, register extract, shareholder register) [17 Dec 2026]. */
+function AttachFile({ fileId, kind, label }: { fileId: string; kind: string; label: string }) {
+  return (
+    <ActionForm action={staffUploadAction.bind(null, fileId)} className="flex flex-wrap items-end gap-3">
+      <input type="hidden" name="kind" value={kind} />
+      <Field label={label} name="file">
+        <input type="file" name="file" aria-label={label} accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" className="text-sm" />
+      </Field>
+      <Submit variant="secondary">Upload</Submit>
+    </ActionForm>
+  );
+}
+
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 const area = "w-full rounded border border-border bg-transparent px-3 py-2 text-sm";
 
@@ -297,15 +310,17 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const has = (id: string) => items.some((i) => i.id === id);
         const toCheck = cf.checks.filter((c) => !c.done && c.partyId !== cf.party.id).length;
         const tiles = [
-          { href: "#client-data", tone: has("identification") ? amber : green, head: has("identification") ? "Details missing" : "Details complete", sub: has("identification") ? "Add what's missing" : cf.party.kind === "NATURAL" ? "Name, address, ID number" : "Company name, number, address" },
-          { href: "#client-data", tone: has("purpose") ? amber : green, head: has("purpose") ? "Purpose not recorded" : "Purpose recorded", sub: "What the client wants from you" },
+          (() => {
+            const missing = [has("identification") && "details", has("purpose") && "purpose"].filter(Boolean) as string[];
+            return { href: "#client-data", tone: missing.length ? amber : green, head: `${cf.party.kind === "NATURAL" ? "Client" : "Company"} details ${missing.length ? "incomplete" : "recorded"}`, sub: missing.length ? `Missing: ${missing.join(" and ")}` : "Details and purpose" };
+          })(),
           ...(cf.party.kind !== "NATURAL" ? [
             { href: "#ownership", tone: has("beneficial-owners") ? amber : green, head: has("beneficial-owners") ? "Owners missing" : "Owners recorded", sub: "Who owns or controls it" },
             { href: "#checks", tone: toCheck ? amber : green, head: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} to check` : "Everyone checked", sub: "Directors and owners" },
           ] : []),
         ];
         return (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="details-summary">
+          <div className={`grid gap-3 sm:grid-cols-2 ${tiles.length > 2 ? "lg:grid-cols-3" : ""}`} data-testid="details-summary">
             {tiles.map((t) => <a key={t.head} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
           </div>
         );
@@ -440,6 +455,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
                 <summary className="cursor-pointer text-sm font-medium">Or record a check you did yourself (free): in person or eID</summary>
                 <div className="mt-3">
+              <div className="mb-3"><AttachFile fileId={fileId} kind="id" label="Copy of the ID document (optional)" /></div>
               <ActionForm action={recordVerificationAction.bind(null, fileId)}>
                 <Field label="Method" name="method" required>
                   <select name="method" className={sel} aria-label="Method" defaultValue="IN_PERSON">
@@ -524,7 +540,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <details className="rounded border border-border p-3" data-testid="ai-ownership">
                 <summary className="cursor-pointer text-sm font-medium">Draft the owners from a document (AI)</summary>
                 <div className="mt-3 space-y-2 text-sm">
-                  <div className="flex items-start gap-2 text-muted"><p>Upload the shareholder register or trust deed under Documents first.</p><Help>The AI reads the document and lists the owners and controllers it names; you then check each one and add it. Nothing is added automatically.</Help></div>
+                  <AttachFile fileId={fileId} kind="shareholder-register" label="Shareholder register or trust deed" />
+                  <div className="flex items-start gap-2 text-muted"><p>Then choose it below.</p><Help>The AI reads the document and lists the owners and controllers it names; you then check each one and add it. Nothing is added automatically.</Help></div>
                   {documents.filter((doc) => ["application/pdf", "image/png", "image/jpeg"].includes(doc.mimeType) && doc.malwareScan !== "quarantined").length ? (
                     <ActionForm action={aiOwnershipDraftAction.bind(null, fileId)}>
                       <Field label="Document" name="documentId" required>
@@ -534,7 +551,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                       </Field>
                       <Submit variant="secondary">Draft the owners</Submit>
                     </ActionForm>
-                  ) : <p>No PDF or image documents yet. <Link className="underline" href={`/app/clients/${fileId}?tab=compliance#documents`}>Upload one</Link>.</p>}
+                  ) : null}
                 </div>
               </details>
             )}
@@ -561,6 +578,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
                 <summary className="cursor-pointer text-sm font-medium">Or check the register yourself (free) and record it</summary>
                 <div className="mt-3">
+              <div className="mb-3"><AttachFile fileId={fileId} kind="company-extract" label="The register extract (optional)" /></div>
               <ActionForm action={recordExtractAction.bind(null, fileId)}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Register" name="register" defaultValue={cf.profile.boRegister?.name ?? ""} hint="Business or BO register" />
@@ -738,7 +756,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
           {edit && (
             <details className="rounded border border-border p-3">
-              <summary className="cursor-pointer text-sm font-medium">Add a shareholder or controller</summary>
+              <summary className="cursor-pointer text-sm font-medium">Add a director, shareholder or controller</summary>
               <ActionForm action={addOwnerAction.bind(null, fileId)} className="mt-3 space-y-4">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Field label="Of entity" name="ownedId">
@@ -748,13 +766,14 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   </Field>
                   <Field label="Link" name="linkType">
                     <select name="linkType" className={sel} aria-label="Link">
-                      <option value="SHAREHOLDING">Shareholding</option>
-                      <option value="CONTROL">Control by other means</option>
+                      <option value="SHAREHOLDING">Shareholder</option>
+                      <option value="DIRECTOR">Director or board member</option>
+                      <option value="CONTROL">Controls it by other means</option>
                     </select>
                   </Field>
-                  <Field label="% held" name="pct" type="number" inputMode="decimal" />
+                  <Field label="% held (shareholders)" name="pct" type="number" inputMode="decimal" />
                 </div>
-                <Field label="How control is exercised (for control)" name="controlDescription" />
+                <Field label="Position, or how they control it" name="controlDescription" hint="e.g. CEO, board member, appoints the board" />
                 <PartyFields prefix="owner." compact />
                 <Submit variant="secondary">Add</Submit>
               </ActionForm>
@@ -887,11 +906,11 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </Card>
       )}
 
-      <Card title="Secure link and documents" id="documents" hide={!show("documents")}>
+      <Card title="Secure link" id="documents" hide={!show("documents")}>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3 text-sm">
             <div>
-              <h3 className="font-semibold">Secure link: an online form for the client</h3>
+              <h3 className="sr-only">Secure link</h3>
               <p className="text-muted">We email the client a private link. There they fill in their details, upload their documents and check their ID themselves. What they send appears in this file.</p>
             </div>
             {links.length > 0 && (() => {
@@ -916,11 +935,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </ActionForm>
             )}
           </div>
-          <div className="space-y-3 text-sm">
-            <div>
-              <h3 className="font-semibold">Documents</h3>
-              <p className="text-muted">Files kept for this client: sent by the client through the form or uploaded by you.</p>
-            </div>
+          {documents.length > 0 && (
+          <div className="space-y-2 text-sm">
+            <h3 className="font-semibold">Files</h3>
             {documents.length ? (
               <ul>
                 {documents.map((doc) => (
@@ -935,23 +952,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-muted">No documents yet.</p>
-            )}
-            {edit && (
-              <ActionForm action={staffUploadAction.bind(null, fileId)}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Kind of document" name="kind">
-                    <select name="kind" className={sel} aria-label="Kind of document">{Object.entries(DOCUMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                  </Field>
-                  <Field label="File" name="file">
-                    <input type="file" name="file" aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" className="text-sm" />
-                  </Field>
-                </div>
-                <Submit variant="secondary">Upload</Submit>
-              </ActionForm>
-            )}
+            ) : null}
           </div>
+          )}
         </div>
         {can(r, "approve.compliance") && (
           <details className="mt-4 rounded border border-border p-3" data-testid="share-file">

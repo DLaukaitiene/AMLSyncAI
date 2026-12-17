@@ -231,7 +231,8 @@ export async function recordExtractAction(fileId: string, _: ActionState, fd: Fo
 export async function addOwnerAction(fileId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const s = await requireUser("client.edit");
   const ownedId = String(fd.get("ownedId"));
-  const linkType = fd.get("linkType") === "CONTROL" ? "CONTROL" : "SHAREHOLDING";
+  const lt = fd.get("linkType");
+  const linkType = lt === "CONTROL" ? "CONTROL" : lt === "DIRECTOR" ? "DIRECTOR" : "SHAREHOLDING";
   const pctRaw = String(fd.get("pct") ?? "").trim();
   const pct = pctRaw === "" ? null : Number(pctRaw);
   if (linkType === "SHAREHOLDING" && (pct === null || !(pct > 0 && pct <= 100))) {
@@ -244,6 +245,7 @@ export async function addOwnerAction(fileId: string, _: ActionState, fd: FormDat
   const { kind, parsed } = readParty(fd, "owner.");
   if (!parsed.success) return zodErrors(parsed.error);
   if (linkType === "CONTROL" && kind !== "NATURAL") return { error: "Control by other means is held by a natural person." };
+  if (linkType === "DIRECTOR" && kind !== "NATURAL") return { error: "A director is a person." };
 
   try {
    await withTenant(s.firm.id, async (tx) => {
@@ -255,7 +257,7 @@ export async function addOwnerAction(fileId: string, _: ActionState, fd: FormDat
       data: { firmId: s.firm.id, kind, displayName: displayName(kind, parsed.data), details: parsed.data as Prisma.InputJsonValue, bearerShares: kind === "LEGAL" && "bearerShares" in parsed.data ? parsed.data.bearerShares : false },
     });
     const link = await tx.ownershipLink.create({
-      data: { firmId: s.firm.id, ownerId: owner.id, ownedId, type: linkType, pct, controlDescription: controlDescription || null, source: "DECLARATION" },
+      data: { firmId: s.firm.id, ownerId: owner.id, ownedId, type: linkType, pct: linkType === "DIRECTOR" ? null : pct, controlDescription: controlDescription || null, source: "DECLARATION" },
     });
     await audit(tx, { firmId: s.firm.id, userId: s.user.id, action: "create", objectType: "OwnershipLink", objectId: link.id, fields: ["type", "pct"] });
     await runScreening(tx, s.firm.id, [owner.id]);
@@ -265,7 +267,7 @@ export async function addOwnerAction(fileId: string, _: ActionState, fd: FormDat
     return actionError(e);
   }
   revalidatePath(`/app/clients/${fileId}`);
-  return { message: "Added. Beneficial owners and screening were updated." };
+  return { message: linkType === "DIRECTOR" ? "Director added and screened." : "Added. Beneficial owners and screening were updated." };
 }
 
 export async function removeLinkAction(fileId: string, linkId: string): Promise<ActionState> {
