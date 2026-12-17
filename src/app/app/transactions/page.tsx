@@ -98,7 +98,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     const firmSectors = (await tx.firm.findUniqueOrThrow({ where: { id: s.firm.id }, select: { sectors: true } })).sectors;
     const docIds = all.flatMap((t) => t.attachments);
     const docs = new Map((docIds.length ? await tx.document.findMany({ where: { id: { in: docIds } }, select: { id: true, fileName: true, malwareScan: true } }) : []).map((d) => [d.id, d]));
-    return { reportedDeals, unreported, firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, linkable, planned, positions, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
+    return { openCaseIds: openCases, reportedDeals, unreported, firm, linked, linkedClient: linked ? (await tx.party.findUnique({ where: { id: linked.clientId }, select: { displayName: true } }))?.displayName ?? "Client" : null, goods: firmSectors.includes("HVG_TRADER"), docs, all, sums, counts, names, clients, linkable, planned, positions, files: await clientFileForParties(tx, all.map((t) => t.customerId)) };
   });
   const qs = (st: string) => `/app/transactions?${new URLSearchParams({ ...(st !== "all" ? { status: st } : {}), ...(q ? { q } : {}), ...(sp.client ? { client: sp.client } : {}), ...(rule ? { rule } : {}), ...(severity ? { severity } : {}) })}`;
   const manage = can(r, "approve.compliance");
@@ -158,9 +158,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   </ul>
                 )}
                 {t.reviewNote && t.monitorStatus !== "investigated" && <p className="mt-2 whitespace-pre-line text-xs text-muted">{t.reviewNote}</p>}
-                {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Open the report</Link>}
+                {t.caseId && can(r, "case.view") && <Link href={`/app/cases/${t.caseId}`} className={data.openCaseIds.has(t.caseId) ? "mt-2 inline-flex rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-700" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Open the report</Link>}
                 {edit && t.monitorStatus !== "investigated" && !focus && (
-                  <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className="mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10">Review</Link>
+                  <Link href={`${qs(status)}${qs(status).endsWith("?") ? "" : "&"}review=${t.id}`} className={t.monitorStatus === "flagged" || (t.monitorStatus === "pending" && flags.length > 0) ? "mt-2 inline-flex rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-700" : "mt-2 inline-flex rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/10"}>Review</Link>
                 )}
                 {edit && t.monitorStatus !== "investigated" && focus === t.id && (
                   <div className="mt-3">
