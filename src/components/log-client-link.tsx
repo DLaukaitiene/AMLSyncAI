@@ -54,9 +54,9 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
       </div>
       {currency !== "EUR" && <Field label={`Exchange rate: euros for 1 ${currency}`} name="fxRate" inputMode="decimal" hint="From the bank statement, e.g. 0.92" />}
       <SelectWithOther label="Method" name="method" defaultValue="bank-transfer" otherValue="other" options={[["bank-transfer", "Bank transfer"], ["cash", "Cash"], ["card", "Card"], ["crypto", "Crypto-assets"]]} />
-      <Field label="IBAN" name="iban" hint={dir === "out" ? "Optional: the account it was paid to. We take the country from it." : "Optional: the account it came from. We take the country from it."} />
+      <Field label="IBAN" name="iban" />
       <div className="sm:col-span-2">
-        <Field label="Reference or description" name="description" hint="The bank reference or invoice number, or what it is for, e.g. deposit for the flat at 12 Main Street." />
+        <Field label="Bank reference / description" name="description" required />
       </div>
       <div className="space-y-2 sm:col-span-2">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="thirdPartyPayer" checked={third} onChange={(e) => setThird(e.target.checked)} /> {dir === "out" ? "Paid to someone other than the client" : "Paid by someone other than the client"}</label>
@@ -67,7 +67,7 @@ export function LogTransactionFields({ clients, txs, planned, defaultClient, tod
         <input type="hidden" name="dealChoice" value="1" />
         {!client ? <p className="text-xs text-muted">Choose the client first.</p> : (
           <div key={client} className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border p-2 text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" name="deal" value="auto" defaultChecked /> Automatic <span className="text-xs text-muted">· assigned based on the deal&apos;s settings{plans.length ? ` (${plans.map((d) => d.name).slice(0, 2).join(", ")})` : ""}</span></label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="deal" value="auto" defaultChecked /> Automatic <span className="text-xs text-muted">: assigned based on the deal&apos;s parameters{plans.length ? ` (${plans.map((d) => d.name).slice(0, 2).join(", ")})` : ""}</span></label>
             {mine.map((t) => (
               <label key={t.id} className="flex items-center gap-2"><input type="checkbox" name="deal" value={`tx:${t.id}`} /> {t.date}{t.time ? ` ${t.time}` : ""} · {eur.format(t.amountEUR)} · {t.dealName || "not linked yet"}</label>
             ))}

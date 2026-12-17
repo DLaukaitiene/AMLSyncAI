@@ -26,7 +26,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
     const box = p.getByTestId("log-dialog");
     if (!(await box.count())) await p.getByRole("link", { name: "Log Transaction" }).click();
     await box.locator("select[name=customerId]").selectOption({ label: "Jonas Pirkėjas" });
-    await box.getByLabel("Funds received from the client").check(); await box.getByLabel("Reference or description").fill("INV-1");
+    await box.getByLabel("Funds received from the client").check(); await box.getByLabel("Bank reference / description").fill("INV-1");
     await box.getByLabel("Amount", { exact: true }).fill(String(amount));
     await box.locator("select[name=method]").selectOption(method);
     await extra(box);
@@ -36,7 +36,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   await p.getByText(/Transaction for a client whose KYC isn't complete/).first().waitFor();
   log("R9: a transaction for a client whose due diligence isn't complete is flagged");
   // 2) Cash above the €3,000 default threshold → R1
-  await logTx(4000, "cash", async (box) => { await box.getByLabel("Reference or description").fill("Reservation fee paid in cash"); });
+  await logTx(4000, "cash", async (box) => { await box.getByLabel("Bank reference / description").fill("Reservation fee paid in cash"); });
   await p.getByText(/Cash of €4,000: identify and verify the customer/).first().waitFor();
   // Validation shared with the import: another currency needs an exchange rate
   {
