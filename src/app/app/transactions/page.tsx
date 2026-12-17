@@ -191,7 +191,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       <details className="mt-3 text-sm" data-testid="delete-transaction">
                         <summary className="cursor-pointer text-muted underline">Recorded this transaction by mistake?</summary>
                         <ActionForm action={deleteTransactionByMistakeAction.bind(null, t.id)} className="mt-2 space-y-2 rounded-xl border border-red-300 p-3">
-                          <Field label="Reason" name="reason" required hint="e.g. duplicate, or wrong client" />
+                          <Field label="Reason" name="reason" required />
                           <Submit variant="danger">Delete transaction</Submit>
                         </ActionForm>
                       </details>
