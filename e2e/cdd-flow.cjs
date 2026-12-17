@@ -57,7 +57,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByRole("link", { name: "Accept client", exact: true }).click(); await p.getByRole("button", { name: "Accept client", exact: true }).click();
   await p.getByText(/Can't accept yet/).first().waitFor();
   log("accept refused while screening match and register extract are open");
-  if (!(await p.getByText(/Checks still needed in the structure: .*Carl Minority/).count())) throw new Error("✘ gate missing people checks");
+  if (!(await p.getByText(/check these people:[\s\S]*Carl Minority/).count())) throw new Error("✘ gate missing people checks");
   await tab(p, "directors");
   const checks = p.getByTestId("checks-per-person");
   const row = (n) => checks.locator("li", { hasText: n });

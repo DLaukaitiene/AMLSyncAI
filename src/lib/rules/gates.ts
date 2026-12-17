@@ -58,7 +58,7 @@ export interface CddFileState {
   /** Client identified: person = name + date of birth or nationality; entity = name + registration number. */
   clientIdentified?: boolean;
   /** Other people/entities in the structure whose required check (by role) is not done yet. */
-  missingChecks?: { name: string; label: string }[];
+  missingChecks?: { name: string; label: string; level?: string }[];
   /** EU sectoral sanctions that prohibit the service or sale (e.g. Reg. 833/2014 Art. 5n). */
   sectoralBans?: { regulation: string; explanation: string }[];
 }
@@ -80,7 +80,15 @@ export function openCddItems(f: CddFileState): GateItem[] {
   if (f.trueSanctionsMatch) items.push({ id: "sanctions", message: "True sanctions match: freeze and notify the sanctions authority.", article: "Art. 20(1)(d); Reg. 269/2014", absolute: true });
   if (!f.identityVerified && !f.sddDelayedVerification) items.push({ id: "identity", message: "Verify the identity of this party.", article: "Art. 22–23" });
   if (f.missingChecks?.length) {
-    items.push({ id: "people-checks", message: `Checks still needed in the structure: ${f.missingChecks.map((m) => `${m.name} (${m.label.toLowerCase()})`).join("; ")}.`, article: "Art. 20(1)(b), 22, 58" });
+    // One line per person, saying what to do for each [17 Dec 2026].
+    const todo: Record<string, string> = {
+      full: "verify their identity (eID, ID document or in person)",
+      register: "add a company register extract",
+      reasonable: "confirm who they are with a register extract, a document or an ID check",
+      identify: "record their name, date of birth and nationality",
+      "screen-only": "screen them",
+    };
+    items.push({ id: "people-checks", message: `Before you accept the client, check these people:\n${f.missingChecks.map((m) => `• ${m.name}: ${(m.level && todo[m.level]) || m.label.toLowerCase()}`).join("\n")}`, article: "Art. 20(1)(b), 22, 58" });
   }
   if (f.boResolved === false) items.push({ id: "beneficial-owners", message: "Identify the beneficial owners or record the senior managing officials.", article: "Art. 20(1)(b), 22(2)" });
   if (!f.purposeRecorded) items.push({ id: "purpose", message: "Record the purpose and intended nature of the relationship.", article: "Art. 25" });

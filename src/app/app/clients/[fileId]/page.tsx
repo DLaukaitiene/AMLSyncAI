@@ -329,7 +329,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               <ul className="grid gap-3 sm:grid-cols-2">
                 {todo.map((t) => (
                   <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.waiting ? "border-accent bg-accent/10" : t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
-                    <p>{t.text}</p>
+                    <p className="whitespace-pre-line">{t.text}</p>
                     {t.href && <Link href={t.href} className="self-start rounded-full border border-current px-3 py-1 font-semibold hover:opacity-80">{t.button}</Link>}
                   </li>
                 ))}
