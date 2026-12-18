@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
 import { toIsoDate } from "@/lib/rules/dates";
 import { RISK_FLAGS } from "@/lib/cdd/risk-flags";
 import { notFound } from "next/navigation";
@@ -109,7 +109,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const decide = sp.decide === "accept" || sp.decide === "refuse" ? sp.decide : null;
   // Verification link, sharing and scope open as pop-ups from the buttons next to the name [17 Dec 2026].
   // Old "?tab=documents" links open the verification link pop-up over Client details (where the files are).
-  const dialog = sp.dialog === "link" || sp.dialog === "share" || sp.dialog === "scope" ? sp.dialog : sp.tab === "documents" ? "link" : null;
+  const dialog = sp.dialog === "link" || sp.dialog === "share" || sp.dialog === "scope" || sp.dialog === "suspicion" ? sp.dialog : sp.tab === "documents" ? "link" : null;
   const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
   // Overview: only what needs doing. Accept / Refuse are buttons next to the name that open a pop-up.
   // Every form lives in its tab [15 Dec 2026].
@@ -220,7 +220,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         {(() => {
           const canShare = can(r, "approve.compliance");
           const canScope = cf.file.scope === "identification-only" ? can(r, "client.edit") : !decided && can(r, "gate.override");
-          if (!edit && !canDecide && !canShare && !canScope) return null;
+          // Available at every stage, not only after acceptance: suspicions during onboarding or a refused client must be reported too.
+          const canReport = can(r, "case.raise");
+          if (!edit && !canDecide && !canShare && !canScope && !canReport) return null;
           return (
             <nav aria-label="Actions" className="flex flex-wrap items-start gap-2 text-sm" data-testid="action-strip">
               {edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">{activeLink ? "Verification link sent" : "Send verification link"}</Link>}
@@ -235,6 +237,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   </div>
                 </details>
               )}
+              {canReport && <Link href={`${here}dialog=suspicion`} scroll={false} className="inline-flex items-center gap-1.5 rounded-full border-2 border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-300 dark:hover:bg-red-950" data-testid="report-suspicion"><ShieldAlert aria-hidden className="h-4 w-4" />Report suspicion</Link>}
             </nav>
           );
         })()}
@@ -1118,6 +1121,17 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
         </div>
       )}
+      {dialog === "suspicion" && can(r, "case.raise") && (
+        <div role="dialog" aria-modal="true" aria-labelledby="suspicion-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="suspicion-dialog">
+          <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="suspicion-title" className="font-[family-name:var(--font-heading)] text-xl font-bold">Report a suspicion to the Compliance Officer</h2>
+              <Link href={closeHref} scroll={false} aria-label="Close" className="rounded-full px-2 text-xl leading-none text-muted hover:text-foreground">×</Link>
+            </div>
+            <RaiseSuspicion inline action={raiseSuspicionAction.bind(null, { partyIds: [cf.party.id], matterIds: [] })} />
+          </div>
+        </div>
+      )}
       {dialog === "share" && (
         <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="share-file">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
@@ -1274,7 +1288,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
 
-      {can(r, "case.raise") && <RaiseSuspicion action={raiseSuspicionAction.bind(null, { partyIds: [cf.party.id], matterIds: [] })} />}
 
       {approvals.length > 0 && (
         <Card title="Decisions and approvals" hide={!show("approvals")}>

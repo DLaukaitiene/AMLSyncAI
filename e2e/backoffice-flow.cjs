@@ -23,7 +23,7 @@ const backdateApprovals = () => sql(`UPDATE "AdminApproval" SET "createdAt" = no
   await f.getByRole("button", { name: "Create client" }).click();
   await f.getByRole("heading", { name: "Jonas Slaptas" }).waitFor();
   const clientUrl = f.url();
-  await f.getByText("Report a suspicion to the Compliance Officer").click();
+  await f.getByTestId("report-suspicion").click();
   await f.getByLabel("What happened? *").fill("Secret case text XYZ"); await f.getByLabel("Why does it seem suspicious? *").fill("Secret case reasons XYZ");
   await submit(f, "Send report", "Sent to the Compliance Officer");
 

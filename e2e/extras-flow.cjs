@@ -49,7 +49,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: /Explanation of the decision/ }).click()]);
   if (fs.readFileSync(await dl.path()).subarray(0, 5).toString() !== "%PDF-") throw new Error("explanation pdf");
   log("explanation PDF for the client");
-  await p.getByText("Report a suspicion to the Compliance Officer").click();
+  await p.getByTestId("report-suspicion").click();
   await p.getByLabel("What happened? *").fill("Client asked us to backdate invoices");
   await p.getByLabel("Why does it seem suspicious? *").fill("Possible false accounting to hide funds");
   await submit(p, "Send report", "Sent to the Compliance Officer");

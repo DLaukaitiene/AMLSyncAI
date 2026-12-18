@@ -23,7 +23,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   fs.writeFileSync("/tmp/x.png", PNG);
   await v.goto(fileUrl.split("?")[0] + "?tab=compliance"); await v.getByText("Or record a check you did yourself (free): in person or eID").click(); await v.getByLabel("Copy of the ID document (optional)").setInputFiles("/tmp/x.png");
   await submit(v, "Upload", "Uploaded.");
-  await v.getByText("Report a suspicion to the Compliance Officer").click();
+  await v.getByTestId("report-suspicion").click();
   await v.getByLabel("What happened? *").fill("Cash from an unknown third party"); await v.getByLabel("Why does it seem suspicious? *").fill("Unexplained origin of funds");
   await submit(v, "Send report", "Sent to the Compliance Officer");
   const caseId = sql(`SELECT id FROM "Case" ORDER BY "createdAt" DESC LIMIT 1`);
