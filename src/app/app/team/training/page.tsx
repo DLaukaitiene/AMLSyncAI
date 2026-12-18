@@ -1,3 +1,4 @@
+import { ACTION_SUMMARY } from "@/components/action-summary";
 import { ExternalTrainingSection } from "../training-register/section";
 import Link from "next/link";
 import { requireUser } from "@/lib/server/session";
@@ -81,7 +82,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
                         <Submit variant="secondary">Preview and save</Submit>
                       </ActionForm>
                     </details>
-                    {optional.length > 0 && <details><summary className="cursor-pointer text-accent underline">Add module</summary>
+                    {optional.length > 0 && <details><summary className={ACTION_SUMMARY}>Add module</summary>
                       <ActionForm action={addModuleAction.bind(null, u.id)} className="mt-1 flex flex-wrap items-center gap-2">
                         <select name="moduleKey" aria-label={`Optional module for ${u.name}`} className="rounded border border-border bg-background px-2 py-1">{optional.map((m) => <option key={m.key} value={m.key}>{m.title}</option>)}</select>
                         <Submit variant="secondary">Add</Submit>

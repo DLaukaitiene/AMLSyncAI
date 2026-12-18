@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, Plus, ShieldAlert, XCircle } from "lucide-react";
+import { ACTION_SUMMARY } from "@/components/action-summary";
 import { toIsoDate } from "@/lib/rules/dates";
 import { RISK_FLAGS } from "@/lib/cdd/risk-flags";
 import { notFound } from "next/navigation";
@@ -99,7 +100,7 @@ type TabId = (typeof TABS)[number]["id"];
 const IN_TAB: Record<string, TabId[]> = {
   // Directors, owners and files live in Client details. Verification link, sharing and scope are pop-ups [17 Dec 2026].
   "client-data": ["details"], end: ["details"], refresh: ["details"], identity: ["compliance"], extract: ["details"], files: ["details"], ownership: ["details"],
-  checks: ["details"], screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
+  screening: ["compliance"], risk: ["compliance"], edd: ["compliance"], approvals: ["compliance"],
 };
 
 export default async function ClientFilePage({ params, searchParams }: { params: Promise<{ fileId: string }>; searchParams: Promise<{ tab?: string; decide?: string; mail?: string; dialog?: string; met?: string }> }) {
@@ -469,7 +470,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           })(),
           ...(cf.party.kind !== "NATURAL" ? [
             { href: "#ownership", tone: has("beneficial-owners") ? amber : green, head: has("beneficial-owners") ? "Owners missing" : "Owners recorded", sub: "Who owns or controls it" },
-            { href: "#checks", tone: toCheck ? amber : green, head: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} to check` : "Everyone checked", sub: "Directors and owners" },
+            { href: "#ownership", tone: toCheck ? amber : green, head: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} to check` : "Everyone checked", sub: "Directors and owners" },
           ] : []),
         ];
         return (
@@ -531,7 +532,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Client data" id="client-data" hide={!show("client-data")} className="lg:col-span-2">
+        <Card title="Client data" id="client-data" hide={!show("client-data")} className={cf.bo ? "" : "lg:col-span-2"}>
           {!!d.declaredSanctions && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50">The client declared a sanctions link: {String(d.declaredSanctionsDetails ?? "no details given")}. Check it before doing anything else.</p>}
           {!!d.clientProposed && Object.keys(d.clientProposed as object).length > 0 && (
             <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50" data-testid="client-proposed">
@@ -563,6 +564,166 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             {edit && <Submit variant="secondary">Save purpose</Submit>}
           </ActionForm>
         </Card>
+
+        {cf.bo && (
+          <Card title="Directors and owners" id="ownership" hide={!show("ownership")}>
+            {(() => {
+              // One list: each person or company in the structure, how they're linked, and the check they need [18 Dec 2026].
+              const people = cf.checks.filter((c) => c.partyId !== cf.party.id);
+              const linkText = (l: (typeof cf.tree.links)[number]) => {
+                const of = cf.tree.parties.get(l.ownedId)?.displayName;
+                const where = l.ownedId === cf.party.id ? "" : ` of ${of}`;
+                return l.type === "SHAREHOLDING" ? `${Number(l.pct)}%${where}` : l.type === "DIRECTOR" ? `director${where}${l.controlDescription ? ` (${l.controlDescription})` : ""}` : `controls${where}: ${l.controlDescription}`;
+              };
+              const listed = new Set(people.map((c) => c.partyId));
+              const other = cf.tree.links.filter((l) => !listed.has(l.ownerId));
+              if (!people.length && !other.length) return <p className="text-sm text-muted">No directors or owners recorded yet.</p>;
+              return (
+                <ul className="divide-y divide-border rounded-lg border border-border text-sm" data-testid="checks-per-person">
+                  {people.map((c) => {
+                    const links = cf.tree.links.filter((l) => l.ownerId === c.partyId);
+                    return (
+                      <li key={c.partyId} className="space-y-1 px-3 py-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span>
+                            <span className="font-medium">{c.name}</span>
+                            <span className="text-muted"> · {c.roles.map((r) => ROLE_TEXT[r] ?? r).join(", ")}</span>
+                          </span>
+                          {c.done ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Done</span> : <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Needed</span>}
+                        </div>
+                        <p className="text-xs text-muted" title={c.required.why}>{[...links.map(linkText), c.required.label + (c.evidence.screened ? " · screened" : " · not screened yet")].join(" · ")}</p>
+                        {edit && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {diditEnabled() && c.kind === "NATURAL" && !c.evidence.identityVerified && (c.required.level === "full" ? !c.done : matchedParties.has(c.partyId)) && (
+                              <ActionButton action={diditIdvAction.bind(null, fileId, c.partyId)}>{`Send ID check (${priceOf(pr?.idv)})`}</ActionButton>
+                            )}
+                            {links.map((l) => <ActionButton key={l.id} action={removeLinkAction.bind(null, fileId, l.id)}>{links.length > 1 ? `Remove (${linkText(l)})` : "Remove"}</ActionButton>)}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {other.map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <span><span className="font-medium">{cf.tree.parties.get(l.ownerId)?.displayName}</span> <span className="text-muted">· {linkText(l)}</span></span>
+                      {edit && <ActionButton action={removeLinkAction.bind(null, fileId, l.id)}>Remove</ActionButton>}
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+            <div>
+              <h3 className="text-sm font-semibold">Beneficial owners (worked out from the above)</h3>
+              {cf.bo.beneficialOwners.length ? (
+                <ul className="text-sm">
+                  {cf.bo.beneficialOwners.map((b) => (
+                    <li key={b.personId}><strong>{b.name}</strong> — {b.effectivePct}% <span className="text-muted">{b.reasons.join("; ")}</span></li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Nobody reaches 25% or has control by other means.</p>
+              )}
+              {cf.bo.candidates.filter((c) => !c.isBeneficialOwner).length > 0 && (
+                <p className="text-xs text-muted">Below threshold: {cf.bo.candidates.filter((c) => !c.isBeneficialOwner).map((c) => `${c.name} ${c.effectivePct}%`).join(", ")}</p>
+              )}
+              {cf.branches && cf.branches.branches.length > 0 && (
+                <div className="space-y-2" data-testid="ownership-branches">
+                  <p className="text-sm font-medium">
+                    Ownership still to trace{cf.branches.openCount ? ` — ${cf.branches.openCount} open branch(es), ${cf.branches.openPct}% of the client` : " — all branches closed"}
+                  </p>
+                  <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+                    {cf.branches.branches.map((b) => {
+                      const name = cf.tree.parties.get(b.entityId)?.displayName ?? "?";
+                      return (
+                        <li key={`${b.entityId}-${b.gap}`} className="space-y-2 px-3 py-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              <span className="font-medium">{name}</span>
+                              <span className="text-muted"> · {b.gap === "no-owners" ? "no owners recorded" : `${b.unaccountedPct}% of its shares not accounted for`} · {b.effectivePct}% of the client</span>
+                            </span>
+                            {b.status === "open" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Open</span>}
+                            {b.status === "below-threshold" && <span className="text-xs text-muted">Closed: open branches together are below {cf.bo!.thresholdPct}%</span>}
+                            {b.status === "declared" && (
+                              <span className="flex items-center gap-2 text-xs text-muted">
+                                Closed: {LOOK_THROUGH_REASONS[b.reason ?? ""] ?? b.reason}
+                                {edit && <ActionButton action={reopenLookThroughAction.bind(null, fileId, b.entityId)}>Reopen</ActionButton>}
+                              </span>
+                            )}
+                          </div>
+                          {b.status === "open" && edit && (
+                            <details className="rounded border border-border p-2">
+                              <summary className={ACTION_SUMMARY}>No further look-through needed</summary>
+                              <ActionForm action={declareLookThroughAction.bind(null, fileId, b.entityId)} className="mt-2 space-y-2">
+                                <Field label="Reason" name="reason" required>
+                                  <select name="reason" defaultValue="" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Reason">
+                                    <option value="" disabled>Choose…</option>
+                                    {Object.entries(LOOK_THROUGH_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                  </select>
+                                </Field>
+                                <Field label="Basis / steps taken" name="note" hint="Source (register, client declaration, stock exchange) or the steps you took." />
+                                <Submit variant="secondary">Close branch</Submit>
+                              </ActionForm>
+                            </details>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {cf.branches.openCount > 0 && <p className="text-xs text-muted">Add the owners of an open branch below, or record why no further look-through is needed.</p>}
+                </div>
+              )}
+              {cf.sanctions.sanctionedOwnershipPct > 0 && (
+                <p className="text-sm">Sanctioned ownership through the structure: {cf.sanctions.sanctionedOwnershipPct}%{cf.sanctions.affected ? " — client is sanctions-affected" : ""}</p>
+              )}
+            </div>
+            {edit && (
+              <details className="rounded border border-border p-3">
+                <summary className={ACTION_SUMMARY}><Plus aria-hidden className="h-4 w-4" />Add a director, shareholder or controller</summary>
+                <ActionForm action={addOwnerAction.bind(null, fileId)} className="mt-3 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <Field label="Of entity" name="ownedId">
+                      <select name="ownedId" className={sel} aria-label="Of entity">
+                        {entityOptions.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Link" name="linkType">
+                      <select name="linkType" className={sel} aria-label="Link">
+                        <option value="SHAREHOLDING">Shareholder</option>
+                        <option value="DIRECTOR">Director or board member</option>
+                        <option value="CONTROL">Controls it by other means</option>
+                      </select>
+                    </Field>
+                    <Field label="% held (shareholders)" name="pct" type="number" inputMode="decimal" />
+                  </div>
+                  <Field label="Position, or how they control it" name="controlDescription" hint="e.g. CEO, board member, appoints the board" />
+                  <PartyFields prefix="owner." compact />
+                  <Submit variant="secondary">Add</Submit>
+                </ActionForm>
+              </details>
+            )}
+            {cf.bo.requiresSmoFallback && (
+              <div className="space-y-2">
+                {smo && cf.smoFallbackOk ? (
+                  <p className="text-sm">No BO — SMO recorded: {smo.officials.map((o) => `${o.name} (${o.position})`).join(", ")}.</p>
+                ) : null}
+                {edit && (
+                  <details className="rounded border border-border p-3" open={!smo}>
+                    <summary className={ACTION_SUMMARY}>No beneficial owner found? Record senior managing officials</summary>
+                    <ActionForm action={saveSmoAction.bind(null, fileId)} className="mt-3 space-y-4">
+                      <Field label="Senior managing officials (one per line: name, position)" name="officials">
+                        <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n") || registerOfficers} />
+                      </Field>
+                      <Field label="Steps taken to identify a beneficial owner" name="stepsTaken">
+                        <textarea name="stepsTaken" rows={3} className={area} aria-label="Steps taken" defaultValue={smo?.stepsTaken} />
+                      </Field>
+                      <Submit variant="secondary">Record</Submit>
+                    </ActionForm>
+                  </details>
+                )}
+              </div>
+            )}
+          </Card>
+        )}
 
         {cf.party.kind === "NATURAL" ? (
           <Card title="ID check" id="identity" hide={!show("identity")}>
@@ -606,7 +767,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             })()}
             {edit && !cf.verifications.length && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
-                <summary className="cursor-pointer text-sm font-medium">Or record a check you did yourself (free): in person or eID</summary>
+                <summary className={ACTION_SUMMARY}>Or record a check you did yourself (free): in person or eID</summary>
                 <div className="mt-3">
               <div className="mb-3"><AttachFile fileId={fileId} kind="id" label="Copy of the ID document (optional)" /></div>
               <ActionForm action={recordVerificationAction.bind(null, fileId)}>
@@ -691,7 +852,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             )}
             {edit && aiOn && (
               <details className="rounded border border-border p-3" data-testid="ai-ownership">
-                <summary className="cursor-pointer text-sm font-medium">Draft the owners from a document (AI)</summary>
+                <summary className={ACTION_SUMMARY}>Draft the owners from a document (AI)</summary>
                 <div className="mt-3 space-y-2 text-sm">
                   <AttachFile fileId={fileId} kind="shareholder-register" label="Shareholder register or trust deed" />
                   <div className="flex items-start gap-2 text-muted"><p>Then choose it below.</p><Help>The AI reads the document and lists the owners and controllers it names; you then check each one and add it. Nothing is added automatically.</Help></div>
@@ -729,7 +890,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             )}
             {edit && (
               <details className="rounded border border-border p-3" open={!diditEnabled()}>
-                <summary className="cursor-pointer text-sm font-medium">Or check the register yourself (free) and record it</summary>
+                <summary className={ACTION_SUMMARY}>Or check the register yourself (free) and record it</summary>
                 <div className="mt-3">
               <div className="mb-3"><AttachFile fileId={fileId} kind="company-extract" label="The register extract (optional)" /></div>
               <ActionForm action={recordExtractAction.bind(null, fileId)}>
@@ -806,7 +967,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 </div>
                 {can(r, "client.edit") && diditEnabled() && people > 1 && (
                   <details className="text-sm" data-testid="didit-screen">
-                    <summary className="cursor-pointer text-muted">Full screening for someone else in the structure</summary>
+                    <summary className={ACTION_SUMMARY}>Full screening for someone else in the structure</summary>
                     <ul className="mt-2 space-y-1">
                       {[...cf.tree.parties.values()].filter((p) => p.id !== cf.party.id).map((p) => {
                         const done = didit.find((x) => x.kind === "aml" && x.partyId === p.id);
@@ -825,156 +986,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           })()}
         </Card>
       </div>
-
-      {cf.bo && (
-        <Card title="Ownership and beneficial owners" id="ownership" hide={!show("ownership")}>
-          {cf.tree.links.length === 0 ? (
-            <p className="text-sm text-muted">No shareholders or controllers recorded yet.</p>
-          ) : (
-            <ul className="divide-y divide-border text-sm">
-              {cf.tree.links.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
-                  <span>
-                    {cf.tree.parties.get(l.ownerId)?.displayName} → {cf.tree.parties.get(l.ownedId)?.displayName}:{" "}
-                    {l.type === "SHAREHOLDING" ? `${Number(l.pct)}%` : l.type === "DIRECTOR" ? `director${l.controlDescription ? ` — ${l.controlDescription}` : ""}` : `control — ${l.controlDescription}`}
-                  </span>
-                  {edit && <ActionButton action={removeLinkAction.bind(null, fileId, l.id)}>Remove</ActionButton>}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div>
-            <h3 className="text-sm font-semibold">Beneficial owners (calculated)</h3>
-            {cf.bo.beneficialOwners.length ? (
-              <ul className="text-sm">
-                {cf.bo.beneficialOwners.map((b) => (
-                  <li key={b.personId}><strong>{b.name}</strong> — {b.effectivePct}% <span className="text-muted">{b.reasons.join("; ")}</span></li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">Nobody reaches 25% or has control by other means.</p>
-            )}
-            {cf.bo.candidates.filter((c) => !c.isBeneficialOwner).length > 0 && (
-              <p className="text-xs text-muted">Below threshold: {cf.bo.candidates.filter((c) => !c.isBeneficialOwner).map((c) => `${c.name} ${c.effectivePct}%`).join(", ")}</p>
-            )}
-            {cf.branches && cf.branches.branches.length > 0 && (
-              <div className="space-y-2" data-testid="ownership-branches">
-                <p className="text-sm font-medium">
-                  Ownership still to trace{cf.branches.openCount ? ` — ${cf.branches.openCount} open branch(es), ${cf.branches.openPct}% of the client` : " — all branches closed"}
-                </p>
-                <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-                  {cf.branches.branches.map((b) => {
-                    const name = cf.tree.parties.get(b.entityId)?.displayName ?? "?";
-                    return (
-                      <li key={`${b.entityId}-${b.gap}`} className="space-y-2 px-3 py-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span>
-                            <span className="font-medium">{name}</span>
-                            <span className="text-muted"> · {b.gap === "no-owners" ? "no owners recorded" : `${b.unaccountedPct}% of its shares not accounted for`} · {b.effectivePct}% of the client</span>
-                          </span>
-                          {b.status === "open" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Open</span>}
-                          {b.status === "below-threshold" && <span className="text-xs text-muted">Closed: open branches together are below {cf.bo!.thresholdPct}%</span>}
-                          {b.status === "declared" && (
-                            <span className="flex items-center gap-2 text-xs text-muted">
-                              Closed: {LOOK_THROUGH_REASONS[b.reason ?? ""] ?? b.reason}
-                              {edit && <ActionButton action={reopenLookThroughAction.bind(null, fileId, b.entityId)}>Reopen</ActionButton>}
-                            </span>
-                          )}
-                        </div>
-                        {b.status === "open" && edit && (
-                          <details className="rounded border border-border p-2">
-                            <summary className="cursor-pointer text-xs font-medium">No further look-through needed</summary>
-                            <ActionForm action={declareLookThroughAction.bind(null, fileId, b.entityId)} className="mt-2 space-y-2">
-                              <Field label="Reason" name="reason" required>
-                                <select name="reason" defaultValue="" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" aria-label="Reason">
-                                  <option value="" disabled>Choose…</option>
-                                  {Object.entries(LOOK_THROUGH_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                                </select>
-                              </Field>
-                              <Field label="Basis / steps taken" name="note" hint="Source (register, client declaration, stock exchange) or the steps you took." />
-                              <Submit variant="secondary">Close branch</Submit>
-                            </ActionForm>
-                          </details>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {cf.branches.openCount > 0 && <p className="text-xs text-muted">Add the owners of an open branch below, or record why no further look-through is needed.</p>}
-              </div>
-            )}
-            {cf.sanctions.sanctionedOwnershipPct > 0 && (
-              <p className="text-sm">Sanctioned ownership through the structure: {cf.sanctions.sanctionedOwnershipPct}%{cf.sanctions.affected ? " — client is sanctions-affected" : ""}</p>
-            )}
-          </div>
-          {edit && (
-            <details className="rounded border border-border p-3">
-              <summary className="cursor-pointer text-sm font-medium">Add a director, shareholder or controller</summary>
-              <ActionForm action={addOwnerAction.bind(null, fileId)} className="mt-3 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="Of entity" name="ownedId">
-                    <select name="ownedId" className={sel} aria-label="Of entity">
-                      {entityOptions.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Link" name="linkType">
-                    <select name="linkType" className={sel} aria-label="Link">
-                      <option value="SHAREHOLDING">Shareholder</option>
-                      <option value="DIRECTOR">Director or board member</option>
-                      <option value="CONTROL">Controls it by other means</option>
-                    </select>
-                  </Field>
-                  <Field label="% held (shareholders)" name="pct" type="number" inputMode="decimal" />
-                </div>
-                <Field label="Position, or how they control it" name="controlDescription" hint="e.g. CEO, board member, appoints the board" />
-                <PartyFields prefix="owner." compact />
-                <Submit variant="secondary">Add</Submit>
-              </ActionForm>
-            </details>
-          )}
-          {cf.bo.requiresSmoFallback && (
-            <div className="space-y-2">
-              {smo && cf.smoFallbackOk ? (
-                <p className="text-sm">No BO — SMO recorded: {smo.officials.map((o) => `${o.name} (${o.position})`).join(", ")}.</p>
-              ) : null}
-              {edit && (
-                <details className="rounded border border-border p-3" open={!smo}>
-                  <summary className="cursor-pointer text-sm font-medium">No beneficial owner found? Record senior managing officials</summary>
-                  <ActionForm action={saveSmoAction.bind(null, fileId)} className="mt-3 space-y-4">
-                    <Field label="Senior managing officials (one per line: name, position)" name="officials">
-                      <textarea name="officials" rows={3} className={area} aria-label="Senior managing officials" defaultValue={smo?.officials.map((o) => `${o.name}, ${o.position}`).join("\n") || registerOfficers} />
-                    </Field>
-                    <Field label="Steps taken to identify a beneficial owner" name="stepsTaken">
-                      <textarea name="stepsTaken" rows={3} className={area} aria-label="Steps taken" defaultValue={smo?.stepsTaken} />
-                    </Field>
-                    <Submit variant="secondary">Record</Submit>
-                  </ActionForm>
-                </details>
-              )}
-            </div>
-          )}
-        </Card>
-      )}
-
-      <Card title="Checks per person" id="checks" hide={!show("checks")}>
-                <ul className="divide-y divide-border rounded-lg border border-border text-sm" data-testid="checks-per-person">
-          {cf.checks.map((c) => (
-            <li key={c.partyId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <span>
-                <span className="font-medium">{c.name}</span>
-                <span className="text-muted"> · {c.roles.map((r) => ROLE_TEXT[r] ?? r).join(", ")}</span>
-                <span className="block text-xs text-muted" title={c.required.why}>{c.required.label}{c.evidence.screened ? " · screened" : " · not screened yet"}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                {c.done ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Done</span> : <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Needed</span>}
-                {edit && diditEnabled() && c.kind === "NATURAL" && c.partyId !== cf.party.id && !c.evidence.identityVerified && (c.required.level === "full" ? !c.done : matchedParties.has(c.partyId)) && (
-                  <ActionButton action={diditIdvAction.bind(null, fileId, c.partyId)}>{`Send ID check (${priceOf(pr?.idv)})`}</ActionButton>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
 
       <Card title="Risk assessment" id="risk" hide={!show("risk")}>
         {(() => {
@@ -1006,7 +1017,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         {lastRisk?.overrideReason && <p className="text-sm">Override to {lastRisk.final}: {lastRisk.overrideReason}</p>}
         {can(r, "risk.override") && (
           <details className="rounded border border-border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Override the risk level (Compliance Officer)</summary>
+            <summary className={ACTION_SUMMARY}>Override the risk level (Compliance Officer)</summary>
             <ActionForm action={riskOverrideAction.bind(null, fileId)} className="mt-3 space-y-3">
               <Field label="New level" name="level">
                 <select name="level" className={sel} aria-label="New level" defaultValue="HIGH">

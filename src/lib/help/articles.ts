@@ -113,7 +113,7 @@ The app chooses the level and shows it at the top of "Steps for this client".`,
 2. Did you meet the client and see their ID document (or did they use national eID with you)? Press "Yes, I saw it" and record it. It's free.
 3. If not, the app offers the verification link (when details are missing) or the ID check only: a photo of the ID document and a selfie, checked online.
 
-People behind a company (owners, directors) are listed under "Checks per person" with the check each one needs. Owners usually only need a register extract or a declaration, not an ID check.
+People behind a company (owners, directors) are listed under "Directors and owners" on Client details, with the check each one needs. Owners usually only need a register extract or a declaration, not an ID check.
 
 > All ID checks are on the ID Checks page, with those still waiting for the client.`,
   },

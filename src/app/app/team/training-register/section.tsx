@@ -1,3 +1,4 @@
+import { ACTION_SUMMARY } from "@/components/action-summary";
 import { MODULES, moduleTitle } from "@/lib/training/catalog";
 import { mapExternalAction } from "../../firm/training/actions";
 import { GraduationCap, Download } from "lucide-react";
@@ -33,7 +34,7 @@ export async function ExternalTrainingSection() {
       </div>
       {manage && (
         <details className="rounded-2xl border border-border p-4">
-          <summary className="cursor-pointer font-semibold">Record training</summary>
+          <summary className={ACTION_SUMMARY}>Record training</summary>
           <ActionForm action={addExternalTrainingAction} className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Title" name="title" required />
             <Field label="Provider" name="provider" hint="E.g. the bar association, an external trainer" />
@@ -71,7 +72,7 @@ export async function ExternalTrainingSection() {
                     {r.certificateIds.map((id) => certById.get(id)).filter((c) => !!c).map((c) => (
                       <span key={c!.id} className="block">{c!.malwareScan === "clean" ? <a href={`/api/files/${c!.id}`} className="text-accent underline">{c!.fileName}</a> : <span>{c!.fileName} <span className="text-muted">({c!.malwareScan === "quarantined" ? "blocked" : "checking"})</span></span>}</span>
                     ))}
-                    {manage && <details><summary className="cursor-pointer text-accent underline">Add certificate</summary>
+                    {manage && <details><summary className={ACTION_SUMMARY}>Add certificate</summary>
                       <ActionForm action={addCertificatesAction.bind(null, r.id)} className="mt-1 space-y-1">
                         <input type="file" name="certificates" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" aria-label={`Certificate for ${r.title}`} className="text-xs" />
                         <Submit variant="secondary">Upload</Submit>
