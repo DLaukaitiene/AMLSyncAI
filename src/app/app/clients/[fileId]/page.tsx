@@ -847,9 +847,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                   );
                 })}
               </ul>
-            ) : (
+            ) : !edit ? (
               <p className="text-sm text-muted">No register extract yet.</p>
-            )}
+            ) : null}
             {edit && aiOn && (
               <details className="rounded border border-border p-3" data-testid="ai-ownership">
                 <summary className={ACTION_SUMMARY}>Draft the owners from a document (AI)</summary>
@@ -875,35 +875,62 @@ export default async function ClientFilePage({ params, searchParams }: { params:
                 <ActionButton action={kybRefreshAction.bind(null, fileId, k.diditSessionId)}>Refresh</ActionButton>
               </div>
             ))}
-            {edit && diditEnabled() && (
-              <KybSearch
-                fileId={fileId}
-                name={String((cf.party.details as { name?: string }).name ?? cf.party.displayName)}
-                registrationNumber={String((cf.party.details as { registrationNumber?: string }).registrationNumber ?? "")}
-                country={String((cf.party.details as { countryOfCreation?: string }).countryOfCreation ?? s.firm.homeState)}
-                litePrice={priceOf(pr?.kybLite)}
-                fullPrice={priceOf(pr?.kybFull(kybCountryCode))}
-                packPrice={priceOf(pr?.searchPack)}
-                ownersRecorded={cf.tree.links.some((l) => l.ownedId === cf.party.id)}
-                search={kybStatus ? { blocked: kybStatus.state.blocked, remaining: kybStatus.state.remaining, message: kybStatus.state.blocked ? searchLimitMessage(kybStatus.state.limit, kybStatus.state.blockedUntil!, pr?.searchPack) : null, recent: kybStatus.recent.map((r) => ({ at: r.at.toISOString().slice(0, 16).replace("T", " "), query: r.query, country: r.country, results: (r.results as { name: string; registrationNumber: string | null }[]).slice(0, 5) })) } : null}
-              />
-            )}
-            {edit && (
-              <details className="rounded border border-border p-3" open={!diditEnabled()}>
-                <summary className={ACTION_SUMMARY}>Or check the register yourself (free) and record it</summary>
-                <div className="mt-3">
-              <div className="mb-3"><AttachFile fileId={fileId} kind="company-extract" label="The register extract (optional)" /></div>
-              <ActionForm action={recordExtractAction.bind(null, fileId)}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Register" name="register" defaultValue={cf.profile.boRegister?.name ?? ""} hint="Business or BO register" />
-                  <Field label="Extract date" name="extractDate" type="date" />
+            {edit && (() => {
+              // Two options, free first [18 Dec 2026]: the firm can always check the register itself; the app can also do it for a fee.
+              const reg = cf.profile.boRegister;
+              const options = (
+                <div className={`grid gap-4 ${diditEnabled() ? "lg:grid-cols-2" : ""}`} data-testid="register-options">
+                  <section className="space-y-3 rounded-xl border-2 border-green-500 p-4" data-testid="register-free">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <h3 className="font-semibold">Option 1: Check it yourself · Free</h3>
+                        <Help>You look the company up in the official business register and save a copy here. It&apos;s free, takes a few minutes, and counts just the same as the automatic check. You then add the directors and owners yourself, in Directors and owners.</Help>
+                      </div>
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Recommended</span>
+                    </div>
+                    <ol className="list-decimal space-y-1 pl-5 text-sm">
+                      <li>Open the company&apos;s business register{reg?.channel?.startsWith("http") ? <> (in your country: <a href={reg.channel} target="_blank" rel="noopener noreferrer" className="text-accent underline">{reg.name}</a>)</> : null} and find the company.</li>
+                      <li>Check that it&apos;s active, and who runs and owns it.</li>
+                      <li>Save the extract or a screenshot and record it here.</li>
+                    </ol>
+                    <AttachFile fileId={fileId} kind="company-extract" label="The register extract (optional)" />
+                    <ActionForm action={recordExtractAction.bind(null, fileId)}>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Field label="Register" name="register" defaultValue={reg?.name ?? ""} hint="Business or BO register" />
+                        <Field label="Extract date" name="extractDate" type="date" />
+                      </div>
+                      <Field label="Notes / differences found" name="notes" />
+                      <Submit variant="secondary">Record extract</Submit>
+                    </ActionForm>
+                  </section>
+                  {diditEnabled() && (
+                    <section className="space-y-3 rounded-xl border border-border p-4" data-testid="register-auto">
+                      <div className="flex items-start gap-2">
+                        <h3 className="font-semibold">Option 2: Let the app do it · from {priceOf(pr?.kybLite)}</h3>
+                        <Help>{`The app looks the company up in the official register for you, saves the extract, and lists its directors and owners so you can add them with one click. Searching is free: you pay only when you add the company you found (${priceOf(pr?.kybLite)} for company and status, ${priceOf(pr?.kybFull(kybCountryCode))} with full ownership). Handy for companies from other countries or with several layers of owners.`}</Help>
+                      </div>
+                    <KybSearch
+                      fileId={fileId}
+                      name={String((cf.party.details as { name?: string }).name ?? cf.party.displayName)}
+                      registrationNumber={String((cf.party.details as { registrationNumber?: string }).registrationNumber ?? "")}
+                      country={String((cf.party.details as { countryOfCreation?: string }).countryOfCreation ?? s.firm.homeState)}
+                      litePrice={priceOf(pr?.kybLite)}
+                      fullPrice={priceOf(pr?.kybFull(kybCountryCode))}
+                      packPrice={priceOf(pr?.searchPack)}
+                      ownersRecorded={cf.tree.links.some((l) => l.ownedId === cf.party.id)}
+                      search={kybStatus ? { blocked: kybStatus.state.blocked, remaining: kybStatus.state.remaining, message: kybStatus.state.blocked ? searchLimitMessage(kybStatus.state.limit, kybStatus.state.blockedUntil!, pr?.searchPack) : null, recent: kybStatus.recent.map((r) => ({ at: r.at.toISOString().slice(0, 16).replace("T", " "), query: r.query, country: r.country, results: (r.results as { name: string; registrationNumber: string | null }[]).slice(0, 5) })) } : null}
+                    />
+                    </section>
+                  )}
                 </div>
-                <Field label="Notes / differences found" name="notes" />
-                <Submit variant="secondary">Record extract</Submit>
-              </ActionForm>
-                </div>
-              </details>
-            )}
+              );
+              return cf.extracts.length ? (
+                <details>
+                  <summary className={ACTION_SUMMARY}>Check the register again</summary>
+                  <div className="mt-3">{options}</div>
+                </details>
+              ) : options;
+            })()}
             {can(r, "client.edit") && cf.extracts.length > 0 && (
               <details className="rounded border border-border p-3">
                 <summary className="cursor-pointer text-sm font-medium">The register differs from what the client declared</summary>

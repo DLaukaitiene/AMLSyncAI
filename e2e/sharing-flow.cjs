@@ -37,7 +37,6 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await a.getByText("Added. Beneficial owners and screening were updated.").first().waitFor();
   fs.writeFileSync("/tmp/extract.png", PNG);
   await a.goto(fileUrl + "?tab=details");
-  await a.getByText("Or check the register yourself (free) and record it").click();
   await a.getByLabel("The register extract (optional)").setInputFiles("/tmp/extract.png");
   await submit(a, "Upload", "Uploaded.");
 

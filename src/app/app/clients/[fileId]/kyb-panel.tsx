@@ -17,11 +17,8 @@ export function KybSearch({ fileId, name, registrationNumber, country, litePrice
   const searchedLevel = ((state?.data as { level?: "lite" | "full" } | undefined)?.level ?? "full");
   const cls = "w-full rounded border border-border bg-transparent px-3 py-2 text-sm";
   return (
-    <div className="space-y-3 rounded-xl border border-border p-3" data-testid="kyb-search">
-      <div className="flex items-start gap-2">
-        <p className="text-sm font-semibold">Get it automatically</p>
-        <Help>We look the company up in the official register for you and add the extract here. Searching is free{search && !search.blocked ? ` (${search.remaining} free search${search.remaining === 1 ? "" : "es"} left)` : ""}: you only pay when you add the company you found. Searches that find nothing don&apos;t count. If the register has no ownership data, you pay the company-and-status price.</Help>
-      </div>
+    <div className="space-y-3" data-testid="kyb-search">
+      {search && !search.blocked && <p className="text-xs text-muted">Searching is free ({search.remaining} free search{search.remaining === 1 ? "" : "es"} left). You pay only when you add the company you found.</p>}
       {search?.blocked && (
         <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="kyb-search-paused">
           <p>{search.message}</p>

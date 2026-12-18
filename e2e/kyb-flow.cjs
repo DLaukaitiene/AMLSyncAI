@@ -2,7 +2,7 @@
 // Company register check (live Didit sandbox; not run in CI). CODE=… node e2e/kyb-flow.cjs
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
+const { BASE, log, openSection, signupFirm, submit } = require("./helpers.cjs");
 const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q }).toString().trim();
 
 (async () => {
@@ -27,6 +27,7 @@ const sql = (q) => execSync(`psql -At "${process.env.DATABASE_URL}"`, { input: q
   await p.getByText("Company register (GB)").first().waitFor();
   await p.getByText("Company and status check — ownership not included.").waitFor();
   log("level 1 — company and status (€3.75): register extract recorded, no ownership");
+  await openSection(p, "Check the register again");
   await kyb.getByRole("radio", { name: /Full ownership/ }).check();
   await kyb.getByRole("button", { name: "Search register" }).click();
   await kyb.getByText(/compan(y|ies) found/).waitFor();

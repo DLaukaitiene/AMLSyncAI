@@ -69,7 +69,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByLabel("Reason for your decision *").fill("Different date of birth (1990 vs 1965) and nationality LT; not the listed person.");
   await submit(p, "Record decision", "Decided matches (1)");
   await tab(p, "verification");
-  await openSection(p, "Or check the register yourself (free) and record it");
+  await openSection(p, "Check the register again");
   await p.getByLabel("Register", { exact: true }).fill("JANGIS");
   await p.getByLabel("Extract date").fill("2027-08-01");
   await submit(p, "Record extract", "Register extract recorded");
