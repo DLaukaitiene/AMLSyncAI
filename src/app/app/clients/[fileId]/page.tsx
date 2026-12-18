@@ -482,26 +482,30 @@ export default async function ClientFilePage({ params, searchParams }: { params:
       })()}
 
       {tab === "details" && (() => {
-        // Same look as the Compliance tab: one coloured tile per part, linking to it [17 Dec 2026].
-        const tile = "flex flex-col gap-1 rounded-2xl border-2 p-4 text-sm transition hover:shadow-[var(--shadow)]";
-        const green = "border-green-500 bg-green-50 text-green-950 dark:bg-green-950 dark:text-green-100";
-        const amber = "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100";
+        // Check marks like the Compliance steps: what's done here and what's still needed [18 Dec 2026].
         const has = (id: string) => items.some((i) => i.id === id);
         const toCheck = cf.checks.filter((c) => !c.done && c.partyId !== cf.party.id).length;
-        const tiles = [
-          (() => {
-            const missing = [has("identification") && "details", has("purpose") && "purpose"].filter(Boolean) as string[];
-            return { href: "#client-data", tone: missing.length ? amber : green, head: `${cf.party.kind === "NATURAL" ? "Client" : "Company"} details ${missing.length ? "incomplete" : "recorded"}`, sub: missing.length ? `Missing: ${missing.join(" and ")}` : "Details and purpose" };
-          })(),
-          ...(cf.party.kind !== "NATURAL" ? [
-            { href: "#ownership", tone: has("beneficial-owners") ? amber : green, head: has("beneficial-owners") ? "Owners missing" : "Owners recorded", sub: "Who owns or controls it" },
-            { href: "#ownership", tone: toCheck ? amber : green, head: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} to check` : "Everyone checked", sub: "Directors and owners" },
+        const company = cf.party.kind !== "NATURAL";
+        const missing = [has("identification") && "details", has("purpose") && "purpose"].filter(Boolean) as string[];
+        const rows: { id: string; title: string; done: boolean; note: string; href: string }[] = [
+          { id: "data", title: company ? "Company details and purpose" : "Client details and purpose", done: !missing.length, note: missing.length ? `Missing: ${missing.join(" and ")}.` : "Recorded.", href: "#client-data" },
+          ...(company ? [
+            { id: "register", title: "Company register", done: cf.extracts.length > 0, note: cf.extracts.length ? "Checked." : "Check that the company exists and who runs it.", href: "#identity" },
+            { id: "owners", title: "Directors and owners", done: !has("beneficial-owners"), note: has("beneficial-owners") ? "Record who owns or controls the company." : "Recorded.", href: "#ownership" },
+            { id: "people", title: "Checks on directors and owners", done: !toCheck, note: toCheck ? `${toCheck} ${toCheck === 1 ? "person" : "people"} still to check.` : "Everyone checked.", href: "#ownership" },
           ] : []),
         ];
         return (
-          <div className={`grid gap-3 sm:grid-cols-2 ${tiles.length > 2 ? "lg:grid-cols-3" : ""}`} data-testid="details-summary">
-            {tiles.map((t) => <a key={t.head} href={t.href} className={`${tile} ${t.tone}`}><span className="font-semibold">{t.head}</span><span className="text-xs opacity-80">{t.sub}</span></a>)}
-          </div>
+          <ol className="space-y-1 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)]" data-testid="details-summary" aria-label="What's done on this tab">
+            {rows.map((x) => (
+              <li key={x.id} data-testid={`detail-${x.id}`}>
+                <a href={x.href} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-surface">
+                  <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${x.done ? "bg-green-600 text-white" : "bg-amber-400 text-amber-950"}`}>{x.done ? "✓" : "!"}</span>
+                  <span className="min-w-0 flex-1"><span className="font-semibold">{x.title}</span><span className="sr-only"> ({x.done ? "done" : "to do"})</span><span className={`block ${x.done ? "text-muted" : ""}`}>{x.note}</span></span>
+                </a>
+              </li>
+            ))}
+          </ol>
         );
       })()}
 
