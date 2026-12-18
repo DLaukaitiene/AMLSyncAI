@@ -202,6 +202,108 @@ export default async function ClientFilePage({ params, searchParams }: { params:
 
   const canDecide = !decided && !belowLimit && can(r, "client.accept");
   const here = `/app/clients/${fileId}?${tab !== "overview" ? `tab=${tab}&` : ""}`;
+  // The steps this client needs, worked out once: shown in full on Compliance and as one "Next step" on the other tabs [18 Dec 2026].
+  const plan = belowLimit ? null : (() => {
+        // The app decides what this client needs and which way to do it: firm staff aren't compliance experts,
+        // so each step shows one recommended action and why [17 Dec 2026].
+        const natural = cf.party.kind === "NATURAL";
+        const has = (id: string) => items.some((i) => i.id === id);
+        const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
+        const lvlName = lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low";
+        const idOnly = cf.file.scope === "identification-only";
+        const level = idOnly ? { name: "Identification only", why: "The service is outside the money-laundering rules, so you only identify and screen the client." }
+          : cf.risk.eddRequired ? { name: "Enhanced checks", why: `High risk${cf.risk.factors.length ? `: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}` : ""}. High-risk clients need extra checks and a manager's approval.` }
+          : { name: "Standard checks", why: `${lvlName} risk${cf.risk.factors.length ? `: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}` : ": nothing in the client's data raises it"}.` };
+        const fullScreenDone = didit.some((x) => x.kind === "aml" && x.partyId === cf.party.id);
+        const needFullScreen = diditEnabled() && !idOnly && lvl !== "LOW";
+        const detailsMissing = has("purpose") || has("identification");
+        type Step = { id: string; title: string; state: "done" | "todo" | "waiting"; note: string; action?: React.ReactNode; choice?: React.ReactNode; below?: React.ReactNode; extra?: React.ReactNode };
+        const btn = "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105";
+        const steps: Step[] = [];
+        if (natural) {
+          // Seeing the ID in person (or national eID) is free and as valid as the paid remote check, so ask
+          // a fact the user knows first: did you meet the client? [17 Dec 2026]
+          const metForm = edit && (
+            <ActionForm action={recordVerificationAction.bind(null, fileId)} className="mt-2 space-y-3 rounded-xl border border-border bg-background p-3" data-testid="met-form">
+              <fieldset className="space-y-1">
+                <legend className="text-sm font-medium">How did you check it? *</legend>
+                <label className="flex items-center gap-2"><input type="radio" name="method" value="IN_PERSON" defaultChecked /> I saw their ID document in person</label>
+                <label className="flex items-center gap-2"><input type="radio" name="method" value="EID" /> They used national eID with me</label>
+              </fieldset>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Document type" name="documentType" hint="e.g. ID card, passport. Not needed for eID." />
+                <Field label="Document number" name="documentNumber" hint="Stored encrypted. Not needed for eID." autoComplete="off" />
+              </div>
+              <Field label="Why not national eID" name="fallbackReason" hint="Only for an ID document.">
+                <select name="fallbackReason" className={sel} aria-label="Why not national eID" defaultValue="We met the client in person and checked the original ID document">
+                  <option>We met the client in person and checked the original ID document</option>
+                  <option>The client has no national eID</option>
+                  <option>The client&apos;s eID can&apos;t be used with us</option>
+                </select>
+              </Field>
+              <Submit>Record it (free)</Submit>
+            </ActionForm>
+          );
+          const remote = !diditEnabled() ? null
+            : detailsMissing && !idOnly ? { note: "Send the verification link: the client gives their details and checks their ID online in one go.", action: edit ? <Link href={`${here}dialog=link`} scroll={false} className={btn}>Send the verification link</Link> : undefined }
+            : { note: "You already have their details, so send only the ID check: a photo of their ID and a selfie.", action: edit ? <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send the ID check (${priceOf(pr?.idv)})`}</ActionButton> : undefined };
+          const met = sp.met === "yes" ? "yes" : sp.met === "no" && remote ? "no" : null;
+          const pill = (v: "yes" | "no", label: string) => <Link href={`${here}met=${v}${tab === "compliance" ? "#steps" : "#next-step"}`} scroll={false} aria-current={met === v ? "true" : undefined} className={`rounded-full border px-4 py-2 text-sm font-semibold ${met === v ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>{label}</Link>;
+          steps.push(cf.verifications.length ? { id: "identity", title: "Check their ID", state: "done", note: `Done ${toIsoDate(cf.verifications[0].verifiedAt)}.` }
+            : linkOut ? { id: "identity", title: "Check their ID", state: "waiting", note: "Waiting for the client: it's part of the verification link." }
+            : !remote ? { id: "identity", title: "Check their ID", state: "todo", note: "See their original ID document in person, or let them use national eID, then record it here.", below: metForm || undefined }
+            : { id: "identity", title: "Check their ID", state: "todo",
+                note: met === "yes" ? "Record what you checked. It's free." : met === "no" ? remote.note : "Did you meet the client and see their ID document (or did they use national eID with you)?",
+                action: met === "no" ? remote.action : undefined,
+                choice: edit ? <span className="flex flex-wrap gap-2" data-testid="met-question">{pill("yes", "Yes, I saw it")}{pill("no", "No")}</span> : undefined,
+                below: met === "yes" ? metForm || undefined : undefined });
+        } else {
+          steps.push(cf.extracts.length ? { id: "register", title: "Check the company register", state: "done", note: "Done." }
+            : { id: "register", title: "Check the company register", state: "todo", note: "Confirms the company exists and who runs it.", action: <Link href={goTo("identity")} className={btn}>Check the register</Link> });
+          steps.push(!has("beneficial-owners") && !has("people-checks") ? { id: "owners", title: "Owners and directors", state: "done", note: "Recorded and checked." }
+            : linkOut && has("beneficial-owners") ? { id: "owners", title: "Owners and directors", state: "waiting", note: "Waiting for the client to list them in the verification link." }
+            : { id: "owners", title: "Owners and directors", state: "todo", note: has("beneficial-owners") ? "Record who owns or controls the company." : "Some people still need a check.", action: <Link href={goTo("ownership")} className={btn}>{has("beneficial-owners") ? "Add the owners" : "Check the people"}</Link> });
+        }
+        if (!natural) {
+          // The person acting for the company (signs or pays): their ID and that they may act for it [17 Dec 2026].
+          const rep = d.representativeCheck as { name: string; how: string; at: string } | undefined;
+          const repForm = edit && (
+            <ActionForm action={representativeCheckAction.bind(null, fileId)} className="mt-2 space-y-3 rounded-xl border border-border bg-background p-3" data-testid="rep-form">
+              <Field label="Their name" name="repName" required hint="The person who signs or pays for the company." />
+              <fieldset className="space-y-1">
+                <legend className="text-sm font-medium">How did you check their ID? *</legend>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="IN_PERSON" defaultChecked /> I saw their ID document in person</label>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="EID" /> They signed with national eID</label>
+                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="VERIFIED_OWNER" /> They are an owner whose ID was already checked</label>
+              </fieldset>
+              <label className="flex items-start gap-2"><input type="checkbox" name="repAuthority" className="mt-1" /> <span>They may act for the company (e.g. a director in the register, or a power of attorney). *</span></label>
+              <Submit>Record it</Submit>
+            </ActionForm>
+          );
+          steps.push(rep ? { id: "representative", title: "The person acting for the company", state: "done", note: `${rep.name}: ID checked ${rep.at.slice(0, 10)}.` }
+            : { id: "representative", title: "The person acting for the company", state: "todo", note: "Check the ID of the person who signs or pays for the company, and that they may act for it. Usually you see them in person anyway.", below: repForm || undefined });
+        }
+        steps.push(!detailsMissing ? { id: "details", title: "Details and purpose", state: "done", note: "Recorded." }
+          : linkOut ? { id: "details", title: "Details and purpose", state: "waiting", note: "Waiting for the client: it's part of the verification link." }
+          : { id: "details", title: "Details and purpose", state: "todo", note: "Why the client uses your service, and their basic details.", action: <Link href={goTo("client-data")} className={btn}>Add them</Link> });
+        // Full screening is recommended for medium and high risk, not required by law: the PEP check can also be
+        // the client's declaration plus your own check [17 Dec 2026].
+        const fullOffer = needFullScreen && !fullScreenDone && can(r, "client.edit")
+          ? <span className="mt-1 flex flex-wrap items-center gap-2"><span className="text-muted">Recommended: {lvlName.toLowerCase()} risk. Full screening also finds politically exposed persons and negative news the client may not tell you about. You may also ask the client and check yourself.</span><ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)}>{`Run full screening (${priceOf(pr?.screen)})`}</ActionButton></span>
+          : undefined;
+        steps.push(pending.length ? { id: "screening", title: "Screening", state: "todo", note: `${pending.length} possible ${pending.length === 1 ? "match" : "matches"}: decide if it's the same person.`, action: <Link href={goTo("screening")} className={btn}>Decide</Link> }
+          : cf.screening.length || fullScreenDone ? { id: "screening", title: "Screening", state: "done", note: fullScreenDone ? "Full screening done. Sanctions lists are re-checked every day." : "No matches. Re-checked every day for free.", extra: fullOffer }
+          : { id: "screening", title: "Screening", state: "todo", note: "Run the sanctions check. It's free.", action: can(r, "client.edit") ? <ActionButton action={rescreenAction.bind(null, fileId)} variant="primary">Screen for free</ActionButton> : undefined, extra: fullOffer });
+        steps.push({ id: "risk", title: "Risk level", state: has("risk") ? "todo" : "done", note: has("risk") ? "Worked out once the details above are in." : `${lvlName}: worked out by the app from the client's data.`, ...(has("risk") ? {} : { action: undefined }) });
+        if (cf.risk.eddRequired || cf.state.isPep) {
+          const open = has("edd") || has("senior-approval") || has("pep-approval");
+          steps.push({ id: "edd", title: "Enhanced checks and approval", state: open ? "todo" : "done", note: open ? (cf.state.isPep && !cf.risk.eddRequired ? "A politically exposed person needs a manager's approval." : "High risk: answer the extra questions and get a manager's approval.") : "Done.", action: open ? <Link href={goTo("edd")} className={btn}>Do the extra checks</Link> : undefined });
+        }
+        const allDone = steps.every((x) => x.state === "done");
+        if (!decided) steps.push({ id: "accept", title: "Accept the client", state: "todo", note: allDone ? "Everything is done." : "Once the steps above are done.", action: allDone && canDecide ? <Link href={`${here}decide=accept`} scroll={false} className={btn}>Accept the client</Link> : undefined });
+        const next = steps.find((x) => x.state === "todo");
+        return { steps, next, level };
+  })();
   const closeHref = tab !== "overview" ? `/app/clients/${fileId}?tab=${tab}` : `/app/clients/${fileId}`;
 
   return (
@@ -226,13 +328,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           if (!edit && !canDecide && !canShare && !canScope && !canReport) return null;
           return (
             <nav aria-label="Actions" className="flex flex-wrap items-start gap-2 text-sm" data-testid="action-strip">
-              {edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">{activeLink ? "Verification link sent" : "Send verification link"}</Link>}
               {canDecide && <Link href={`${here}decide=accept`} scroll={false} className="rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Accept client</Link>}
               {canDecide && <Link href={`${here}decide=refuse`} scroll={false} className="rounded-full border border-red-600 px-4 py-2 font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950">Refuse client</Link>}
-              {(canShare || canScope) && (
+              {(canShare || canScope || edit) && (
                 <details className="relative" data-testid="more-actions">
                   <summary className="cursor-pointer list-none rounded-full border border-border px-4 py-2 font-semibold hover:border-accent">More ▾</summary>
                   <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-border bg-background p-1 shadow-xl">
+                    {edit && <Link href={`${here}dialog=link`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">{activeLink ? "Verification link (sent)" : "Send verification link"}</Link>}
                     {canShare && <Link href={`${here}dialog=share`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">Share with another firm</Link>}
                     {canScope && <Link href={`${here}dialog=scope`} scroll={false} className="block rounded-lg px-3 py-2 hover:bg-surface">{cf.file.scope === "identification-only" ? "Stop identification only" : "Record as identification only"}</Link>}
                   </div>
@@ -243,6 +345,26 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           );
         })()}
       </div>
+
+      {tab !== "compliance" && plan && !decided && (() => {
+        // One "Next step" on every tab: staff don't have to know when to send the verification link or what comes next [18 Dec 2026].
+        const x = plan.steps.find((st) => st.state !== "done");
+        if (!x || (tab === "overview" && x.id === "accept")) return null;
+        const waiting = x.state === "waiting";
+        return (
+          <section id="next-step" data-testid="next-step" aria-label="Next step" className={`space-y-2 rounded-2xl border-2 p-4 ${waiting ? "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-50" : "border-accent bg-surface"}`}>
+            <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{waiting ? "Waiting for the client" : "Next step"}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="min-w-0 flex-1 text-sm"><span className="block text-base font-semibold">{x.title}</span>{x.note}</span>
+              {x.choice}
+              {x.action}
+              {waiting && edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-current px-4 py-2 text-sm font-semibold hover:opacity-80">Resend or change the link</Link>}
+            </div>
+            {x.below && <div>{x.below}</div>}
+            <Link href={`/app/clients/${fileId}?tab=compliance#steps`} className="inline-block text-xs underline opacity-80">See all steps</Link>
+          </section>
+        );
+      })()}
 
       {sp.mail === "failed" && (
         <p role="alert" className="max-w-3xl rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="mail-failed">
@@ -327,105 +449,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         </section>
       )}
 
-      {tab === "compliance" && !belowLimit && (() => {
-        // The app decides what this client needs and which way to do it: firm staff aren't compliance experts,
-        // so each step shows one recommended action and why [17 Dec 2026].
-        const natural = cf.party.kind === "NATURAL";
-        const has = (id: string) => items.some((i) => i.id === id);
-        const lvl = (lastRisk?.final ?? cf.risk.level).toUpperCase();
-        const lvlName = lvl === "HIGH" ? "High" : lvl === "MEDIUM" ? "Medium" : "Low";
-        const idOnly = cf.file.scope === "identification-only";
-        const level = idOnly ? { name: "Identification only", why: "The service is outside the money-laundering rules, so you only identify and screen the client." }
-          : cf.risk.eddRequired ? { name: "Enhanced checks", why: `High risk${cf.risk.factors.length ? `: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}` : ""}. High-risk clients need extra checks and a manager's approval.` }
-          : { name: "Standard checks", why: `${lvlName} risk${cf.risk.factors.length ? `: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}` : ": nothing in the client's data raises it"}.` };
-        const fullScreenDone = didit.some((x) => x.kind === "aml" && x.partyId === cf.party.id);
-        const needFullScreen = diditEnabled() && !idOnly && lvl !== "LOW";
-        const detailsMissing = has("purpose") || has("identification");
-        type Step = { id: string; title: string; state: "done" | "todo" | "waiting"; note: string; action?: React.ReactNode; choice?: React.ReactNode; below?: React.ReactNode; extra?: React.ReactNode };
-        const btn = "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105";
-        const steps: Step[] = [];
-        if (natural) {
-          // Seeing the ID in person (or national eID) is free and as valid as the paid remote check, so ask
-          // a fact the user knows first: did you meet the client? [17 Dec 2026]
-          const metForm = edit && (
-            <ActionForm action={recordVerificationAction.bind(null, fileId)} className="mt-2 space-y-3 rounded-xl border border-border bg-background p-3" data-testid="met-form">
-              <fieldset className="space-y-1">
-                <legend className="text-sm font-medium">How did you check it? *</legend>
-                <label className="flex items-center gap-2"><input type="radio" name="method" value="IN_PERSON" defaultChecked /> I saw their ID document in person</label>
-                <label className="flex items-center gap-2"><input type="radio" name="method" value="EID" /> They used national eID with me</label>
-              </fieldset>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Document type" name="documentType" hint="e.g. ID card, passport. Not needed for eID." />
-                <Field label="Document number" name="documentNumber" hint="Stored encrypted. Not needed for eID." autoComplete="off" />
-              </div>
-              <Field label="Why not national eID" name="fallbackReason" hint="Only for an ID document.">
-                <select name="fallbackReason" className={sel} aria-label="Why not national eID" defaultValue="We met the client in person and checked the original ID document">
-                  <option>We met the client in person and checked the original ID document</option>
-                  <option>The client has no national eID</option>
-                  <option>The client&apos;s eID can&apos;t be used with us</option>
-                </select>
-              </Field>
-              <Submit>Record it (free)</Submit>
-            </ActionForm>
-          );
-          const remote = !diditEnabled() ? null
-            : detailsMissing && !idOnly ? { note: "Send the verification link: the client gives their details and checks their ID online in one go.", action: edit ? <Link href={`${here}dialog=link`} scroll={false} className={btn}>Send the verification link</Link> : undefined }
-            : { note: "You already have their details, so send only the ID check: a photo of their ID and a selfie.", action: edit ? <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send the ID check (${priceOf(pr?.idv)})`}</ActionButton> : undefined };
-          const met = sp.met === "yes" ? "yes" : sp.met === "no" && remote ? "no" : null;
-          const pill = (v: "yes" | "no", label: string) => <Link href={`${here}met=${v}#steps`} scroll={false} aria-current={met === v ? "true" : undefined} className={`rounded-full border px-4 py-2 text-sm font-semibold ${met === v ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>{label}</Link>;
-          steps.push(cf.verifications.length ? { id: "identity", title: "Check their ID", state: "done", note: `Done ${toIsoDate(cf.verifications[0].verifiedAt)}.` }
-            : linkOut ? { id: "identity", title: "Check their ID", state: "waiting", note: "Waiting for the client: it's part of the verification link." }
-            : !remote ? { id: "identity", title: "Check their ID", state: "todo", note: "See their original ID document in person, or let them use national eID, then record it here.", below: metForm || undefined }
-            : { id: "identity", title: "Check their ID", state: "todo",
-                note: met === "yes" ? "Record what you checked. It's free." : met === "no" ? remote.note : "Did you meet the client and see their ID document (or did they use national eID with you)?",
-                action: met === "no" ? remote.action : undefined,
-                choice: edit ? <span className="flex flex-wrap gap-2" data-testid="met-question">{pill("yes", "Yes, I saw it")}{pill("no", "No")}</span> : undefined,
-                below: met === "yes" ? metForm || undefined : undefined });
-        } else {
-          steps.push(cf.extracts.length ? { id: "register", title: "Check the company register", state: "done", note: "Done." }
-            : { id: "register", title: "Check the company register", state: "todo", note: "Confirms the company exists and who runs it.", action: <Link href={goTo("identity")} className={btn}>Check the register</Link> });
-          steps.push(!has("beneficial-owners") && !has("people-checks") ? { id: "owners", title: "Owners and directors", state: "done", note: "Recorded and checked." }
-            : linkOut && has("beneficial-owners") ? { id: "owners", title: "Owners and directors", state: "waiting", note: "Waiting for the client to list them in the verification link." }
-            : { id: "owners", title: "Owners and directors", state: "todo", note: has("beneficial-owners") ? "Record who owns or controls the company." : "Some people still need a check.", action: <Link href={goTo(has("beneficial-owners") ? "ownership" : "checks")} className={btn}>{has("beneficial-owners") ? "Add the owners" : "Check the people"}</Link> });
-        }
-        if (!natural) {
-          // The person acting for the company (signs or pays): their ID and that they may act for it [17 Dec 2026].
-          const rep = d.representativeCheck as { name: string; how: string; at: string } | undefined;
-          const repForm = edit && (
-            <ActionForm action={representativeCheckAction.bind(null, fileId)} className="mt-2 space-y-3 rounded-xl border border-border bg-background p-3" data-testid="rep-form">
-              <Field label="Their name" name="repName" required hint="The person who signs or pays for the company." />
-              <fieldset className="space-y-1">
-                <legend className="text-sm font-medium">How did you check their ID? *</legend>
-                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="IN_PERSON" defaultChecked /> I saw their ID document in person</label>
-                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="EID" /> They signed with national eID</label>
-                <label className="flex items-center gap-2"><input type="radio" name="repHow" value="VERIFIED_OWNER" /> They are an owner whose ID was already checked</label>
-              </fieldset>
-              <label className="flex items-start gap-2"><input type="checkbox" name="repAuthority" className="mt-1" /> <span>They may act for the company (e.g. a director in the register, or a power of attorney). *</span></label>
-              <Submit>Record it</Submit>
-            </ActionForm>
-          );
-          steps.push(rep ? { id: "representative", title: "The person acting for the company", state: "done", note: `${rep.name}: ID checked ${rep.at.slice(0, 10)}.` }
-            : { id: "representative", title: "The person acting for the company", state: "todo", note: "Check the ID of the person who signs or pays for the company, and that they may act for it. Usually you see them in person anyway.", below: repForm || undefined });
-        }
-        steps.push(!detailsMissing ? { id: "details", title: "Details and purpose", state: "done", note: "Recorded." }
-          : linkOut ? { id: "details", title: "Details and purpose", state: "waiting", note: "Waiting for the client: it's part of the verification link." }
-          : { id: "details", title: "Details and purpose", state: "todo", note: "Why the client uses your service, and their basic details.", action: <Link href={goTo("client-data")} className={btn}>Add them</Link> });
-        // Full screening is recommended for medium and high risk, not required by law: the PEP check can also be
-        // the client's declaration plus your own check [17 Dec 2026].
-        const fullOffer = needFullScreen && !fullScreenDone && can(r, "client.edit")
-          ? <span className="mt-1 flex flex-wrap items-center gap-2"><span className="text-muted">Recommended: {lvlName.toLowerCase()} risk. Full screening also finds politically exposed persons and negative news the client may not tell you about. You may also ask the client and check yourself.</span><ActionButton action={diditScreenAction.bind(null, fileId, cf.party.id)}>{`Run full screening (${priceOf(pr?.screen)})`}</ActionButton></span>
-          : undefined;
-        steps.push(pending.length ? { id: "screening", title: "Screening", state: "todo", note: `${pending.length} possible ${pending.length === 1 ? "match" : "matches"}: decide if it's the same person.`, action: <a href="#screening" className={btn}>Decide</a> }
-          : cf.screening.length || fullScreenDone ? { id: "screening", title: "Screening", state: "done", note: fullScreenDone ? "Full screening done. Sanctions lists are re-checked every day." : "No matches. Re-checked every day for free.", extra: fullOffer }
-          : { id: "screening", title: "Screening", state: "todo", note: "Run the sanctions check. It's free.", action: can(r, "client.edit") ? <ActionButton action={rescreenAction.bind(null, fileId)} variant="primary">Screen for free</ActionButton> : undefined, extra: fullOffer });
-        steps.push({ id: "risk", title: "Risk level", state: has("risk") ? "todo" : "done", note: has("risk") ? "Worked out once the details above are in." : `${lvlName}: worked out by the app from the client's data.`, ...(has("risk") ? {} : { action: undefined }) });
-        if (cf.risk.eddRequired || cf.state.isPep) {
-          const open = has("edd") || has("senior-approval") || has("pep-approval");
-          steps.push({ id: "edd", title: "Enhanced checks and approval", state: open ? "todo" : "done", note: open ? (cf.state.isPep && !cf.risk.eddRequired ? "A politically exposed person needs a manager's approval." : "High risk: answer the extra questions and get a manager's approval.") : "Done.", action: open ? <a href="#edd" className={btn}>Do the extra checks</a> : undefined });
-        }
-        const allDone = steps.every((x) => x.state === "done");
-        if (!decided) steps.push({ id: "accept", title: "Accept the client", state: "todo", note: allDone ? "Everything is done." : "Once the steps above are done.", action: allDone && canDecide ? <Link href={`${here}decide=accept`} scroll={false} className={btn}>Accept the client</Link> : undefined });
-        const next = steps.find((x) => x.state === "todo");
+      {tab === "compliance" && plan && (() => {
+        const { steps, next, level } = plan;
         return (
           <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" id="steps" data-testid="compliance-steps" aria-label="Steps for this client">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
