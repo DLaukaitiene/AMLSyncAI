@@ -10,6 +10,12 @@ function linkify(line: string): string {
   return esc(line).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0b6e8f;text-decoration:underline">${u}</a>`);
 }
 
+/** A bullet "Label: status" shows the label in bold. */
+function bullet(item: string): string {
+  const i = item.indexOf(": ");
+  return i > 0 && i < 40 ? `<strong>${esc(item.slice(0, i))}</strong>: ${linkify(item.slice(i + 2))}` : linkify(item);
+}
+
 export function buttonLabel(url: string): string {
   if (/\/p\/|portal/.test(url)) return "Open your verification link";
   if (/\/reset|\/recover/.test(url)) return "Reset your password";
@@ -30,6 +36,10 @@ export function renderEmailHtml(subject: string, text: string): string {
     const last = lines[lines.length - 1].trim();
     if (lines.length > 1 && /^https?:\/\/\S+$/.test(last)) {
       return `<p style="margin:0 0 12px">${lines.slice(0, -1).map(linkify).join("<br>")}</p>` + renderEmailHtml.__button(last);
+    }
+    // "Heading:" followed by "- item" lines: bold heading and a bullet list [21 Dec 2026].
+    if (lines.length > 1 && lines.slice(1).every((l) => l.startsWith("- "))) {
+      return `<p style="margin:0 0 6px;font-weight:700">${linkify(lines[0])}</p><ul style="margin:0 0 18px;padding-left:20px">${lines.slice(1).map((l) => `<li style="margin:0 0 6px">${bullet(l.slice(2))}</li>`).join("")}</ul>`;
     }
     return `<p style="margin:0 0 16px">${lines.map(linkify).join("<br>")}</p>`;
   }).join("");
