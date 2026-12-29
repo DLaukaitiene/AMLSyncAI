@@ -94,7 +94,7 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
           <CountryField label="Country of residence" name={n("residenceCountry")} />
           {!compact && <Field label="Residential address" name={n("address")} />}
           {chooser && <Field label="National ID number" name={n("nationalId")} hint="Personal code from the ID card or passport. Stored encrypted." autoComplete="off" />}
-          <CountryField label="Nationalities" name={n("nationalities")} multiple hint="Add all of them. Not listed? Type the name and press Add country." />
+          <CountryField label="Nationalities" name={n("nationalities")} multiple />
           {!compact && (
             <>
               <Field label="Email" name={n("email")} type="email" />

@@ -226,14 +226,9 @@ export function CountryField({
   const state = useContext(Ctx);
   const errors = state?.fieldErrors?.[name];
   const initial = normalizeCountries(defaultValue ?? []);
-  const [values, setValues] = useState<string[]>(initial);
+  const [rows, setRows] = useState<string[]>(initial.length ? initial.map(label) : [""]);
   const [draft, setDraft] = useState(multiple ? "" : initial[0] ? label(initial[0]) : "");
   const describedBy = [`${id}-hint`, errors ? `${id}-err` : null].filter(Boolean).join(" ");
-  const add = () => {
-    const v = normalizeCountry(draft);
-    if (v && !values.includes(v)) setValues([...values, v]);
-    setDraft("");
-  };
   const cls = "w-full rounded border border-border bg-transparent px-3 py-2 text-sm focus:outline-2 focus:outline-accent";
   return (
     <div className="space-y-1">
@@ -247,34 +242,28 @@ export function CountryField({
         {countryOptions(euFirst).filter((c) => !euOnly || c.eu).map((c) => <option key={c.code} value={c.name} />)}
       </datalist>
       {multiple ? (
+        // One box per country; "+ Add country" opens another [29 Dec 2026].
         <>
-          {values.length > 0 && (
-            <ul className="flex flex-wrap gap-2" aria-label={`${text}: chosen`}>
-              {values.map((v) => (
-                <li key={v} className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-sm">
-                  {label(v)}
-                  <button type="button" className="text-muted hover:text-foreground" aria-label={`Remove ${label(v)}`} onClick={() => setValues(values.filter((x) => x !== v))}>×</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex gap-2">
-            <input
-              id={id}
-              list={listId}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } }}
-              aria-invalid={errors ? true : undefined}
-              aria-describedby={describedBy}
-              placeholder="Type a country"
-              autoComplete="off"
-              className={cls}
-            />
-            <button type="button" onClick={add} className="rounded border border-border px-3 text-sm whitespace-nowrap">Add country</button>
-          </div>
-          {/* A country typed but not yet added still counts. */}
-          <input type="hidden" name={name} value={[...values, ...(normalizeCountry(draft) && !values.includes(normalizeCountry(draft)!) ? [normalizeCountry(draft)!] : [])].join(", ")} />
+          {rows.map((r, i) => (
+            <div key={i} className="flex gap-2">
+              <input
+                id={i === 0 ? id : undefined}
+                aria-label={i === 0 ? undefined : `${text} ${i + 1}`}
+                list={listId}
+                value={r}
+                onChange={(e) => setRows(rows.map((x, j) => (j === i ? e.target.value : x)))}
+                onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+                aria-invalid={errors ? true : undefined}
+                aria-describedby={describedBy}
+                placeholder="Type a country"
+                autoComplete="off"
+                className={cls}
+              />
+              {rows.length > 1 && <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="px-2 text-lg text-muted hover:text-foreground" aria-label={`Remove ${r || "country"}`}>×</button>}
+            </div>
+          ))}
+          <button type="button" onClick={() => setRows([...rows, ""])} className="rounded-full border border-border px-3 py-1 text-sm font-medium hover:bg-surface">+ Add country</button>
+          <input type="hidden" name={name} value={[...new Set(rows.map((r) => normalizeCountry(r)).filter((x): x is string => !!x))].join(", ")} />
         </>
       ) : (
         <>
@@ -293,9 +282,11 @@ export function CountryField({
           <input type="hidden" name={name} value={normalizeCountry(draft) ?? ""} />
         </>
       )}
-      <p id={`${id}-hint`} className="text-xs text-muted">
-        {hint ?? "Pick from the list, or type the name if it isn't listed."}
-      </p>
+      {(hint || !multiple) && (
+        <p id={`${id}-hint`} className="text-xs text-muted">
+          {hint ?? "Pick from the list, or type the name if it isn't listed."}
+        </p>
+      )}
       {errors?.map((e) => (
         <p key={e} id={`${id}-err`} className="text-xs text-red-700 dark:text-red-300">
           {e}

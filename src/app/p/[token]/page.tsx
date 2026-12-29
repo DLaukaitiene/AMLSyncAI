@@ -165,13 +165,13 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
               <Field label="First names (all)" name="firstNames" required defaultValue={v("firstNames")} autoComplete="given-name" />
               <Field label="Surname" name="lastName" required defaultValue={v("lastName")} autoComplete="family-name" />
               <Field label="Date of birth" name="birthDate" type="date" required defaultValue={v("birthDate")} />
-              <CountryField label="Nationalities" name="nationalities" required multiple defaultValue={v("nationalities")} hint="Add all of them. Not listed? Type the name and press Add country." />
               <CountryField label="Country of residence" name="residenceCountry" required defaultValue={v("residenceCountry")} />
             </div>
+            <CountryField label="Nationalities" name="nationalities" required multiple defaultValue={v("nationalities")} />
             <Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
-              <CountryField label="Tax residence" name="taxResidence" multiple defaultValue={v("taxResidence")} hint="Countries where you pay tax. Not listed? Type the name and press Add country." />
+              <CountryField label="Tax residence" name="taxResidence" multiple defaultValue={v("taxResidence")} hint="Countries where you pay tax." />
             </div>
             <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function (e.g. minister, MP, judge, ambassador, senior officer of a state-owned company)? *" value={yn("isPep")} />
             <Field label="If yes, which function?" name="pepFunction" defaultValue={v("pepFunction")} />
