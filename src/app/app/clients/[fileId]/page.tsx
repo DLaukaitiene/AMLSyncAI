@@ -88,7 +88,7 @@ function AttachFile({ fileId, kind, label }: { fileId: string; kind: string; lab
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 const area = "w-full rounded border border-border bg-transparent px-3 py-2 text-sm";
 
-/** Profile tabs (ClearAML's layout). "Overview" shows the whole file; the others show one part of it. */
+/** Former profile tabs: old ?tab= links still open the page (one view since 29 Dec 2026). */
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Client details" },
@@ -112,14 +112,16 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   // Verification link, sharing and scope open as pop-ups from the buttons next to the name [17 Dec 2026].
   // Old "?tab=documents" links open the verification link pop-up over Client details (where the files are).
   const dialog = sp.dialog === "link" || sp.dialog === "share" || sp.dialog === "scope" || sp.dialog === "suspicion" ? sp.dialog : sp.tab === "documents" ? "link" : null;
-  const tab: TabId = (TABS.find((t) => t.id === wantedTab)?.id ?? "overview") as TabId;
+  // One page, no tabs: compliance on the left, client details on the right, transactions below [29 Dec 2026].
+  const tab: TabId = "overview";
+  void wantedTab;
   // Overview: only what needs doing. Accept / Refuse are buttons next to the name that open a pop-up.
   // Every form lives in its tab [15 Dec 2026].
   const onOverview = new Set<string>();
   // On Compliance these parts open inside "Steps for this client" instead of as boxes below [18 Dec 2026].
   const IN_STEPS = new Set(["identity", "extract", "screening", "risk", "edd"]);
   let stepsOn = false;
-  const show = (k: string) => !(stepsOn && IN_STEPS.has(k)) && (tab === "overview" ? onOverview.has(k) : (IN_TAB[k] ?? []).includes(tab));
+  const show = (k: string) => !(stepsOn && IN_STEPS.has(k)) && (k !== "refresh" || onOverview.has(k) || IN_TAB[k] !== undefined);
   const s = await requireUser("client.view");
   const data = await withTenant(s.firm.id, async (tx) => {
     const exists = await tx.cddFile.findUnique({ where: { id: fileId } });
@@ -177,7 +179,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
   const STEP_OF: Record<string, string> = { identity: cf.party.kind === "NATURAL" ? "identity" : "register", screening: "screening", risk: "risk", edd: "edd" };
   const goTo = (anchor: string) => {
     const t = TAB_OF[anchor] ?? "details";
-    return t === "compliance" && STEP_OF[anchor] ? `/app/clients/${fileId}?tab=compliance&step=${STEP_OF[anchor]}#${anchor}` : `/app/clients/${fileId}?tab=${t}#${anchor}`;
+    return t === "compliance" && STEP_OF[anchor] ? `/app/clients/${fileId}?step=${STEP_OF[anchor]}#${anchor}` : `/app/clients/${fileId}#${anchor}`;
   };
   const BUTTON: Record<string, string> = {
     identity: "Check their ID", "people-checks": "Check the people", "beneficial-owners": "Add the owners", purpose: "Record the purpose", risk: "Assess the risk",
@@ -205,6 +207,8 @@ export default async function ClientFilePage({ params, searchParams }: { params:
     // and the Compliance tab shows its status [17 Dec 2026, asked repeatedly].
     ...items.filter((i) => !waitingFor.includes(i) && i.id !== "identity").map((i) => ({ id: i.id, text: i.message, urgent: !!i.absolute, ...(ANCHOR_FOR[i.id] ? { href: goTo(ANCHOR_FOR[i.id]), button: BUTTON[i.id] ?? "Open" } : {}) })),
   ];
+  // Shown above the steps: only what the steps don't cover [29 Dec 2026].
+  const attention = todo.filter((t) => t.id === "declared-sanctions" || t.id === "client-proposed");
   const refreshSoon = decided && !!cf.file.nextRefreshOn && +cf.file.nextRefreshOn - Date.now() < 30 * 86_400_000 && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED";
   if (refreshSoon) onOverview.add("refresh");
 
@@ -256,7 +260,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             : detailsMissing && !idOnly ? { note: "Send the verification link: the client gives their details and checks their ID online in one go.", action: edit ? <Link href={`${here}dialog=link`} scroll={false} className={btn}>Send the verification link</Link> : undefined }
             : { note: "You already have their details, so send only the ID check: a photo of their ID and a selfie.", action: edit ? <ActionButton action={diditIdvAction.bind(null, fileId, undefined)} variant="primary">{`Send the ID check (${priceOf(pr?.idv)})`}</ActionButton> : undefined };
           const met = sp.met === "yes" ? "yes" : sp.met === "no" && remote ? "no" : null;
-          const pill = (v: "yes" | "no", label: string) => <Link href={`${here}met=${v}${tab === "compliance" ? "#steps" : "#next-step"}`} scroll={false} aria-current={met === v ? "true" : undefined} className={`rounded-full border px-4 py-2 text-sm font-semibold ${met === v ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>{label}</Link>;
+          const pill = (v: "yes" | "no", label: string) => <Link href={`${here}met=${v}#steps`} scroll={false} aria-current={met === v ? "true" : undefined} className={`rounded-full border px-4 py-2 text-sm font-semibold ${met === v ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>{label}</Link>;
           steps.push(cf.verifications.length ? { id: "identity", title: "Check their ID", state: "done", note: `Done ${toIsoDate(cf.verifications[0].verifiedAt)}.` }
             : linkOut ? { id: "identity", title: "Check their ID", state: "waiting", note: "Waiting for the client: it's part of the verification link." }
             : !remote ? { id: "identity", title: "Check their ID", state: "todo", note: "See their original ID document in person, or let them use national eID, then record it here.", below: metForm || undefined }
@@ -312,12 +316,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         const next = steps.find((x) => x.state === "todo");
         return { steps, next, level };
   })();
-  stepsOn = tab === "compliance" && !!plan;
+  stepsOn = !!plan;
   const closeHref = tab !== "overview" ? `/app/clients/${fileId}?tab=${tab}` : `/app/clients/${fileId}`;
 
   // Card bodies, shown in their tab or expanded inside "Steps for this client" on Compliance [18 Dec 2026].
   const clientDataCard = (bare = false) => (
-    <Card title="Client data" id="client-data" hide={!bare && !show("client-data")} bare={bare} className={cf.bo ? "" : "lg:col-span-2"}>
+    <Card title="Client data" id="client-data" hide={!bare && !show("client-data")} bare={bare} >
           {!!d.declaredSanctions && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50">The client declared a sanctions link: {String(d.declaredSanctionsDetails ?? "no details given")}. Check it before doing anything else.</p>}
           {!!d.clientProposed && Object.keys(d.clientProposed as object).length > 0 && (
             <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50" data-testid="client-proposed">
@@ -923,31 +927,12 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         })()}
       </div>
 
-      {tab !== "compliance" && plan && !decided && (() => {
-        // One "Next step" on every tab: staff don't have to know when to send the verification link or what comes next [18 Dec 2026].
-        const x = plan.steps.find((st) => st.state !== "done");
-        if (!x || (tab === "overview" && x.id === "accept")) return null;
-        const waiting = x.state === "waiting";
-        return (
-          <section id="next-step" data-testid="next-step" aria-label="Next step" className={`space-y-2 rounded-2xl border-2 p-4 ${waiting ? "border-sky-400 bg-sky-50 text-sky-950 dark:bg-sky-950 dark:text-sky-50" : "border-accent bg-surface"}`}>
-            <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{waiting ? "Waiting for the client" : "Next step"}</p>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="min-w-0 flex-1 text-sm"><span className="block text-base font-semibold">{x.title}</span>{x.note}</span>
-              {x.choice}
-              {x.action}
-              {waiting && edit && <Link href={`${here}dialog=link`} scroll={false} className="rounded-full border border-current px-4 py-2 text-sm font-semibold hover:opacity-80">Resend or change the link</Link>}
-            </div>
-            {x.below && <div>{x.below}</div>}
-            <Link href={`/app/clients/${fileId}?tab=compliance#steps`} className="inline-block text-xs underline opacity-80">See all steps</Link>
-          </section>
-        );
-      })()}
-
       {sp.mail === "failed" && (
         <p role="alert" className="max-w-3xl rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100" data-testid="mail-failed">
           Client added, but the email with the verification link couldn&apos;t be sent. Try again in a few minutes: <Link href={`${here}dialog=link`} scroll={false} className="font-semibold underline">Send verification link</Link>.
         </p>
       )}
+
       {decided && (() => {
         const st = cf.file.status;
         const ok = st === "COMPLETE" || st === "SDD" || st === "EDD";
@@ -981,7 +966,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         );
       })()}
 
-
       {(d.receivedFrom as { firm: string; sentAt: string; receivedAt: string; summary: string[] } | undefined) && (() => {
         const rf = d.receivedFrom as { firm: string; sentAt: string; receivedAt: string; summary: string[] };
         return (
@@ -992,20 +976,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         );
       })()}
 
-      <nav aria-label="Profile tabs" className="overflow-x-auto border-b border-border">
-        <ul className="flex min-w-max gap-1">
-          {TABS.filter((t) => !("entityOnly" in t) || cf.party.kind !== "NATURAL").map((t) => (
-            <li key={t.id}>
-              <Link href={t.id === "overview" ? `/app/clients/${fileId}` : `/app/clients/${fileId}?tab=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
-                className={`-mb-px inline-block border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-accent font-semibold text-foreground" : "border-transparent text-muted hover:text-foreground"}`}>
-                {t.label}{t.id === "transactions" ? (flaggedTx ? ` (${flaggedTx} need review)` : ` (${transactions.length})`) : ""}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {(tab === "compliance" || tab === "overview") && belowLimit && (
+      {belowLimit && (
         <section className="space-y-2 rounded-2xl border-2 border-green-500 bg-green-50 p-5 text-sm text-green-950 dark:bg-green-950 dark:text-green-100" data-testid="below-limit">
           <h2 className="text-base font-semibold">No checks needed yet</h2>
           <p>A one-off client: checks are only needed when a deal with them reaches €{EU_CORE.cdd.occasionalTransactionEUR.toLocaleString("en-IE")}. Log their transactions as usual; the app tells you when that happens. The client is checked against the sanctions lists every day for free.</p>
@@ -1022,11 +993,46 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         <section role="status" className="space-y-2 rounded-2xl border-2 border-red-500 bg-red-50 p-5 text-sm text-red-950 dark:bg-red-950 dark:text-red-100" data-testid="risk-raised">
           <h2 className="text-base font-semibold">The risk went up to high: enhanced checks needed</h2>
           <p>{cf.risk.factors.length ? `Why: ${cf.risk.factors.slice(0, 3).map((x) => x.label.toLowerCase()).join("; ")}. ` : ""}This isn&apos;t a new onboarding: answer the extra questions and get a manager&apos;s approval.</p>
-          <Link href={`/app/clients/${fileId}?tab=compliance#edd`} className="inline-block rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Do the enhanced checks</Link>
+          <Link href={`/app/clients/${fileId}?step=edd#edd`} className="inline-block rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink hover:brightness-105">Do the enhanced checks</Link>
         </section>
       )}
 
-      {tab === "compliance" && plan && (() => {
+      {hasCase && (
+        <p role="note" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          Don&apos;t tell the client about any internal compliance review of this file.
+        </p>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6" data-testid="compliance-column">
+
+      {!belowLimit && (decided || attention.length > 0 || cf.file.source === "back-book") && (
+          <section className="space-y-3" data-testid="todo-box" aria-label="What to do next">
+            <h2 className="font-semibold">{decided ? "Nothing to do" : "Needs attention"}</h2>
+            {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}{cf.file.retentionUntil ? ` Records are deleted after ${cf.file.retentionUntil.toISOString().slice(0, 10)}.` : ""}</p>}
+            {cf.file.source === "back-book" && cf.file.status === "OPEN" && (() => {
+              const gaps = ((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label);
+              return (
+                <div className="rounded-2xl border border-border p-4 text-sm" data-testid="import-gaps">
+                  <p className="font-semibold">Imported existing client: missing at import</p>
+                  {gaps.length ? <ul className="ml-5 mt-1 list-disc space-y-0.5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul> : <p className="text-muted">Nothing was missing. Review the file and accept the client.</p>}
+                </div>
+              );
+            })()}
+            {attention.length > 0 && (
+              <ul className="grid gap-3">
+                {attention.map((t) => (
+                  <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.waiting ? "border-accent bg-accent/10" : t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
+                    <p className="whitespace-pre-line">{t.text}</p>
+                    {t.href && <Link href={t.href} className="self-start rounded-full border border-current px-3 py-1 font-semibold hover:opacity-80">{t.button}</Link>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+      )}
+
+      {plan && (() => {
         const { steps, next, level } = plan;
         const natural = cf.party.kind === "NATURAL";
         const cardOf: Record<string, (() => React.ReactNode) | undefined> = {
@@ -1078,7 +1084,56 @@ export default async function ClientFilePage({ params, searchParams }: { params:
         );
       })()}
 
-      {tab === "details" && (() => {
+        {cf.party.kind === "NATURAL" ? idCard() : registerCard()}
+        {screeningCard()}
+
+      {riskCard()}
+
+      {(cf.risk.eddRequired || cf.state.isPep) && (
+        eddCard()
+      )}
+
+      {(
+        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="risk-history">
+          <details><summary className="cursor-pointer font-semibold">Risk assessment history ({riskHistory.length})</summary><div className="mt-3">
+          {riskHistory.length === 0 ? <p className="text-sm text-muted">No assessments yet.</p> : (
+            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+              {riskHistory.map((ra) => (
+                <li key={ra.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span className="flex items-center gap-2"><RiskChip level={ra.final} /><span className="text-muted">score {ra.score}{ra.overrideReason ? ` · changed from ${ra.calculated.toLowerCase()}: ${ra.overrideReason}` : ""}</span></span>
+                  <span className="flex items-center gap-3 text-muted">{ra.createdAt.toISOString().slice(0, 16).replace("T", " ")}<a href={`/api/risk-report/${ra.id}`} className="text-accent underline">Download PDF<span className="sr-only"> of the risk assessment of {ra.createdAt.toISOString().slice(0, 10)}</span></a></span>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div></details>
+        </section>
+      )}
+
+      {approvals.length > 0 && (
+        <Card title="Decisions and approvals" hide={!show("approvals")}>
+          <ul className="text-sm">
+            {approvals.map((a) => (
+              <li key={a.id}>
+                {a.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {a.objectType.replace("CddFile:", "")} · {a.user.name} ({a.role.toLowerCase().replace("_", " ")})
+                {a.reason ? ` — ${a.reason}` : ""}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {(
+        <p className="flex flex-wrap gap-4 text-sm" data-testid="file-links">
+          {can(r, "approve.compliance") && <a className="text-accent underline" href={`/api/supervisor-file/client/${fileId}`}>Download client file</a>}
+          {can(r, "approve.compliance") && !hasCase && <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>}
+        </p>
+      )}
+
+        </div>
+        <div className="min-w-0 space-y-6" data-testid="details-column">
+
+      {(() => {
         // Check marks like the Compliance steps: what's done here and what's still needed [18 Dec 2026].
         const has = (id: string) => items.some((i) => i.id === id);
         const toCheck = cf.checks.filter((c) => !c.done && c.partyId !== cf.party.id).length;
@@ -1093,7 +1148,9 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           ] : []),
         ];
         return (
-          <ol className="space-y-1 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)]" data-testid="details-summary" aria-label="What's done on this tab">
+          <section className="space-y-2 rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow)]" aria-label="Client details">
+          <h2 className="px-2 font-semibold">Client details</h2>
+          <ol className="space-y-1" data-testid="details-summary">
             {rows.map((x) => (
               <li key={x.id} data-testid={`detail-${x.id}`}>
                 <a href={x.href} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-surface">
@@ -1103,80 +1160,13 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </li>
             ))}
           </ol>
+          </section>
         );
       })()}
 
-      {tab === "transactions" && (
-        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="client-transactions">
-          <div className="flex items-center justify-between"><h2 className="font-semibold">Transactions</h2><Link href={`/app/transactions?client=${cf.party.id}`} className="text-sm text-accent underline">Open in Transaction Monitoring</Link></div>
-          {transactions.length === 0 ? <p className="text-sm text-muted">No transactions recorded for this client.</p> : (
-            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-              {transactions.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)}{t.deal && <> · <Link href={`/app/transactions?linked=${t.deal.id}`} className="hover:underline">Linked{t.deal.details ? `: ${t.deal.details}` : ""}</Link></>}</span>
-                    {normalizeFlags(t.flags).length > 0 && <span className="block text-xs text-red-800 dark:text-red-300">{normalizeFlags(t.flags).map((f) => f.message).join(" ")}</span>}
-                  </span>
-                  <Chip tone={t.monitorStatus === "flagged" ? "red" : t.monitorStatus === "investigated" ? "amber" : t.monitorStatus === "cleared" ? "green" : "grey"}>{t.monitorStatus === "flagged" ? "Flagged" : t.monitorStatus === "investigated" ? "Investigated" : t.monitorStatus === "cleared" ? "Reviewed" : t.monitorStatus === "clear" ? "No flags" : "To review"}</Chip>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      {clientDataCard()}
 
-      {hasCase && (
-        <p role="note" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          Don&apos;t tell the client about any internal compliance review of this file.
-        </p>
-      )}
-
-      {tab === "overview" && !belowLimit && (
-          <section className="space-y-3" data-testid="todo-box" aria-label="What to do next">
-            <h2 className="font-semibold">{decided ? "Nothing to do" : todo.length ? "What to do next" : "Ready to decide"}</h2>
-            {!decided && todo.length === 0 && <p className="text-sm">Every check is complete. Accept or refuse the client with the buttons at the top.</p>}
-            {decided && <p className="text-sm text-muted">{STATUS[cf.file.status]}.{cf.file.nextRefreshOn && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" ? ` Next review ${cf.file.nextRefreshOn.toISOString().slice(0, 10)}: the client gets a link to confirm their details automatically.` : ""}{cf.file.retentionUntil ? ` Records are deleted after ${cf.file.retentionUntil.toISOString().slice(0, 10)}.` : ""}</p>}
-            {cf.file.source === "back-book" && cf.file.status === "OPEN" && (() => {
-              const gaps = ((cf.file.remediation as { gaps?: { label: string }[] } | null)?.gaps ?? []).map((g) => g.label);
-              return (
-                <div className="rounded-2xl border border-border p-4 text-sm" data-testid="import-gaps">
-                  <p className="font-semibold">Imported existing client: missing at import</p>
-                  {gaps.length ? <ul className="ml-5 mt-1 list-disc space-y-0.5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul> : <p className="text-muted">Nothing was missing. Review the file and accept the client.</p>}
-                </div>
-              );
-            })()}
-            {todo.length > 0 && (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {todo.map((t) => (
-                  <li key={t.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-sm ${t.waiting ? "border-accent bg-accent/10" : t.urgent ? "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50" : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50"}`}>
-                    <p className="whitespace-pre-line">{t.text}</p>
-                    {t.href && <Link href={t.href} className="self-start rounded-full border border-current px-3 py-1 font-semibold hover:opacity-80">{t.button}</Link>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {clientDataCard()}
-
-        {cf.bo && (
-          ownershipCard()
-        )}
-
-        {cf.party.kind === "NATURAL" ? (
-          idCard()
-        ) : (
-          registerCard()
-        )}
-        {screeningCard()}
-      </div>
-
-      {riskCard()}
-
-      {(cf.risk.eddRequired || cf.state.isPep) && (
-        eddCard()
-      )}
+      {cf.bo && ownershipCard()}
 
       {documents.length > 0 && (
       <Card title="Files" id="files" hide={!show("files")}>
@@ -1196,6 +1186,62 @@ export default async function ClientFilePage({ params, searchParams }: { params:
               </ul>
           </div>
       </Card>
+      )}
+
+      {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
+        <Card title="Client review" hide={!show("refresh")}>
+          <div className="flex items-start gap-2 text-sm text-muted"><p>Due {cf.file.nextRefreshOn?.toISOString().slice(0, 10) ?? "—"}.</p><Help>30 days before, the client automatically gets a link to confirm nothing changed, and screening re-runs in the background. You can also mark it refreshed now after updating the file.</Help></div>
+          <ActionButton action={markRefreshedAction.bind(null, fileId)}>Mark as reviewed</ActionButton>
+        </Card>
+      )}
+
+      {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
+        <Card title="End the relationship" hide={!show("end")}>
+          <ActionForm action={endAction.bind(null, fileId)} className="max-w-xl space-y-3">
+            <input type="hidden" name="kind" value="TERMINATED" />
+            <Field label="Reason" name="reason" required hint="e.g. engagement ended, or the client checks could no longer be kept up to date." />
+            <fieldset className="space-y-1 text-sm">
+              <legend className="font-medium">Is there a suspicion?</legend>
+              <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No</label>
+              <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes — report internally</label>
+            </fieldset>
+            <Submit variant="danger">End relationship</Submit>
+          </ActionForm>
+        </Card>
+      )}
+
+      {!deleteBlocked && can(r, "client.accept") && (
+        <details className="max-w-xl text-sm" data-testid="delete-client">
+          <summary className="cursor-pointer text-muted underline">Added this client by mistake?</summary>
+          <ActionForm action={deleteClientByMistakeAction.bind(null, fileId)} className="mt-2 space-y-2 rounded-xl border border-red-300 p-3">
+            <p className="text-muted">This deletes the client and everything added for them. Only possible before you decide on the client. The deletion and your reason are kept in the audit trail.</p>
+            <Field label="Reason" name="reason" required hint="e.g. duplicate, or wrong person" />
+            <Submit variant="danger">Delete client</Submit>
+          </ActionForm>
+        </details>
+      )}
+
+        </div>
+      </div>
+
+      {(
+        <details open={flaggedTx > 0 || undefined} className="group space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="client-transactions" id="transactions">
+          <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"><h2 className="flex-1 font-semibold">Transactions {flaggedTx ? <span className="text-sm font-normal text-red-700 dark:text-red-300">({flaggedTx} need review)</span> : <span className="text-sm font-normal text-muted">({transactions.length})</span>}</h2><ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180" /></summary>
+          <div className="mt-3 space-y-3"><Link href={`/app/transactions?client=${cf.party.id}`} className="text-sm text-accent underline">Open in Transaction Monitoring</Link>
+          {transactions.length === 0 ? <p className="text-sm text-muted">No transactions recorded for this client.</p> : (
+            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+              {transactions.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span><span className="font-semibold">€{Number(t.amountEUR).toLocaleString("en-IE")}</span> <span className="text-muted">· {t.method} · {t.date.toISOString().slice(0, 10)}{t.deal && <> · <Link href={`/app/transactions?linked=${t.deal.id}`} className="hover:underline">Linked{t.deal.details ? `: ${t.deal.details}` : ""}</Link></>}</span>
+                    {normalizeFlags(t.flags).length > 0 && <span className="block text-xs text-red-800 dark:text-red-300">{normalizeFlags(t.flags).map((f) => f.message).join(" ")}</span>}
+                  </span>
+                  <Chip tone={t.monitorStatus === "flagged" ? "red" : t.monitorStatus === "investigated" ? "amber" : t.monitorStatus === "cleared" ? "green" : "grey"}>{t.monitorStatus === "flagged" ? "Flagged" : t.monitorStatus === "investigated" ? "Investigated" : t.monitorStatus === "cleared" ? "Reviewed" : t.monitorStatus === "clear" ? "No flags" : "To review"}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        </details>
       )}
 
       {dialog === "link" && (
@@ -1240,6 +1286,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
         </div>
       )}
+
       {dialog === "suspicion" && can(r, "case.raise") && (
         <div role="dialog" aria-modal="true" aria-labelledby="suspicion-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="suspicion-dialog">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
@@ -1251,6 +1298,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
         </div>
       )}
+
       {dialog === "share" && (
         <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="share-file">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
@@ -1277,6 +1325,7 @@ export default async function ClientFilePage({ params, searchParams }: { params:
           </div>
         </div>
       )}
+
       {dialog === "scope" && (
         <div role="dialog" aria-modal="true" aria-labelledby="scope-title" className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4" data-testid="scope-dialog">
           <div className="mt-12 w-full max-w-xl space-y-4 rounded-2xl border border-border bg-background p-5 shadow-xl">
@@ -1354,77 +1403,6 @@ export default async function ClientFilePage({ params, searchParams }: { params:
             )}
           </div>
         </div>
-      )}
-
-      {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
-        <Card title="Client review" hide={!show("refresh")}>
-          <div className="flex items-start gap-2 text-sm text-muted"><p>Due {cf.file.nextRefreshOn?.toISOString().slice(0, 10) ?? "—"}.</p><Help>30 days before, the client automatically gets a link to confirm nothing changed, and screening re-runs in the background. You can also mark it refreshed now after updating the file.</Help></div>
-          <ActionButton action={markRefreshedAction.bind(null, fileId)}>Mark as reviewed</ActionButton>
-        </Card>
-      )}
-
-      {decided && cf.file.status !== "REFUSED" && cf.file.status !== "TERMINATED" && can(r, "client.accept") && (
-        <Card title="End the relationship" hide={!show("end")}>
-          <ActionForm action={endAction.bind(null, fileId)} className="max-w-xl space-y-3">
-            <input type="hidden" name="kind" value="TERMINATED" />
-            <Field label="Reason" name="reason" required hint="e.g. engagement ended, or the client checks could no longer be kept up to date." />
-            <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Is there a suspicion?</legend>
-              <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="none" /> No</label>
-              <label className="flex items-center gap-2"><input type="radio" name="suspicion" value="raise" /> Yes — report internally</label>
-            </fieldset>
-            <Submit variant="danger">End relationship</Submit>
-          </ActionForm>
-        </Card>
-      )}
-
-      {tab === "details" && !deleteBlocked && can(r, "client.accept") && (
-        <details className="max-w-xl text-sm" data-testid="delete-client">
-          <summary className="cursor-pointer text-muted underline">Added this client by mistake?</summary>
-          <ActionForm action={deleteClientByMistakeAction.bind(null, fileId)} className="mt-2 space-y-2 rounded-xl border border-red-300 p-3">
-            <p className="text-muted">This deletes the client and everything added for them. Only possible before you decide on the client. The deletion and your reason are kept in the audit trail.</p>
-            <Field label="Reason" name="reason" required hint="e.g. duplicate, or wrong person" />
-            <Submit variant="danger">Delete client</Submit>
-          </ActionForm>
-        </details>
-      )}
-
-      {tab === "compliance" && (
-        <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="risk-history">
-          <details><summary className="cursor-pointer font-semibold">Risk assessment history ({riskHistory.length})</summary><div className="mt-3">
-          {riskHistory.length === 0 ? <p className="text-sm text-muted">No assessments yet.</p> : (
-            <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-              {riskHistory.map((ra) => (
-                <li key={ra.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span className="flex items-center gap-2"><RiskChip level={ra.final} /><span className="text-muted">score {ra.score}{ra.overrideReason ? ` · changed from ${ra.calculated.toLowerCase()}: ${ra.overrideReason}` : ""}</span></span>
-                  <span className="flex items-center gap-3 text-muted">{ra.createdAt.toISOString().slice(0, 16).replace("T", " ")}<a href={`/api/risk-report/${ra.id}`} className="text-accent underline">Download PDF<span className="sr-only"> of the risk assessment of {ra.createdAt.toISOString().slice(0, 10)}</span></a></span>
-                </li>
-              ))}
-            </ul>
-          )}
-          </div></details>
-        </section>
-      )}
-
-
-
-      {approvals.length > 0 && (
-        <Card title="Decisions and approvals" hide={!show("approvals")}>
-          <ul className="text-sm">
-            {approvals.map((a) => (
-              <li key={a.id}>
-                {a.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {a.objectType.replace("CddFile:", "")} · {a.user.name} ({a.role.toLowerCase().replace("_", " ")})
-                {a.reason ? ` — ${a.reason}` : ""}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {tab === "compliance" && (
-        <p className="flex flex-wrap gap-4 text-sm" data-testid="file-links">
-          {can(r, "approve.compliance") && <a className="text-accent underline" href={`/api/supervisor-file/client/${fileId}`}>Download client file</a>}
-          {can(r, "approve.compliance") && !hasCase && <a className="text-accent underline" href={`/api/explain/${fileId}`}>Explanation of the decision for the client</a>}
-        </p>
       )}
     </div>
   );

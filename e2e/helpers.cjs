@@ -72,7 +72,7 @@ async function openSection(p, summaryText) {
   if (await d.count()) await d.first().evaluate((el) => { el.open = true; });
 }
 
-/** Client file: open one of its tabs (the overview only shows the to-do box, tiles and the decision). */
+/** Client file: one page since 29 Dec 2026; old tab links still open it (and the matching step). */
 async function tab(p, id) {
   const url = p.url().split("#")[0].split("?")[0];
   await p.goto(id === "overview" ? url : `${url}?tab=${id}`);

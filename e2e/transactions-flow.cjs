@@ -89,7 +89,7 @@ const { BASE, log, signupFirm, submit } = require("./helpers.cjs");
   // Client's Transactions tab, dashboard, register export
   await p.goto(BASE + "/app/transactions");
   await p.getByTestId("transaction").first().getByRole("link", { name: "Jonas Pirkėjas" }).click();
-  await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: /Transactions/ }).click();
+  await p.getByTestId("client-transactions").locator("summary").click();
   await p.getByTestId("client-transactions").getByText("€20,000").waitFor();
   log("client profile Transactions tab");
 

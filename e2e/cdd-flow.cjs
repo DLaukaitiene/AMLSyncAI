@@ -52,7 +52,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   await p.getByText("Possible match").first().waitFor();
   log("screening hit:", (await p.getByText("Possible match").first().innerText()).slice(0, 100));
   await tab(p, "overview");
-  if (!(await p.getByTestId("todo-box").getByText(/Resolve 1 possible screening match/).count())) throw new Error("gate missing screening item");
+  if (!(await p.getByTestId("compliance-steps").getByText(/1 possible match/).count())) throw new Error("gate missing screening item");
   // Try to accept before resolving
   await p.getByRole("link", { name: "Accept client", exact: true }).click(); await p.getByRole("button", { name: "Accept client", exact: true }).click();
   await p.getByText(/Can't accept yet/).first().waitFor();
@@ -77,7 +77,7 @@ const { BASE, log, openSection, signupFirm, submit, tab } = require("./helpers.c
   if (await p.getByTestId("checks-per-person").getByText("Needed").count()) throw new Error("✘ checks still needed after the register extract");
   log("after the register extract, reasonable measures for the owners are done");
   await tab(p, "overview");
-  await p.getByRole("heading", { name: "Ready to decide" }).waitFor();
+  await p.getByTestId("step-accept").getByText("Everything is done.").waitFor();
   await submit(p, "Accept client", /Accepted · Risk/);
   const header = await p.locator("main p").nth(1).innerText() + " " + await p.getByTestId("todo-box").innerText();
   if (!/Accepted/.test(header) || !/Next review 20(3[1-9])/.test(header)) throw new Error("header: " + header);

@@ -36,8 +36,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByRole("heading", { name: "Viktor Malenko" }).waitFor();
 
   const fileUrl = p.url();
-  await p.getByTestId("todo-box").waitFor();
-  for (const t of ["Overview", "Client details", "Compliance", "Transactions (0)"]) await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: t, exact: true }).waitFor();
+  await p.getByTestId("compliance-steps").waitFor();
   await p.getByTestId("action-strip").getByRole("link", { name: "Accept client", exact: true }).waitFor();
   await p.goto(fileUrl + "?tab=risk");
   await p.getByTestId("risk-history").waitFor();
@@ -53,7 +52,7 @@ const { BASE, log, signupFirm } = require("./helpers.cjs");
   await p.getByLabel("Legal name *").fill("Šeimos fondas");
   await p.getByRole("button", { name: "Create client" }).click();
   await p.getByRole("heading", { name: "Šeimos fondas" }).waitFor();
-  await p.getByRole("navigation", { name: "Profile tabs" }).getByRole("link", { name: "Client details" }).waitFor();
+  await p.getByTestId("details-summary").waitFor();
   log("Add Client: Client details chooser; owners and directors sit in Client details");
 
   await p.goto(BASE + "/app/clients");
