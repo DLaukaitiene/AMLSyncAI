@@ -4,7 +4,7 @@ import { ActionForm, CountryField, Field, SelectWithOther, Submit } from "@/comp
 import { DOCUMENT_KINDS } from "@/lib/server/storage";
 import { DocView } from "@/components/doc-view";
 import type { GeneratedDoc } from "@/lib/docs/model";
-import { noChangeAction, requestCodeAction, saveAction, startIdvAction, uploadAction, verifyCodeAction } from "./actions";
+import { noChangeAction, openFirstTimeAction, requestCodeAction, saveAction, startIdvAction, uploadAction, verifyCodeAction } from "./actions";
 import { diditEnabled } from "@/lib/server/didit";
 import { PEOPLE_ROWS, PERSON_ROLES } from "@/lib/portal/people";
 import { ActionButton } from "@/components/action-button";
@@ -45,14 +45,28 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
     );
   }
   const ctx = await portalContext(token);
+  if (!ctx && landing.firstOpen) {
+    // First open: one click, no code. This browser is remembered until the link expires [29 Dec 2026].
+    return (
+      <div className="space-y-6 rounded-2xl border border-border bg-background p-6 shadow-[var(--shadow)]">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold">{landing.firmName} needs your client information</h1>
+          <p className="text-sm text-muted">Before we start working together, {landing.firmName} needs to verify your identity. It only takes a few minutes, and you can save and come back.</p>
+        </div>
+        <ActionForm action={openFirstTimeAction.bind(null, token)}>
+          <Submit>Start</Submit>
+        </ActionForm>
+      </div>
+    );
+  }
   if (!ctx) {
     return (
       <div className="space-y-6 rounded-2xl border border-border bg-background p-6 shadow-[var(--shadow)]">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold">{landing.firmName} needs your client information</h1>
           <p className="text-sm text-muted">
-            EU anti-money-laundering rules require {landing.firmName} to identify its clients. To keep your data safe, we&apos;ll send a one-time
-            code to {landing.maskedEmail}.
+            {landing.refresh ? `This page shows the details ${landing.firmName} holds about you.` : "This page was already opened on another device or browser."} To keep
+            your information safe, we&apos;ll send a one-time code to {landing.maskedEmail}.
           </p>
         </div>
         <ActionForm action={requestCodeAction.bind(null, token)}>

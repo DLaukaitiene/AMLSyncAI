@@ -34,12 +34,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   c.on("pageerror", (e) => errors.push(e.message));
   const link = await lastMail(c, "rep@prasymo.lt");
   await c.goto(link);
-  await submit(c, "Send me a code", "We've sent a 6-digit code");
-  await c.goto(BASE + "/dev/mailbox");
-  const code = (await c.locator('article[data-to="rep@prasymo.lt"] pre').first().innerText()).match(/\b\d{6}\b/)[0];
-  await c.goto(link);
-  await c.getByLabel("6-digit code *").fill(code);
-  await c.getByRole("button", { name: "Continue" }).click();
+  await c.getByRole("button", { name: "Start" }).click();
   await c.getByRole("heading", { name: /Your information for Apskaita UAB/ }).waitFor();
 
   fs.writeFileSync("/tmp/jonas-id.png", PNG);

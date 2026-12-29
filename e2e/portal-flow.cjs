@@ -36,9 +36,16 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   c.on("pageerror", (e) => errors.push(e.message));
   const link = await lastMail(c, "rasa@example.lt");
   if (/rasa|Pirk/i.test(link)) throw new Error("personal data in link");
+  // First browser: one click, no code [29 Dec 2026].
+  const first = await (await b.newContext()).newPage();
+  await first.goto(link);
+  await first.getByRole("button", { name: "Start" }).click();
+  await first.getByRole("heading", { name: /Your information for Namai UAB/ }).waitFor();
+  log("first open: one click, no code; URL has no personal data");
+  // Another device or browser needs the one-time code.
   await c.goto(link);
+  await c.getByText(/already opened on another device or browser/).waitFor();
   await c.getByText(/one-time code to r•••@example.lt/).waitFor();
-  log("link opens a code page only (no data before the code); URL has no personal data");
   await submit(c, "Send me a code", "We've sent a 6-digit code");
   await c.getByLabel("6-digit code *").fill("000000");
   await submit(c, "Continue", "That code is not correct.");

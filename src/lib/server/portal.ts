@@ -20,7 +20,9 @@ import { refreshDue } from "@/lib/rules/deadlines";
 /**
  * Client self-service portal (spec §4A.1, §8C.5, §11.5).
  * - Each party gets its own random link (no personal data in the URL), valid 14 days.
- * - Opening it needs a one-time code sent to the address the link went to.
+ * - The first browser to open an onboarding link gets in with one click and is remembered until the link expires.
+ *   A one-time code to the address the link went to is asked only on another device or browser, and for refresh
+ *   links, which show stored client data [29 Dec 2026].
  * - A party sees only its own data and uploads.
  * - Reminders on day 1, 3 and 7; after day 7 a task is created for staff.
  */
@@ -92,7 +94,7 @@ export async function linkLanding(token: string) {
   const l = await usableLink(token);
   if (!l) return null;
   const firm = await adminDb.firm.findUniqueOrThrow({ where: { id: l.firmId }, select: { name: true } });
-  return { firmName: firm.name, maskedEmail: maskEmail(l.sentTo), submitted: l.status === "SUBMITTED" };
+  return { firmName: firm.name, maskedEmail: maskEmail(l.sentTo), submitted: l.status === "SUBMITTED", firstOpen: canOpenWithoutCode(l), refresh: l.purpose === "refresh" };
 }
 
 export async function sendPortalCode(token: string, ip: string | null): Promise<{ ok: boolean; error?: string }> {
@@ -121,19 +123,42 @@ export async function verifyPortalCode(token: string, code: string, ip: string |
     await adminDb.portalLink.update({ where: { id: l.id }, data: { codeAttempts: { increment: 1 } } });
     return { ok: false, error: "That code is not correct." };
   }
+  await openSession(l, ip, "code");
+  return { ok: true };
+}
+
+/** Never opened, onboarding (empty form, no stored data shown): the first browser gets in without a code. */
+function canOpenWithoutCode(l: Link) {
+  return l.purpose !== "refresh" && l.status === "SENT" && !l.sessionHash;
+}
+
+/** First open of an onboarding link: one click, no code. A button (not the GET) so email link scanners don't use it up. */
+export async function openPortalFirstTime(token: string, ip: string | null): Promise<{ ok: boolean; error?: string }> {
+  const l = await usableLink(token);
+  if (!l) return { ok: false, error: "This link is no longer valid. Ask for a new one." };
+  if (!canOpenWithoutCode(l)) return { ok: false, error: "This page was already opened on another device. Request a code to continue here." };
+  const claimed = await adminDb.portalLink.updateMany({ where: { id: l.id, status: "SENT", sessionHash: null }, data: { status: "OPENED" } });
+  if (claimed.count !== 1) return { ok: false, error: "This page was already opened on another device. Request a code to continue here." };
+  await openSession(l, ip, "first-open");
+  return { ok: true };
+}
+
+/**
+ * Binds this browser to the link. Onboarding: remembered until the link expires (the page shows only what the
+ * client typed). Refresh links show stored client data, so their session lasts 30 minutes.
+ */
+async function openSession(l: Link, ip: string | null, how: "code" | "first-open") {
   const session = randomToken();
+  const until = l.purpose === "refresh" ? new Date(Date.now() + SESSION_MINUTES * 60_000) : l.expiresAt;
   await adminDb.portalLink.update({
     where: { id: l.id },
-    data: {
-      codeHash: null, codeExpiresAt: null, sessionHash: sha256(session), sessionExpiresAt: new Date(Date.now() + SESSION_MINUTES * 60_000),
-      status: l.status === "SENT" ? "OPENED" : l.status,
-    },
+    data: { codeHash: null, codeExpiresAt: null, sessionHash: sha256(session), sessionExpiresAt: until, status: l.status === "SENT" ? "OPENED" : l.status },
   });
   (await cookies()).set(COOKIE, session, {
-    httpOnly: true, sameSite: "strict", path: "/p", secure: (process.env.APP_URL ?? "").startsWith("https://"), maxAge: SESSION_MINUTES * 60,
+    httpOnly: true, sameSite: "strict", path: "/p", secure: (process.env.APP_URL ?? "").startsWith("https://"),
+    maxAge: Math.max(60, Math.floor((until.getTime() - Date.now()) / 1000)),
   });
-  await securityEvent({ firmId: l.firmId, kind: "portal-opened", ip, details: { link: l.id } });
-  return { ok: true };
+  await securityEvent({ firmId: l.firmId, kind: "portal-opened", ip, details: { link: l.id, how } });
 }
 
 /** The link + party for a verified portal session, or null. */

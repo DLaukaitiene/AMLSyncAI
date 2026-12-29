@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createIdvSession, DiditError } from "@/lib/server/didit";
 import type { ActionState } from "@/components/form";
 import { requestMeta } from "@/lib/server/session";
-import { confirmNoChange, portalContext, portalLegalSchema, portalNaturalSchema, saveDraft, sendPortalCode, submitPortal, verifyPortalCode } from "@/lib/server/portal";
+import { confirmNoChange, openPortalFirstTime, portalContext, portalLegalSchema, portalNaturalSchema, saveDraft, sendPortalCode, submitPortal, verifyPortalCode } from "@/lib/server/portal";
 import { withTenant } from "@/lib/server/db";
 import { storeDocument } from "@/lib/server/storage";
 import { formToObject, zodErrors } from "@/lib/server/form";
@@ -17,6 +17,14 @@ export async function requestCodeAction(token: string): Promise<ActionState> {
   const { ip } = await requestMeta();
   const r = await sendPortalCode(token, ip);
   return r.ok ? { message: "We've sent a 6-digit code to your email. It expires in 10 minutes." } : { error: r.error };
+}
+
+export async function openFirstTimeAction(token: string): Promise<ActionState> {
+  const { ip } = await requestMeta();
+  const r = await openPortalFirstTime(token, ip);
+  if (!r.ok) return { error: r.error };
+  revalidatePath(`/p/${token}`);
+  return { message: "Opened." };
 }
 
 export async function verifyCodeAction(token: string, _: ActionState, fd: FormData): Promise<ActionState> {

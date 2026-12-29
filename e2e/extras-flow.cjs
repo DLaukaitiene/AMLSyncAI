@@ -35,10 +35,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   await submit(p, "Send link", "Verification link sent");
   const c = await (await b.newContext()).newPage();
   const link = await lastMail(c, "egle@example.lt");
-  await c.goto(link); await submit(c, "Send me a code", "We've sent");
-  await c.goto(BASE + "/dev/mailbox");
-  const code = (await c.locator('article[data-to="egle@example.lt"] pre').first().innerText()).match(/\b\d{6}\b/)[0];
-  await c.goto(link); await c.getByLabel("6-digit code *").fill(code); await c.getByRole("button", { name: "Continue" }).click();
+  await c.goto(link); await c.getByRole("button", { name: "Start" }).click();
   await c.getByText("How Baltic Gold UAB uses your data (privacy notice)").waitFor();
   log("client sees the firm's privacy notice in the portal");
 
