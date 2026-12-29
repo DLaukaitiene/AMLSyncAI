@@ -156,9 +156,9 @@ export function PartyFields({ prefix = "", allowLegal = true, compact = false, c
 /** Add Client, first question: a big, clear choice between the verification link and filling in by hand. */
 function LinkQuestion({ value, onChange, oneOffLimit }: { value: "" | "yes" | "no" | "oneoff"; onChange: (v: "yes" | "no" | "oneoff") => void; oneOffLimit?: number }) {
   const limit = oneOffLimit ? `€${oneOffLimit.toLocaleString("en-IE")}` : "";
-  const opts: readonly { id: "yes" | "no" | "oneoff"; label: string; hint: string }[] = [
+  const opts: readonly { id: "yes" | "no" | "oneoff"; label: string; hint: string; recommended?: boolean }[] = [
     ...(oneOffLimit ? [{ id: "oneoff" as const, label: `A one-off sale under ${limit}`, hint: `No checks needed yet: just the name. The app tells you if a deal with this client reaches ${limit}.` }] : []),
-    { id: "yes", label: "Send the client a verification link (recommended)", hint: "The client fills in their details and checks their ID online. The app tells you what else is needed." },
+    { id: "yes", label: "Send the client a verification link", recommended: true, hint: "The client fills in their details and checks their ID online. The app tells you what else is needed." },
     { id: "no", label: "I'll fill in the details myself", hint: "Only if you met the client and saw their ID document, or they used national eID with you." },
   ];
   return (
@@ -166,9 +166,11 @@ function LinkQuestion({ value, onChange, oneOffLimit }: { value: "" | "yes" | "n
       <legend className="mb-3 text-xl font-semibold">How do you get the client&apos;s details?</legend>
       <div className={`grid gap-2 ${opts.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {opts.map((o) => (
-          <label key={o.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${value === o.id ? "border-accent bg-accent/10" : "border-border hover:border-accent"}`}>
+          // The recommended choice stands out: green border and a "Recommended" badge in its top-right corner [29 Dec 2026].
+          <label key={o.id} className={`relative flex cursor-pointer gap-3 rounded-xl p-3 text-sm transition ${o.recommended ? "border-2 border-green-500" : "border"} ${value === o.id ? `${o.recommended ? "" : "border-accent "}bg-accent/10` : o.recommended ? "hover:bg-green-50 dark:hover:bg-green-950" : "border-border hover:border-accent"}`} data-recommended={o.recommended || undefined}>
             <input type="radio" name="viaLink" value={o.id} aria-label={o.label} checked={value === o.id} onChange={() => onChange(o.id)} className="mt-1" />
-            <span><span className="block font-semibold">{o.label}</span><span className="block text-xs text-muted">{o.hint}</span></span>
+            <span className={o.recommended ? "pr-24" : ""}><span className="block font-semibold">{o.label}</span><span className="block text-xs text-muted">{o.hint}</span></span>
+            {o.recommended && <span className="absolute right-3 top-3 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Recommended</span>}
           </label>
         ))}
       </div>

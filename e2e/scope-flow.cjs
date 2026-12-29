@@ -9,7 +9,7 @@ const { BASE, log, signupFirm, submit, tab } = require("./helpers.cjs");
   const { p } = await signupFirm(b, { code: process.env.CODE, company: "Teisininkai ir Ko", email: "owner@teisininkai.lt", sector: "LEGAL" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(BASE + "/app/clients/new");
-  await p.getByRole("radio", { name: "Send the client a verification link (recommended)" }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns");
+  await p.getByRole("radio", { name: "Send the client a verification link", exact: true }).check(); await p.getByRole("radio", { name: "Individual or sole trader" }).check(); await p.locator("input[name=purpose]").fill("Tax returns");
   await p.getByLabel("First names (all) *").fill("Petras");
   await p.getByLabel("Surname *").fill("Ginčas");
   await p.getByLabel("Email").fill("petras@example.lt");
