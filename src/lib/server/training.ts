@@ -96,7 +96,7 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
     await tx.task.updateMany({ where: { objectId: { in: ids }, kind: "training", status: "OPEN" }, data: { status: "CANCELLED" } });
     await tx.trainingAssignment.deleteMany({ where: { id: { in: ids } } });
   }
-  const all = await tx.trainingAssignment.findMany({ where: { moduleKey: { not: null } }, select: { id: true, userId: true, moduleKey: true, moduleVersion: true, completedAt: true } });
+  const all = await tx.trainingAssignment.findMany({ where: { moduleKey: { not: null } }, select: { id: true, userId: true, moduleKey: true, moduleVersion: true, completedAt: true, dueOn: true } });
   const done = await tx.trainingCompletion.findMany({ where: { passed: true }, orderBy: { completedAt: "desc" }, select: { userId: true, moduleKey: true, moduleVersion: true, completedAt: true } });
   const external = await tx.externalTraining.findMany({ where: { mappedModuleKey: { not: null } }, select: { attendeeIds: true, mappedModuleKey: true, date: true } });
   let created = 0;
@@ -123,6 +123,15 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
       created++;
     }
   }
+  // Someone who hasn't set up their login has no training task (no deadline on the dashboard or calendar);
+  // it comes back once they log in [29 Dec 2026].
+  const active = new Set(users.map((u) => u.id));
+  const open = all.filter((a) => !a.completedAt);
+  const idle = open.filter((a) => !active.has(a.userId)).map((a) => a.id);
+  if (idle.length) await tx.task.updateMany({ where: { objectId: { in: idle }, kind: "training", status: "OPEN" }, data: { status: "CANCELLED" } });
+  const live = open.filter((a) => active.has(a.userId));
+  const withTask = new Set((await tx.task.findMany({ where: { objectId: { in: live.map((a) => a.id) }, kind: "training", status: "OPEN" }, select: { objectId: true } })).map((t) => t.objectId));
+  for (const a of live) if (!withTask.has(a.id)) await upsertTask(tx, { firmId, kind: "training", objectType: "TrainingAssignment", objectId: a.id, dueOn: toIsoDate(a.dueOn), article: "Art. 12" });
   return created;
 }
 
