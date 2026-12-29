@@ -55,10 +55,6 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             code to {landing.maskedEmail}.
           </p>
         </div>
-        <ol className="space-y-1 text-sm">
-          <li><span className="font-semibold">1.</span> Get a one-time code by email</li>
-          <li><span className="font-semibold">2.</span> Enter it below to open your page</li>
-        </ol>
         <ActionForm action={requestCodeAction.bind(null, token)}>
           <Submit variant="secondary">Send me a code</Submit>
         </ActionForm>
