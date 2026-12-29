@@ -101,9 +101,6 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
     <div className="space-y-8">
       <div className="space-y-1">
         <h1 className="text-2xl">Your information for {ctx.firmName}</h1>
-        <p className="text-sm text-muted">
-          It takes about 10 minutes. Fields marked * are required. You can save and come back later. Only you can see this page; it shows only your own information.
-        </p>
       </div>
 
       {ctx.link.purpose === "refresh" && (
