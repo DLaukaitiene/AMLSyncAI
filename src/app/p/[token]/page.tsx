@@ -180,7 +180,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function?" help={PUBLIC_FUNCTION_EXAMPLES} required value={yn("isPep")}>
               <Field label="Which function and when?" name="pepFunction" defaultValue={v("pepFunction")} />
             </YesNo>
-            <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of such a person? *" value={yn("isPepFamilyOrAssociate")} />
+            <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of a prominent public function holder?" required value={yn("isPepFamilyOrAssociate")} />
             <YesNo name="actingForOther" label="Are you acting on behalf of someone else? *" value={yn("actingForOther")}>
               <Field label="For whom?" name="actingForWhom" defaultValue={v("actingForWhom")} />
             </YesNo>
