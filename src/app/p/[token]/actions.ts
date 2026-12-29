@@ -43,6 +43,13 @@ function readAnswers(fd: FormData, kind: string) {
 export async function saveAction(token: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await portalContext(token);
   if (!ctx) return { error: "Your session has ended. Reload the page and request a new code." };
+  // Power of attorney attached under "acting on behalf of someone else" (optional) [29 Dec 2026].
+  const poa = fd.get("poa");
+  if (poa instanceof File && poa.size > 0 && fd.get("actingForOther") === "yes" && ctx.link.status !== "SUBMITTED") {
+    const bytes = new Uint8Array(await poa.arrayBuffer());
+    const r = await withTenant(ctx.link.firmId, (tx) => storeDocument(tx, { firmId: ctx.link.firmId, partyId: ctx.party.id, kind: "power-of-attorney", fileName: poa.name, bytes, uploadedBy: `portal:${ctx.link.id}` }));
+    if (!r.ok) return { error: r.error, fieldErrors: { poa: [r.error] } };
+  }
   const intent = fd.get("intent");
   if (intent !== "submit") {
     await saveDraft(token, formToObject(fd));

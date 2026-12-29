@@ -182,7 +182,15 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             </YesNo>
             <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of a prominent public function holder?" required value={yn("isPepFamilyOrAssociate")} />
             <YesNo name="actingForOther" label="Are you acting on behalf of someone else? *" value={yn("actingForOther")}>
-              <Field label="For whom?" name="actingForWhom" defaultValue={v("actingForWhom")} />
+              <div className="space-y-3">
+                <Field label="For whom?" name="actingForWhom" defaultValue={v("actingForWhom")} />
+                {/* Optional: the power of attorney, attached right here [29 Dec 2026]. */}
+                <div className="space-y-1 text-sm">
+                  <label htmlFor="poa" className="block font-medium">Power of attorney (optional)</label>
+                  {ctx.documents.filter((d) => d.kind === "power-of-attorney").map((d) => <p key={d.id} className="text-muted">Attached: {d.fileName}</p>)}
+                  <input id="poa" type="file" name="poa" accept=".pdf,.jpg,.jpeg,.png,.heic,.docx" className="text-sm" />
+                </div>
+              </div>
             </YesNo>
           </section>
         ) : (
