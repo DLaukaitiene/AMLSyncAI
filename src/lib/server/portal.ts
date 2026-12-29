@@ -224,7 +224,8 @@ export const portalNaturalSchema = z.object({
   firstNames: z.string().trim().min(1, "Required").max(200),
   lastName: z.string().trim().min(1, "Required").max(200),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth"),
-  placeOfBirth: z.string().trim().min(1, "Required").max(200),
+  // Not asked on the client page: taken from the ID check when the document shows it [29 Dec 2026].
+  placeOfBirth: z.string().trim().max(200).optional(),
   nationalities: countryList.refine((v) => v.length > 0, "Enter at least one nationality"),
   residenceCountry: oneCountry("Enter your country of residence"),
   address: z.string().trim().min(5, "Enter your residential address").max(500),
@@ -302,7 +303,7 @@ export async function submitPortal(
     if (party.kind === "NATURAL") {
       const d = data as z.infer<typeof portalNaturalSchema>;
       const details = {
-        ...prev, firstNames: d.firstNames, lastName: d.lastName, birthDate: d.birthDate, placeOfBirth: d.placeOfBirth,
+        ...prev, firstNames: d.firstNames, lastName: d.lastName, birthDate: d.birthDate, placeOfBirth: d.placeOfBirth || (prev.placeOfBirth as string | undefined),
         nationalities: normalizeCountries(d.nationalities), residenceCountry: d.residenceCountry, address: d.address, occupation: d.occupation || undefined,
         taxResidence: normalizeCountries(d.taxResidence), sourceOfFunds: d.sourceOfFunds, sourceOfWealth: d.sourceOfWealth || undefined,
         isPep: d.isPep === "yes", pepFunction: d.pepFunction || undefined, isPepFamilyOrAssociate: d.isPepFamilyOrAssociate === "yes",

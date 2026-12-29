@@ -165,7 +165,6 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
               <Field label="First names (all)" name="firstNames" required defaultValue={v("firstNames")} autoComplete="given-name" />
               <Field label="Surname" name="lastName" required defaultValue={v("lastName")} autoComplete="family-name" />
               <Field label="Date of birth" name="birthDate" type="date" required defaultValue={v("birthDate")} />
-              <Field label="Place of birth" name="placeOfBirth" required defaultValue={v("placeOfBirth")} />
               <CountryField label="Nationalities" name="nationalities" required multiple defaultValue={v("nationalities")} hint="Add all of them. Not listed? Type the name and press Add country." />
               <CountryField label="Country of residence" name="residenceCountry" required defaultValue={v("residenceCountry")} />
             </div>

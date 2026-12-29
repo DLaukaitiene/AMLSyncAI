@@ -81,7 +81,6 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await c.getByRole("button", { name: "Submit", exact: true }).click();
   await c.getByText("Check the highlighted fields.").first().waitFor();
   log("incomplete submission refused");
-  await c.getByLabel("Place of birth *").fill("Kaunas");
   await c.getByLabel("Nationalities *").fill("LT");
   await c.getByLabel("Country of residence *").fill("LT");
   await c.getByLabel("Residential address *").fill("Laisvės al. 1, Kaunas");
