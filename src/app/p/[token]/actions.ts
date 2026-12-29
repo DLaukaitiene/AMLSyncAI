@@ -57,7 +57,7 @@ export async function saveAction(token: string, _: ActionState, fd: FormData): P
   }
   const parsed = readAnswers(fd, ctx.party.kind);
   if (!parsed.success) return zodErrors(parsed.error);
-  if (ctx.eddRequired && !(parsed.data as { sourceOfFunds?: string }).sourceOfFunds) return { error: "Say where the money comes from.", fieldErrors: { sourceOfFunds: ["Required"] } };
+  if (ctx.eddRequired && !(parsed.data as { sourceOfFunds?: string }).sourceOfFunds) return { error: "Please explain the source of the funds.", fieldErrors: { sourceOfFunds: ["Required"] } };
   let people: DeclaredPerson[] | undefined;
   if (ctx.party.kind !== "NATURAL") {
     const pr = parseCompanyPeople(formToObject(fd));

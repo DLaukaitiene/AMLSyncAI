@@ -251,7 +251,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           <h2 className="font-semibold">The service and the money</h2>
           <Field label={`Please describe your business relationship with ${ctx.firmName}`} name="purpose" required defaultValue={v("purpose") || ctx.file.purpose || ""} />
           {/* Only for high-risk clients, as one question (source of funds and wealth together) [29 Dec 2026]. */}
-          {ctx.eddRequired && <Field label={natural ? "Where does your money come from?" : "Where does the company's money come from?"} name="sourceOfFunds" required defaultValue={v("sourceOfFunds") || v("sourceOfWealth")} />}
+          {ctx.eddRequired && <Field label={natural ? "Please explain the source of your funds" : "Please explain the source of the company's funds"} name="sourceOfFunds" required defaultValue={v("sourceOfFunds") || v("sourceOfWealth")} />}
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
