@@ -176,14 +176,17 @@ export async function refreshDiditSession(firmId: string, diditSessionId: string
   if (!s0) throw new DiditError("Unknown check.");
   const decision = await didit<Record<string, unknown>>("GET", `/v3/session/${encodeURIComponent(diditSessionId)}/decision/`);
   const status = String(decision.status ?? s0.status);
-  const willImport = TERMINAL.has(status) && !s0.importedAt;
+  // "In Review" is imported (a person must look), and imported again once it is approved or declined there [29 Dec 2026].
+  const reviewed = (row: { importedAt: Date | null; status: string }) => !!row.importedAt && row.status === "In Review" && (status === "Approved" || status === "Declined");
+  const willImport = TERMINAL.has(status) && (!s0.importedAt || reviewed(s0));
   const m = mapDecision(decision);
-  const files = willImport ? await downloadMedia(firmId, m, diditSessionId) : [];
+  const files = willImport && !s0.importedAt ? await downloadMedia(firmId, m, diditSessionId) : [];
   return withTenant(firmId, async (tx) => {
     const s = await tx.diditSession.findUniqueOrThrow({ where: { diditSessionId } });
+    const again = reviewed(s);
     await tx.diditSession.update({ where: { id: s.id }, data: { status } });
     if (NO_RESULT.has(status) && s.creditEntryId) await refund(tx, firmId, s.creditEntryId, `check ${status.toLowerCase()} without a result`);
-    if (!willImport || s.importedAt) return { status, imported: false }; // a concurrent webhook got there first
+    if (!willImport || (s.importedAt && !again)) return { status, imported: false }; // a concurrent webhook got there first
     await importDecision(tx, firmId, s, m, diditSessionId, files);
     if (s.kind === "idv" && s.creditEntryId && m.verification?.method === "EID" && m.verification.status === "Approved") await refundWalletDifference(tx, firmId, s.creditEntryId, m.verification.walletProvider);
     await tx.diditSession.update({ where: { id: s.id }, data: { importedAt: new Date() } });

@@ -118,16 +118,15 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
       {natural && diditEnabled() && (
         <section className="space-y-2 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="idv">
           <h2 className="font-semibold">ID check</h2>
+          {/* Short: what to do, and the state of the last check. A check in review costs nothing more to wait for [29 Dec 2026]. */}
           {ctx.verified ? (
-            <p className="text-sm">Done. Your ID has been checked.</p>
+            <p className="text-sm">✓ Done. Your ID has been checked.</p>
+          ) : ctx.idv?.status === "In Review" ? (
+            <p className="text-sm">Thank you. Your ID is being checked. You don&apos;t need to do anything.</p>
           ) : (
             <>
-              <p className="text-sm text-muted">
-                About 3 minutes on your phone: use your national eID app or your ID document with its chip, and a short
-                selfie video. It&apos;s run by our verification partner in the EU.
-                {ctx.idv ? ` Last attempt: ${ctx.idv.status}.` : ""}
-              </p>
-              <ActionButton action={startIdvAction.bind(null, token)} variant="primary">{ctx.idv ? "Try again" : "Start ID check"}</ActionButton>
+              <p className="text-sm text-muted">{ctx.idv?.status === "Declined" ? "The check didn't work. Please try again." : "Please continue on your phone. You'll need your ID document."}</p>
+              <ActionButton action={startIdvAction.bind(null, token)} variant="primary">{ctx.idv?.status === "Declined" ? "Try again" : "Start ID check"}</ActionButton>
             </>
           )}
         </section>
