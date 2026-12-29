@@ -88,7 +88,6 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await c.locator('input[name=isPepFamilyOrAssociate][value=no]').check();
   await c.locator('input[name=actingForOther][value=no]').check();
   await c.getByLabel(/Please describe your business relationship with/).fill("Buying a flat in Vilnius to live in");
-  await c.getByLabel("Where does the money for this come from? *").fill("Savings from salary and a mortgage from SEB");
   await c.getByRole("button", { name: "Submit", exact: true }).click();
   await c.getByText("Confirm the declaration").first().waitFor();
   await c.getByLabel(/I, Rasa Pirkėja, confirm that the information/).check();
@@ -104,7 +103,7 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   let page = await p.locator("main").innerText();
   await p.goto(fileUrl);
   page += await p.locator("main").innerText();
-  for (const s of ["Kaunas", "Savings from salary", "Declaration signed by Rasa Pirkėja", "passport.png", "from client", "submitted"]) {
+  for (const s of ["Kaunas", "Declaration signed by Rasa Pirkėja", "passport.png", "from client", "submitted"]) {
     if (!page.includes(s)) throw new Error("staff page missing: " + s);
   }
   if (!page.includes("blocked by malware scan")) throw new Error("quarantine not shown");

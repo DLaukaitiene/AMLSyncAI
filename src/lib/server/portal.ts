@@ -232,7 +232,7 @@ export const portalNaturalSchema = z.object({
   occupation: t(200),
   taxResidence: countryList,
   purpose: z.string().trim().min(5, "Describe your business relationship").max(1000),
-  sourceOfFunds: z.string().trim().min(5, "Describe where the money for this comes from").max(2000),
+  sourceOfFunds: t(2000),
   sourceOfWealth: t(2000),
   isPep: z.enum(["yes", "no"], { error: "Answer this question" }),
   pepFunction: t(300),
@@ -250,7 +250,7 @@ export const portalLegalSchema = z.object({
   registeredOffice: z.string().trim().min(5, "Required").max(500),
   natureOfBusiness: z.string().trim().min(3, "Required").max(500),
   purpose: z.string().trim().min(5, "Describe your business relationship").max(1000),
-  sourceOfFunds: z.string().trim().min(5, "Describe where the money comes from").max(2000),
+  sourceOfFunds: t(2000),
   sourceOfWealth: t(2000),
   sanctions: z.enum(["yes", "no"], { error: "Answer this question" }),
   sanctionsDetails: t(1000),
@@ -305,7 +305,7 @@ export async function submitPortal(
       const details = {
         ...prev, firstNames: d.firstNames, lastName: d.lastName, birthDate: d.birthDate, placeOfBirth: d.placeOfBirth || (prev.placeOfBirth as string | undefined),
         nationalities: normalizeCountries(d.nationalities), residenceCountry: d.residenceCountry, address: d.address, occupation: d.occupation || undefined,
-        ...(d.taxResidence ? { taxResidence: normalizeCountries(d.taxResidence) } : {}), sourceOfFunds: d.sourceOfFunds, sourceOfWealth: d.sourceOfWealth || undefined,
+        ...(d.taxResidence ? { taxResidence: normalizeCountries(d.taxResidence) } : {}), sourceOfFunds: d.sourceOfFunds || (prev.sourceOfFunds as string | undefined), sourceOfWealth: d.sourceOfWealth || (prev.sourceOfWealth as string | undefined),
         isPep: d.isPep === "yes", pepFunction: d.pepFunction || undefined, isPepFamilyOrAssociate: d.isPepFamilyOrAssociate === "yes",
         actingForOther: d.actingForOther === "yes", actingForWhom: d.actingForWhom || undefined, portalDeclaration: signed,
       };
@@ -316,7 +316,7 @@ export async function submitPortal(
       // and the client's value is shown to staff to accept or ignore.
       const answers: Record<string, unknown> = {
         name: d.name, registrationNumber: d.registrationNumber, countryOfCreation: d.countryOfCreation, registeredOffice: d.registeredOffice,
-        natureOfBusiness: d.natureOfBusiness, sourceOfFunds: d.sourceOfFunds, sourceOfWealth: d.sourceOfWealth || undefined,
+        natureOfBusiness: d.natureOfBusiness, sourceOfFunds: d.sourceOfFunds || (prev.sourceOfFunds as string | undefined), sourceOfWealth: d.sourceOfWealth || (prev.sourceOfWealth as string | undefined),
       };
       const details: Record<string, unknown> = { ...prev, signatoryRole: d.signatoryRole, portalDeclaration: signed, declaredSanctions: d.sanctions === "yes", declaredSanctionsDetails: d.sanctionsDetails || undefined };
       const proposed: Record<string, unknown> = {};

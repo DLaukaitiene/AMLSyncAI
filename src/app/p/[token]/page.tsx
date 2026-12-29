@@ -142,7 +142,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
       {(!natural || !diditEnabled() || ctx.idv?.status === "Declined" || ctx.eddRequired || ctx.documents.length > 0) && (
       <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
         <h2 className="font-semibold">Documents</h2>
-        {ctx.eddRequired && <p className="text-sm">Please also upload evidence of the source of the funds{natural ? " and of your wealth" : ""}, e.g. a sale contract, bank statements or an inheritance deed.</p>}
+        {ctx.eddRequired && <p className="text-sm">Please also upload proof of where the money comes from, e.g. a sale contract, bank statements or an inheritance deed.</p>}
         {ctx.documents.length > 0 && (
           <ul className="text-sm">
             {ctx.documents.map((d) => <li key={d.id}>{DOCUMENT_KINDS[d.kind] ?? d.kind}: {d.fileName}</li>)}
@@ -250,9 +250,8 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         <section className="space-y-4 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
           <h2 className="font-semibold">The service and the money</h2>
           <Field label={`Please describe your business relationship with ${ctx.firmName}`} name="purpose" required defaultValue={v("purpose") || ctx.file.purpose || ""} />
-          <Field label="Where does the money for this come from?" name="sourceOfFunds" required defaultValue={v("sourceOfFunds")} hint="e.g. salary savings, sale of a flat, business income, mortgage" />
-          {natural && ctx.eddRequired && <Field label="How did you build up your wealth overall?" name="sourceOfWealth" defaultValue={v("sourceOfWealth")} />}
-          {!natural && <Field label="How did the owners build up the company's wealth? (if the amount is large)" name="sourceOfWealth" defaultValue={v("sourceOfWealth")} />}
+          {/* Only for high-risk clients, as one question (source of funds and wealth together) [29 Dec 2026]. */}
+          {ctx.eddRequired && <Field label={natural ? "Where does your money come from?" : "Where does the company's money come from?"} name="sourceOfFunds" required defaultValue={v("sourceOfFunds") || v("sourceOfWealth")} />}
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
