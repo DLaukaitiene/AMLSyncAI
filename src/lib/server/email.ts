@@ -2,12 +2,15 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { adminDb } from "./db";
 import { renderEmailHtml } from "@/lib/email/template";
+import { OPS_ALERT_EMAIL } from "@/lib/billing/plans";
 
 /**
  * Outbound email. EMAIL_TRANSPORT=dev stores messages in DevEmail (shown at
  * /dev/mailbox) — never in production. Otherwise SMTP_URL is used.
  */
 export async function sendEmail(to: string, subject: string, text: string, attachments?: { filename: string; content: Buffer; contentType?: string }[]): Promise<void> {
+  // OPS_ALERTS=off (e.g. on the test app): operator alerts and backups to the operations address are not sent [29 Dec 2026].
+  if (process.env.OPS_ALERTS === "off" && to.toLowerCase() === OPS_ALERT_EMAIL.toLowerCase()) return;
   const transport = process.env.EMAIL_TRANSPORT ?? (process.env.NODE_ENV === "production" ? "smtp" : "dev");
   if (transport === "dev") {
     if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEV_EMAIL !== "1") {

@@ -21,6 +21,7 @@ export function buttonLabel(url: string): string {
   if (/\/reset|\/recover/.test(url)) return "Reset your password";
   if (/\/invite|\/accept/.test(url)) return "Accept the invitation";
   if (/\/verify|\/confirm|\/signup/.test(url)) return "Confirm your email";
+  if (/\/adminpage1&\/content/.test(url)) return "Open source checks";
   return "Open AMLSync App";
 }
 

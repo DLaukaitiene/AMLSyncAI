@@ -89,7 +89,7 @@ export async function GET(req: Request) {
     // Official sources are checked by AMLSync every 6 months; a weekly reminder (Mondays) while any is due.
     const due = (await sourceRows()).filter((x) => x.overdue);
     if (due.length && new Date().getUTCDay() === 1) {
-      await sendEmail(OPS_ALERT_EMAIL, `AMLSync: ${due.length} official source check(s) due`, `Check these sources for new rules and lists, update the app if needed, and record each check in Backoffice → Rules content → Source checks:\n\n${due.map((x) => `- ${x.title}`).join("\n")}\n\n${appUrl("/adminpage1&/content")}`);
+      await sendEmail(OPS_ALERT_EMAIL, `AMLSync: ${due.length} official source check(s) due`, `Some official sources are due for a check.\n\nTo check:\n${due.map((x) => `- ${x.title}`).join("\n")}\n\nIf anything changed, update the app. Then mark each one as checked:\n${appUrl("/adminpage1&/content")}`);
     }
     return { due: due.length };
   });
