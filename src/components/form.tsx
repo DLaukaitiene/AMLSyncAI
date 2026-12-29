@@ -228,7 +228,7 @@ export function CountryField({
   const initial = normalizeCountries(defaultValue ?? []);
   const [rows, setRows] = useState<string[]>(initial.length ? initial.map(label) : [""]);
   const [draft, setDraft] = useState(multiple ? "" : initial[0] ? label(initial[0]) : "");
-  const describedBy = [`${id}-hint`, errors ? `${id}-err` : null].filter(Boolean).join(" ");
+  const describedBy = [hint ? `${id}-hint` : null, errors ? `${id}-err` : null].filter(Boolean).join(" ");
   const cls = "w-full rounded border border-border bg-transparent px-3 py-2 text-sm focus:outline-2 focus:outline-accent";
   return (
     <div className="space-y-1">
@@ -282,11 +282,7 @@ export function CountryField({
           <input type="hidden" name={name} value={normalizeCountry(draft) ?? ""} />
         </>
       )}
-      {(hint || !multiple) && (
-        <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint ?? "Pick from the list, or type the name if it isn't listed."}
-        </p>
-      )}
+      {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
       {errors?.map((e) => (
         <p key={e} id={`${id}-err`} className="text-xs text-red-700 dark:text-red-300">
           {e}
