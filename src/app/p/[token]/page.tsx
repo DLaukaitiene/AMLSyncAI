@@ -132,6 +132,8 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         </section>
       )}
 
+      {/* People: the ID check replaces uploads. Documents only when it failed or isn't available, or for enhanced-check evidence [29 Dec 2026]. */}
+      {(!natural || !diditEnabled() || ctx.idv?.status === "Declined" || ctx.eddRequired || ctx.documents.length > 0) && (
       <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
         <h2 className="font-semibold">Documents</h2>
         {ctx.eddRequired && <p className="text-sm">Please also upload evidence of the source of the funds{natural ? " and of your wealth" : ""}, e.g. a sale contract, bank statements or an inheritance deed.</p>}
@@ -153,6 +155,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           <Submit variant="secondary">Upload</Submit>
         </ActionForm>
       </section>
+      )}
 
       <ActionForm action={saveAction.bind(null, token)} className="space-y-6">
         {natural ? (
