@@ -62,7 +62,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await row(1).getByLabel("Date of birth (people)").fill("1981-09-12");
   await row(1).getByLabel("Director / board member").check();
   await row(1).locator("input[name=p1_pep][value=yes]").check();
-  await row(1).getByLabel("If yes, which function?").fill("Member of the municipal council");
+  await row(1).getByLabel("Which function and when?").fill("Member of the municipal council");
   await row(2).getByLabel("Full name").fill("Holding SIA");
   await row(2).getByLabel("Type").selectOption("company");
   await row(2).getByLabel("% of shares held directly").fill("50");

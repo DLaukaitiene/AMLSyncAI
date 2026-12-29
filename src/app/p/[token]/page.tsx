@@ -13,8 +13,10 @@ import { Help } from "@/components/help";
 const PUBLIC_FUNCTION_EXAMPLES = "For example: minister, member of parliament, judge, ambassador, senior officer of a state-owned company.";
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-function YesNo({ name, label, value, help, required }: { name: string; label: string; value?: string; help?: string; required?: boolean }) {
+/** A yes/no question; `children` (the follow-up) shows only once "Yes" is chosen (CSS, no script) [29 Dec 2026]. */
+function YesNo({ name, label, value, help, required, children }: { name: string; label: string; value?: string; help?: string; required?: boolean; children?: React.ReactNode }) {
   return (
+    <div className="yes-q space-y-3">
     <fieldset className="space-y-1 text-sm">
       <legend className="font-medium">{label}{help && <> <span className="inline-block align-middle"><Help>{help}</Help></span></>}{required && <span aria-hidden="true" className="text-muted"> *</span>}</legend>
       <div className="flex gap-6">
@@ -22,6 +24,8 @@ function YesNo({ name, label, value, help, required }: { name: string; label: st
         <label className="flex items-center gap-2"><input type="radio" name={name} value="no" defaultChecked={value === "no"} /> No</label>
       </div>
     </fieldset>
+    {children && <div className="yes-follow">{children}</div>}
+    </div>
   );
 }
 
@@ -173,11 +177,13 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             <Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" />
             {/* Tax residence isn't asked: not needed for these checks [29 Dec 2026]. */}
             <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
-            <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function?" help={PUBLIC_FUNCTION_EXAMPLES} required value={yn("isPep")} />
-            <Field label="If yes, which function?" name="pepFunction" defaultValue={v("pepFunction")} />
+            <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function?" help={PUBLIC_FUNCTION_EXAMPLES} required value={yn("isPep")}>
+              <Field label="Which function and when?" name="pepFunction" defaultValue={v("pepFunction")} />
+            </YesNo>
             <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of such a person? *" value={yn("isPepFamilyOrAssociate")} />
-            <YesNo name="actingForOther" label="Are you acting on behalf of someone else? *" value={yn("actingForOther")} />
-            <Field label="If yes, for whom?" name="actingForWhom" defaultValue={v("actingForWhom")} />
+            <YesNo name="actingForOther" label="Are you acting on behalf of someone else? *" value={yn("actingForOther")}>
+              <Field label="For whom?" name="actingForWhom" defaultValue={v("actingForWhom")} />
+            </YesNo>
           </section>
         ) : (
           <>
@@ -193,8 +199,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
               <CountryField label="Registered office country" name="countryOfCreation" required defaultValue={v("countryOfCreation")} />
             </div>
             <Field label="What the company does" name="natureOfBusiness" required defaultValue={v("natureOfBusiness")} />
-            <YesNo name="sanctions" label="Is the company, or anyone listed below, subject to EU or UN sanctions, or owned or controlled by someone who is? *" value={yn("sanctions")} />
-            <Field label="If yes, give details" name="sanctionsDetails" defaultValue={v("sanctionsDetails")} />
+            <YesNo name="sanctions" label="Is the company, or anyone listed below, subject to EU or UN sanctions, or owned or controlled by someone who is? *" value={yn("sanctions")}>
+              <Field label="Give details" name="sanctionsDetails" defaultValue={v("sanctionsDetails")} />
+            </YesNo>
           </section>
 
           <section className="space-y-4 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]" data-testid="company-people">
@@ -220,8 +227,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
                     <label key={r} className="flex items-center gap-2"><input type="checkbox" name={`p${i}_role_${r}`} defaultChecked={prev[`p${i}_role_${r}`] === "on"} /> {label}</label>
                   ))}
                 </div>
-                <YesNo name={`p${i}_pep`} label="Does this person hold, or have they held in the last 12 months, a prominent public function, or are they a family member or close associate of someone who does?" help={PUBLIC_FUNCTION_EXAMPLES} value={yn(`p${i}_pep`)} />
-                <Field label="If yes, which function?" name={`p${i}_pepFunction`} defaultValue={v(`p${i}_pepFunction`)} />
+                <YesNo name={`p${i}_pep`} label="Does this person hold, or have they held in the last 12 months, a prominent public function, or are they a family member or close associate of someone who does?" help={PUBLIC_FUNCTION_EXAMPLES} value={yn(`p${i}_pep`)}>
+                  <Field label="Which function and when?" name={`p${i}_pepFunction`} defaultValue={v(`p${i}_pepFunction`)} />
+                </YesNo>
               </fieldset>
             ))}
           </section>

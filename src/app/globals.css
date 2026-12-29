@@ -91,3 +91,7 @@ input[type="file"]::file-selector-button:hover {
 form.flex:not(.flex-col):has(> [role="alert"], > [role="status"]) { flex-wrap: wrap; }
 form.flex:not(.flex-col) > [role="alert"],
 form.flex:not(.flex-col) > [role="status"] { order: 99; flex-basis: 100%; }
+
+/* Follow-up to a yes/no question: shown only once "Yes" is chosen [29 Dec 2026]. */
+.yes-q > .yes-follow { display: none; }
+.yes-q:has(> fieldset input[value="yes"]:checked) > .yes-follow { display: block; }
