@@ -128,7 +128,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           {ctx.verified ? (
             <p className="text-sm">✓ Done. Your ID has been checked.</p>
           ) : ctx.idv?.status === "In Review" ? (
-            <p className="text-sm">Thank you. Your ID is being checked. You don&apos;t need to do anything.</p>
+            <p className="text-sm">Your ID is being checked. You don&apos;t need to do anything.</p>
           ) : (
             <>
               <p className="text-sm text-muted">{ctx.idv?.status === "Declined" ? "The check didn't work. Please try again." : "Please continue on your phone. You'll need your ID document."}</p>
