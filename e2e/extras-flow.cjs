@@ -36,7 +36,7 @@ const sql = (q) => execSync(`psql "${process.env.DATABASE_URL}" -tAc ${JSON.stri
   const c = await (await b.newContext()).newPage();
   const link = await lastMail(c, "egle@example.lt");
   await c.goto(link); await c.getByRole("button", { name: "Start" }).click();
-  await c.getByText("How Baltic Gold UAB uses your data (privacy notice)").waitFor();
+  await c.getByText("How your data is used").waitFor();
   log("client sees the firm's privacy notice in the portal");
 
   // Explanation of decision

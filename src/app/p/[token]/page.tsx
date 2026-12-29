@@ -268,15 +268,16 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
           <button type="submit" name="intent" value="submit" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink hover:brightness-105">Submit</button>
         </div>
       </ActionForm>
+      {/* One short line; the details (purpose, retention, rights) are in the privacy notice it opens [29 Dec 2026].
+          Without a privacy notice the retention period stays in the line: clients must be told it when data is collected. */}
       {ctx.privacy ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted">How {ctx.firmName} uses your data (privacy notice)</summary>
-          <div className="mt-3"><DocView doc={ctx.privacy as unknown as GeneratedDoc} /></div>
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer">{ctx.firmName} processes your data to meet its legal obligations. <span className="underline">How your data is used</span></summary>
+          <div className="mt-3 text-sm text-foreground"><DocView doc={ctx.privacy as unknown as GeneratedDoc} /></div>
         </details>
-      ) : null}
-      <p className="text-xs text-muted">
-        {ctx.firmName} processes your data to meet its anti-money-laundering obligations and keeps it for {ctx.retentionYears} years after the business relationship ends.
-      </p>
+      ) : (
+        <p className="text-xs text-muted">{ctx.firmName} processes your data to meet its legal obligations and keeps it for {ctx.retentionYears} years after the business relationship ends.</p>
+      )}
     </div>
   );
 }
