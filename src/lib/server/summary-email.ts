@@ -4,6 +4,7 @@ import { sendEmail, appUrl } from "./email";
 import { hit } from "./rate-limit";
 import { firmObligations } from "./obligations";
 import { summaryLines } from "@/lib/obligations/summary";
+import { CAN_LOG_IN } from "@/lib/users/active";
 
 /** Who gets the summary: "auto" = weekly for the Owner and Compliance Officer, off for others. */
 export function summaryFrequency(pref: string, roles: string[]): "weekly" | "monthly" | "off" {
@@ -22,7 +23,7 @@ export async function sendDueSummaries(now = new Date()): Promise<{ sent: number
   const monday = now.getUTCDay() === 1, first = now.getUTCDate() === 1;
   if (!monday && !first) return { sent: 0 };
   const users = await adminDb.user.findMany({
-    where: { deactivatedAt: null, firm: { status: "active" } },
+    where: { ...CAN_LOG_IN, firm: { status: "active" } },
     select: { id: true, email: true, roles: true, emailSummary: true, firmId: true },
   });
   let sent = 0;

@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import type { Tx } from "./db";
 import { audit } from "./audit";
+import { CAN_LOG_IN } from "@/lib/users/active";
 import { currentProfile } from "./country-profile";
 import { upsertTask } from "./cdd";
 import { addCalendarDays, addMonths, toIsoDate } from "@/lib/rules/dates";
@@ -87,7 +88,7 @@ export async function syncAssignments(tx: Tx, firmId: string): Promise<number> {
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { profession: true, sectors: true, trainingDueDays: true } });
   const prof = professionOf(firm);
   const today = toIsoDate(new Date());
-  const users = await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, trainingRole: true, roles: true, external: true } });
+  const users = await tx.user.findMany({ where: CAN_LOG_IN, select: { id: true, trainingRole: true, roles: true, external: true } });
   // Modules merged into AML essentials: open assignments for them are withdrawn (completions stay).
   const retired = await tx.trainingAssignment.findMany({ where: { completedAt: null, moduleKey: { in: Object.keys(RETIRED_MODULES) } }, select: { id: true } });
   if (retired.length) {
@@ -176,7 +177,7 @@ export async function completeModule(tx: Tx, ctx: { firmId: string; userId: stri
 /** "Fully trained": every required module completed (current version) within the last 12 months. */
 export async function trainedCounts(tx: Tx, firmId: string) {
   await syncAssignments(tx, firmId);
-  const users = await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, trainingRole: true, roles: true, external: true } });
+  const users = await tx.user.findMany({ where: CAN_LOG_IN, select: { id: true, trainingRole: true, roles: true, external: true } });
   const open = await tx.trainingAssignment.findMany({ where: { completedAt: null, moduleKey: { not: null } }, select: { userId: true, dueOn: true } });
   const people = users.filter((u) => trainingRoleOf(u));
   const today = toIsoDate(new Date());
@@ -194,7 +195,7 @@ export async function sendTrainingReminders(firmId: string, send: (to: string, s
     await syncAssignments(tx, firmId);
     const today = toIsoDate(new Date());
     const open = await tx.trainingAssignment.findMany({ where: { completedAt: null, moduleKey: { not: null } } });
-    const users = new Map((await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, name: true, email: true } })).map((u) => [u.id, u]));
+    const users = new Map((await tx.user.findMany({ where: CAN_LOG_IN, select: { id: true, name: true, email: true } })).map((u) => [u.id, u]));
     const co = await tx.appointment.findFirst({ where: { function: "compliance-officer", toDate: null } });
     const coEmail = co?.userId ? users.get(co.userId)?.email : null;
     let sent = 0;

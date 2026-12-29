@@ -86,7 +86,6 @@ export const OBLIGATIONS: Obligation[] = [
     article: "AMLR Art. 19–22, 51–63",
     duty: "No client is taken on until identity, owners and purpose are checked.",
     action: { href: "/app/clients", label: "Clients" },
-    secondary: { href: "/app/clients/new", label: "Add Client" },
     sectorNotes: {
       ESTATE_AGENT: "Estate agents check both the buyer and the seller, and tenants and landlords when the monthly rent is €10,000 or more.",
       HVG_TRADER: "Dealers check every buyer paying €3,000 or more in cash, and their suppliers.",
@@ -166,7 +165,7 @@ export const OBLIGATIONS: Obligation[] = [
     how: ["My Training: complete the in-app training; Team Training shows everyone's progress.", "Team Training → Record external training: record workshops and courses attended elsewhere."],
     article: "AMLR Art. 12",
     duty: "Everyone must complete AML training upon joining and redo it annually.",
-    action: { href: "/app/firm/training", label: "Training" },
+    action: { href: "/app/firm/training", label: "My Training" },
   },
   {
     id: "staff-integrity", group: "Your team",

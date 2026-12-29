@@ -37,8 +37,9 @@ export async function obligationInput(tx: Tx, firmId: string, opts: { seeCases: 
   const in30 = new Date(now.getTime() + 30 * DAY);
   const yearAgo = new Date(now.getTime() - 365 * DAY);
   const firm = await tx.firm.findUniqueOrThrow({ where: { id: firmId }, select: { sectors: true, responsibilities: true } });
-  const users = await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, name: true, external: true } });
-  const staff = users.filter((u) => !u.external);
+  const users = await tx.user.findMany({ where: { deactivatedAt: null }, select: { id: true, name: true, external: true, emailVerifiedAt: true, passwordHash: true } });
+  // Training duties count only people who have set up their login [29 Dec 2026].
+  const staff = users.filter((u) => !u.external && u.emailVerifiedAt && u.passwordHash);
   const name = new Map(users.map((u) => [u.id, u.name]));
   const appts = await tx.appointment.findMany({ where: { toDate: null } });
   const appointed = (fn: string) => { const a = appts.find((x) => x.function === fn); return a ? (a.userId ? name.get(a.userId) : null) ?? (a.name ? `${a.name} (invited)` : null) : null; };
