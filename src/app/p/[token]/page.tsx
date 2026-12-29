@@ -171,10 +171,13 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
               <Field label="First names (all)" name="firstNames" required defaultValue={v("firstNames")} autoComplete="given-name" />
               <Field label="Surname" name="lastName" required defaultValue={v("lastName")} autoComplete="family-name" />
               <Field label="Date of birth" name="birthDate" type="date" required defaultValue={v("birthDate")} />
-              <CountryField label="Country of residence" name="residenceCountry" required defaultValue={v("residenceCountry")} />
             </div>
             <CountryField label="Nationalities" name="nationalities" required multiple defaultValue={v("nationalities")} />
-            <Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" />
+            {/* Address wide on the left, country narrow on the right [29 Dec 2026]. */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-2"><Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" /></div>
+              <CountryField label="Country of residence" name="residenceCountry" required defaultValue={v("residenceCountry")} />
+            </div>
             {/* Tax residence isn't asked: not needed for these checks [29 Dec 2026]. */}
             <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
             <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function?" help={PUBLIC_FUNCTION_EXAMPLES} required value={yn("isPep")}>
