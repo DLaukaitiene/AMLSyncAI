@@ -67,7 +67,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
   await row(2).getByLabel("Type").selectOption("company");
   await row(2).getByLabel("% of shares held directly").fill("50");
   await row(2).getByLabel("Shareholder", { exact: true }).check();
-  await c.getByLabel("What do you need the service for? *").fill("Bookkeeping and annual accounts");
+  await c.getByLabel(/Please describe your business relationship with/).fill("Bookkeeping and annual accounts");
   await c.getByLabel("Where does the money for this come from? *").fill("Revenue from sales");
   await c.getByLabel(/I confirm that the information/).check();
   await c.getByLabel("Type your full name to sign").fill("Petras Vadovas");

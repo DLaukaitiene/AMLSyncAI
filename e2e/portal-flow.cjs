@@ -87,7 +87,7 @@ const EICAR = "%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-T
   await c.locator('input[name=isPep][value=no]').check();
   await c.locator('input[name=isPepFamilyOrAssociate][value=no]').check();
   await c.locator('input[name=actingForOther][value=no]').check();
-  await c.getByLabel("What do you need the service for? *").fill("Buying a flat in Vilnius to live in");
+  await c.getByLabel(/Please describe your business relationship with/).fill("Buying a flat in Vilnius to live in");
   await c.getByLabel("Where does the money for this come from? *").fill("Savings from salary and a mortgage from SEB");
   await c.getByRole("button", { name: "Submit", exact: true }).click();
   await c.getByText("Confirm the declaration").first().waitFor();
