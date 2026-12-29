@@ -52,15 +52,15 @@ export async function createPortalLink(tx: Tx, ctx: { firmId: string; userId: st
   if (file.party.kind !== "NATURAL") {
     await sendEmail(
       email,
-      `${firm.name}: information needed about ${file.party.displayName}`,
-      `Hello,\n\n${firm.name} needs information about ${file.party.displayName} to meet its obligations under EU anti-money-laundering rules.\n\nOn one secure page, please:\n- confirm the company's details\n- list its directors, shareholders and beneficial owners\n- upload the company documents and each person's ID document\n- tell us where the money for the service comes from\n- answer two short questions about public functions and sanctions, and sign\n\nIt takes about 15 minutes, and you can save and come back.\n\n${appUrl(`/p/${token}`)}\n\nYou'll get a one-time code by email to open it. The link expires in ${days} days. If you weren't expecting this, contact ${firm.name}.`,
+      `${firm.name}: please verify ${file.party.displayName}`,
+      `Hello,\n\nBefore we start working together, ${firm.name} needs to verify ${file.party.displayName}. It takes about 15 minutes, and you can save and come back.\n\nYou will:\n- Details: confirm the company's details\n- People: list directors and owners\n- Documents: upload company documents and IDs\n- Funds: say where the money comes from\n\n${appUrl(`/p/${token}`)}`,
     );
     return link.id;
   }
   await sendEmail(
     email,
-    `${firm.name}: please complete your client information`,
-    `Hello,\n\n${firm.name} needs some information from you to meet its legal obligations under EU anti-money-laundering rules.\n\nOpen your secure page:\n${appUrl(`/p/${token}`)}\n\nYou'll get a one-time code by email to open it. The link expires in ${days} days.\n\nIf you weren't expecting this, contact ${firm.name}.`,
+    `${firm.name}: please verify your identity`,
+    `Hello,\n\nBefore we start working together, ${firm.name} needs to verify your identity. It only takes a few minutes.\n\n${appUrl(`/p/${token}`)}`,
   );
   return link.id;
 }
