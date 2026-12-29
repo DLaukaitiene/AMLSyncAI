@@ -104,11 +104,6 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         <p className="text-sm text-muted">
           It takes about 10 minutes. Fields marked * are required. You can save and come back later. Only you can see this page; it shows only your own information.
         </p>
-        <ol className="flex flex-wrap gap-2 pt-2 text-xs" aria-label="Steps">
-          {[...(natural && diditEnabled() ? [ctx.verified ? "✓ ID check" : "ID check"] : []), "Documents", natural ? "About you" : "The company", ...(natural ? [] : ["People"]), "Service and money", "Sign"].map((x, i) => (
-            <li key={x} className="rounded-full border border-border bg-background px-2.5 py-1"><span className="font-semibold">{i + 1}.</span> {x}</li>
-          ))}
-        </ol>
       </div>
 
       {ctx.link.purpose === "refresh" && (
