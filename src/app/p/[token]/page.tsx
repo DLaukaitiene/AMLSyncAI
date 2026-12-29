@@ -169,10 +169,8 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             </div>
             <CountryField label="Nationalities" name="nationalities" required multiple defaultValue={v("nationalities")} />
             <Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
-              <CountryField label="Tax residence" name="taxResidence" multiple defaultValue={v("taxResidence")} hint="Countries where you pay tax." />
-            </div>
+            {/* Tax residence isn't asked: not needed for these checks [29 Dec 2026]. */}
+            <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
             <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function (e.g. minister, MP, judge, ambassador, senior officer of a state-owned company)? *" value={yn("isPep")} />
             <Field label="If yes, which function?" name="pepFunction" defaultValue={v("pepFunction")} />
             <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of such a person? *" value={yn("isPepFamilyOrAssociate")} />

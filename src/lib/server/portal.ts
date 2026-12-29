@@ -305,7 +305,7 @@ export async function submitPortal(
       const details = {
         ...prev, firstNames: d.firstNames, lastName: d.lastName, birthDate: d.birthDate, placeOfBirth: d.placeOfBirth || (prev.placeOfBirth as string | undefined),
         nationalities: normalizeCountries(d.nationalities), residenceCountry: d.residenceCountry, address: d.address, occupation: d.occupation || undefined,
-        taxResidence: normalizeCountries(d.taxResidence), sourceOfFunds: d.sourceOfFunds, sourceOfWealth: d.sourceOfWealth || undefined,
+        ...(d.taxResidence ? { taxResidence: normalizeCountries(d.taxResidence) } : {}), sourceOfFunds: d.sourceOfFunds, sourceOfWealth: d.sourceOfWealth || undefined,
         isPep: d.isPep === "yes", pepFunction: d.pepFunction || undefined, isPepFamilyOrAssociate: d.isPepFamilyOrAssociate === "yes",
         actingForOther: d.actingForOther === "yes", actingForWhom: d.actingForWhom || undefined, portalDeclaration: signed,
       };
