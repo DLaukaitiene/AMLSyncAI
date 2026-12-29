@@ -8,13 +8,15 @@ import { noChangeAction, openFirstTimeAction, requestCodeAction, saveAction, sta
 import { diditEnabled } from "@/lib/server/didit";
 import { PEOPLE_ROWS, PERSON_ROLES } from "@/lib/portal/people";
 import { ActionButton } from "@/components/action-button";
+import { Help } from "@/components/help";
 
+const PUBLIC_FUNCTION_EXAMPLES = "For example: minister, member of parliament, judge, ambassador, senior officer of a state-owned company.";
 const sel = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
 
-function YesNo({ name, label, value }: { name: string; label: string; value?: string }) {
+function YesNo({ name, label, value, help, required }: { name: string; label: string; value?: string; help?: string; required?: boolean }) {
   return (
     <fieldset className="space-y-1 text-sm">
-      <legend className="font-medium">{label}</legend>
+      <legend className="font-medium">{label}{help && <> <span className="inline-block align-middle"><Help>{help}</Help></span></>}{required && <span aria-hidden="true" className="text-muted"> *</span>}</legend>
       <div className="flex gap-6">
         <label className="flex items-center gap-2"><input type="radio" name={name} value="yes" defaultChecked={value === "yes"} /> Yes</label>
         <label className="flex items-center gap-2"><input type="radio" name={name} value="no" defaultChecked={value === "no"} /> No</label>
@@ -171,7 +173,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             <Field label="Residential address" name="address" required defaultValue={v("address")} autoComplete="street-address" />
             {/* Tax residence isn't asked: not needed for these checks [29 Dec 2026]. */}
             <Field label="Occupation" name="occupation" defaultValue={v("occupation")} />
-            <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function (e.g. minister, MP, judge, ambassador, senior officer of a state-owned company)? *" value={yn("isPep")} />
+            <YesNo name="isPep" label="Do you hold, or have you held in the last 12 months, a prominent public function?" help={PUBLIC_FUNCTION_EXAMPLES} required value={yn("isPep")} />
             <Field label="If yes, which function?" name="pepFunction" defaultValue={v("pepFunction")} />
             <YesNo name="isPepFamilyOrAssociate" label="Are you a family member or close associate of such a person? *" value={yn("isPepFamilyOrAssociate")} />
             <YesNo name="actingForOther" label="Are you acting on behalf of someone else? *" value={yn("actingForOther")} />
@@ -218,7 +220,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
                     <label key={r} className="flex items-center gap-2"><input type="checkbox" name={`p${i}_role_${r}`} defaultChecked={prev[`p${i}_role_${r}`] === "on"} /> {label}</label>
                   ))}
                 </div>
-                <YesNo name={`p${i}_pep`} label="Does this person hold, or have they held in the last 12 months, a prominent public function, or are they a family member or close associate of someone who does?" value={yn(`p${i}_pep`)} />
+                <YesNo name={`p${i}_pep`} label="Does this person hold, or have they held in the last 12 months, a prominent public function, or are they a family member or close associate of someone who does?" help={PUBLIC_FUNCTION_EXAMPLES} value={yn(`p${i}_pep`)} />
                 <Field label="If yes, which function?" name={`p${i}_pepFunction`} defaultValue={v(`p${i}_pepFunction`)} />
               </fieldset>
             ))}
