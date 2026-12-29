@@ -258,7 +258,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         <section className="space-y-3 rounded-2xl border border-border bg-background p-5 shadow-[var(--shadow)]">
           <h2 className="font-semibold">Declaration</h2>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="confirm" className="mt-1" /> {natural ? `I, ${ctx.party.displayName}, confirm` : "I confirm"} that the information above and the documents I uploaded are true and complete, and I will tell {ctx.firmName} if anything changes.
+            <input type="checkbox" name="confirm" className="mt-1" /> {natural ? `I, ${ctx.party.displayName}, confirm` : "I confirm"} that the information above is true and complete, and I will inform {ctx.firmName} if anything changes.
           </label>
           {!natural && <Field label="Type your full name to sign" name="signature" autoComplete="name" />}
         </section>
